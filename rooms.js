@@ -1140,7 +1140,150 @@ export function buildRooms(ctx) {
     return R;
   }
 
-  return { shop: shop(), gym: gym(), museum: museum(), kogaku: kogaku(), base: base(), coop: coop(), cafe: cafe() };
+  // ---------------------------------------------------------------- 共通講義棟B・総合教育棟1（1F 大講義室）
+  function kogi() {
+    const [fc, fg] = mk(256, 256); fg.fillStyle = '#c4c8c2'; fg.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { fg.fillStyle = (i + j) % 2 ? '#cfd2cb' : '#c8ccc5'; fg.fillRect(i * 128 + 1, j * 128 + 1, 126, 126); }
+    for (let k = 0; k < 700; k++) { fg.fillStyle = `rgba(${k % 2 ? 255 : 0},${k % 2 ? 255 : 0},${k % 2 ? 255 : 0},${.03 + (k % 7) * .008})`; fg.fillRect((k * 73) % 256, (k * 151) % 256, 2, 2); }
+    const R = room({ hx: 12, hz: 9.5, H: 3.8, dw: 1.3, bg: '#1d2430', floor: tex(fc, 12, 9.5), wall: '#f3f1ea', low: '#7d8f9e', cap: '#5f7080', lowH: 1.0, matCol: '#3d5a80',
+      doors: [{ side: 'front', c: -10.3, dw: 1.3 }, { side: 'front', c: 10.3, dw: 1.3 }] });
+    R.name = '共通講義棟B'; R.id = 'kogi'; R.enterMsg = '共通講義棟B 1F 大講義室に 入った';
+    const { hx, hz } = R;
+    const M = new THREE.Matrix4(), C = new THREE.Color(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
+    const inst = new THREE.InstancedMesh(BOX, lam({ color: '#ffffff' }), 700); let ni = 0;
+    const put = (x, y, z, w, h, d, c) => { if (ni >= 700) return; M.compose(V.set(x, y, z), Q, S3.set(w, h, d)); inst.setMatrixAt(ni, M); inst.setColorAt(ni, C.set(c)); ni++; };
+    const tag = (w, h, bg, fgc, text, size = 34) => sign(w, h, (g, W, H) => { g.fillStyle = bg; rr(g, 0, 0, W, H, Math.min(W, H) * .25); g.fill(); g.fillStyle = fgc; fit(g, text, W * .88, size); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2); });
+    const chalk = '"Klee One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
+    // ---- 前（奥の かべ）：黒板・時計・スクリーン
+    { R.box(-5.8, -hz, 5.8, -hz + .06, 1.78, '#a8b0b8', { parent: R.back, y0: .98 }); // わく
+      R.box(-5.6, -hz, 5.6, -hz + .08, 1.6, '#2e5a47', { parent: R.back, y0: 1.07 });
+      R.box(-5.6, -hz, 5.6, -hz + .2, .05, '#9aa3ab', { parent: R.back, y0: .98 }); // チョーク おき
+      for (const [x, c] of [[-4.2, '#ffffff'], [-4.05, '#ffe08a'], [-3.9, '#ffb3c1'], [3.6, '#ffffff']]) put(x, 1.03, -hz + .12, .09, .025, .025, c);
+      put(4.3, 1.03, -hz + .12, .32, .06, .12, '#3b3f46'); // 黒板けし
+      const d = new Date(), wk = '日月火水木金土'[d.getDay()];
+      const bd = sign(11.1, 1.52, (g, w, h) => {
+        g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f4ec'; g.font = F(700, 64, chalk); g.fillText('ランニング科学入門　第8回', 40, 82);
+        g.fillStyle = '#ffe08a'; g.font = F(700, 52, chalk); g.fillText('はやく 走る からだの しくみ', 60, 160);
+        g.fillStyle = '#f4f4ec'; g.font = F(700, 60, chalk); g.fillText('スピード ＝ ピッチ × ストライド', 70, 250);
+        g.fillStyle = '#ffb3c1'; g.font = F(700, 40, chalk); g.fillText('（1秒の 歩数）　（1歩の 長さ）', 300, 300);
+        // 走る 人の 絵（チョーク）
+        g.strokeStyle = '#f4f4ec'; g.lineWidth = 6; g.lineCap = 'round'; const ox = 860, oy = 90;
+        g.beginPath(); g.arc(ox, oy, 18, 0, 7); g.stroke();
+        g.beginPath(); g.moveTo(ox - 4, oy + 18); g.lineTo(ox - 20, oy + 95); g.moveTo(ox - 8, oy + 40); g.lineTo(ox + 30, oy + 60); g.lineTo(ox + 50, oy + 35); g.moveTo(ox - 8, oy + 40); g.lineTo(ox - 45, oy + 55); g.lineTo(ox - 60, oy + 85);
+        g.moveTo(ox - 20, oy + 95); g.lineTo(ox + 20, oy + 135); g.lineTo(ox + 10, oy + 185); g.moveTo(ox - 20, oy + 95); g.lineTo(ox - 60, oy + 150); g.lineTo(ox - 100, oy + 150); g.stroke();
+        g.setLineDash([10, 12]); g.beginPath(); g.moveTo(ox - 100, oy + 205); g.lineTo(ox + 60, oy + 205); g.stroke(); g.setLineDash([]);
+        g.fillStyle = '#ffe08a'; g.font = F(700, 34, chalk); g.fillText('← ストライド →', ox - 115, oy + 245);
+        g.fillStyle = '#f4f4ec'; g.font = F(700, 40, chalk); g.textAlign = 'right'; g.fillText(`${d.getMonth() + 1}月${d.getDate()}日（${wk}）`, w - 40, 70);
+        g.font = F(700, 34, chalk); g.fillText('日直', w - 40, 130); g.fillText('ハルト', w - 40, 175);
+        g.strokeStyle = 'rgba(244,244,236,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w - 210, 30); g.lineTo(w - 210, h - 30); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = 0; k < 18; k++) { g.beginPath(); g.ellipse(100 + k * 70, 60 + (k * 97) % (h - 120), 70, 22, .2, 0, 7); g.fill(); } // 消したあと
+      }, 110);
+      bd.position.set(0, 1.87, -hz + .09); R.back.add(bd);
+      // 時計
+      const ck = sign(.62, .62, (g, w) => { const r = w / 2; g.fillStyle = '#fff'; g.beginPath(); g.arc(r, r, r - 3, 0, 7); g.fill(); g.strokeStyle = '#3b3f46'; g.lineWidth = 6; g.stroke();
+        g.fillStyle = '#3b3f46'; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.fillRect(r + Math.sin(a) * (r - 14) - 2, r - Math.cos(a) * (r - 14) - 2, 4, 4); }
+        g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(r, r); g.lineTo(r + Math.sin(-.6) * r * .45, r - Math.cos(-.6) * r * .45); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(r, r); g.lineTo(r + Math.sin(2.1) * r * .7, r - Math.cos(2.1) * r * .7); g.stroke(); });
+      ck.position.set(0, 3.25, -hz + .05); R.back.add(ck);
+      // スクリーン（右）：スライド
+      R.box(6.3, -hz, 10.7, -hz + .14, .14, '#d9dde2', { parent: R.back, y0: 3.3 });
+      const sc = sign(4.2, 2.3, (g, w, h) => { g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h); g.fillStyle = '#3d5a80'; g.fillRect(0, 0, w, 70); g.fillStyle = '#fff'; g.font = F(800, 40); g.fillText('今日の ポイント', 24, 50);
+        const pts = ['① うでは ひじを まげて 前後に ふる', '② 目線は 少し 先を 見る', '③ リズムよく いきを すう・はく', '④ 走った あとは ストレッチ'];
+        g.fillStyle = '#2b3445'; pts.forEach((t, i) => { fit(g, t, w - 60, 34, 700); g.fillText(t, 30, 128 + i * 52); }); g.fillStyle = '#9aa3ab'; g.font = F(700, 20); g.fillText('ランニング科学入門 / 共通教育', 24, h - 16); }, 110);
+      sc.position.set(8.5, 2.12, -hz + .1); R.back.add(sc);
+      const rm = tag(1.7, .42, '#3d5a80', '#fff', '大講義室 B101', 30); rm.position.set(-8.6, 2.9, -hz + .04); R.back.add(rm);
+      // スピーカー
+      for (const x of [-11, 11]) R.box(x - .3, -hz, x + .3, -hz + .35, .5, '#2b2f36', { parent: R.back, y0: 3.0 });
+    }
+    // ---- 教壇と 教卓
+    R.box(-7.2, -hz, 7.2, -7.7, .22, '#9b7a55', { solid: true });
+    R.box(-7.25, -7.75, 7.25, -7.68, .23, '#7a5c3e');
+    R.box(-.85, -8.75, .85, -8.15, 1.0, '#7a5c3e', { y0: .22 }); R.box(-.9, -8.8, .9, -8.1, .05, '#b89468', { y0: 1.22 });
+    put(.35, 1.27, -8.45, .3, .2, .22, '#2b2f36'); put(.35, 1.47, -8.5, .3, .01, .2, '#3cc8ff'); // ノートパソコン
+    put(-.4, 1.27, -8.45, .25, .03, .32, '#f4f1ea'); // 出席カード
+    // ---- 長机と いす（6列 × 左右）
+    const ROWS = [-4.6, -2.85, -1.1, .65, 2.4, 4.15], BLK = [[-9.6, -1.4], [1.4, 9.6]], seats = [];
+    for (const z of ROWS) for (const [x0, x1] of BLK) {
+      R.box(x0, z - .27, x1, z + .23, .04, '#dcc8a0', { y0: .7 });
+      R.box(x0 + .05, z - .27, x1 - .05, z - .23, .55, '#b49a74', { y0: .12, shadow: false });
+      for (const xx of [x0, x1 - .05]) R.box(xx, z - .27, xx + .05, z + .23, .7, '#8a8f96', { shadow: false });
+      for (let i = 0; i < 6; i++) { const x = x0 + .68 + i * 1.37; put(x, .42, z + .62, .44, .05, .4, '#4f6d8f'); put(x, .5, z + .84, .44, .42, .05, '#4f6d8f'); put(x, 0, z + .62, .05, .42, .05, '#6b7178'); seats.push([x, z]); }
+      R.boxes.push([x0 - .05, z - .3, x1 + .05, z + .9]);
+    }
+    // ---- まど（右の かべ）
+    { const glassM = lam({ color: '#cfe9ff', emissive: '#9fd0f5', emissiveIntensity: .55 });
+      for (const z of [-6.5, -2.2, 2.1, 6.4]) { R.box(hx - .03, z - 1.7, hx, z + 1.7, 1.7, null, { mat: glassM, parent: R.right, y0: 1.15, shadow: false });
+        R.box(hx - .06, z - .04, hx, z + .04, 1.7, '#a8b0b8', { parent: R.right, y0: 1.15, shadow: false }); R.box(hx - .08, z - 1.75, hx, z + 1.75, .06, '#a8b0b8', { parent: R.right, y0: 1.12, shadow: false }); }
+      // カーテン
+      for (const z of [-8.7, 8.7]) R.box(hx - .2, z - .35, hx - .05, z + .35, 2.6, '#c9d6e2', { parent: R.right, y0: .6 }); }
+    // ---- 左の かべ：けいじ板
+    const BZ = 6.6;
+    { R.box(-hx, BZ - 1.5, -hx + .06, BZ + 1.5, 1.3, '#b88a5a', { parent: R.left, y0: 1.2 });
+      const nb = sign(2.85, 1.2, (g, w, h) => {
+        const pap = [['#fffdf5', '【休講】\nスポーツ科学\n12/12（金）'], ['#fff4c2', '陸上部\n部員 ぼしゅう中！\nいっしょに 走ろう'], ['#e6f4ff', 'レポート しめきり\n来週 月曜 17時'], ['#ffe6ec', '落としもの\nあずかって います\n（学務チーム）']];
+        pap.forEach(([bg, t], i) => { const x = 12 + i * (w - 24) / 4, y = 14 + (i % 2) * 16, pw = (w - 24) / 4 - 14, ph = h - 46; g.save(); g.translate(x + pw / 2, y + ph / 2); g.rotate((i % 2 ? 1 : -1) * .03); g.fillStyle = bg; g.fillRect(-pw / 2, -ph / 2, pw, ph);
+          g.fillStyle = '#e5484d'; g.beginPath(); g.arc(0, -ph / 2 + 10, 6, 0, 7); g.fill(); g.fillStyle = '#2b3445'; g.textAlign = 'center';
+          t.split('\n').forEach((l, k) => { fit(g, l, pw - 12, k ? 20 : 24, k ? 700 : 800); g.fillText(l, 0, -ph / 2 + 44 + k * 32); }); g.restore(); });
+      }, 110);
+      nb.rotation.y = Math.PI / 2; nb.position.set(-hx + .08, 1.85, BZ); R.left.add(nb);
+      const s = tag(1.4, .36, '#3d5a80', '#fff', 'けいじ板', 30); s.rotation.y = Math.PI / 2; s.position.set(-hx + .05, 2.75, BZ); R.left.add(s); }
+    // 観葉植物・ごみ箱
+    for (const [x, z] of [[-hx + .6, -hz + .6], [hx - .6, -hz + .6]]) { R.box(x - .25, z - .25, x + .25, z + .25, .5, '#b5643c', { solid: true }); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 1), lam({ color: '#3f8f4a', flatShading: true })); b.position.set(x, 1.0, z); b.castShadow = true; R.add(b); }
+    for (const [x, c] of [[-.6, '#2f7fd6'], [0, '#e5484d'], [.6, '#2f9d5c']]) { put(x, 0, hz - .45, .45, .65, .4, c); }
+    R.boxes.push([-.9, hz - .7, .9, hz - .2]);
+    { const s = tag(1.9, .34, '#5f7080', '#fff', 'もえる／プラ／かん・びん', 26); s.position.set(0, 1.0, hz - .2); s.rotation.y = Math.PI; R.front.add(s); }
+    inst.count = ni; inst.castShadow = true; R.add(inst);
+    // ---- 人：先生と 学生
+    const prof = makeChar({ hair: '#8d8d8d', shirt: '#4a5568', sleeve: '#4a5568', collar: '#ffffff', stripe: '#4a5568', pants: '#2b2f3a', longPants: true, longSleeve: true, outline: true });
+    prof.root.position.set(0, .24, -9.0); R.add(prof.root); R.circles.push([0, -9.0, .45]);
+    { const gm = lam({ color: '#2b2f36' }); for (const s of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.045, .009, 6, 16), gm); ring.position.set(s * .062, .165, .148); prof.head.add(ring); } const br = new THREE.Mesh(new THREE.BoxGeometry(.04, .008, .008), gm); br.position.set(0, .17, .152); prof.head.add(br); }
+    const LOOKS = [
+      { hair: '#1b1b1b', shirt: '#2f7fd6', sleeve: '#2f7fd6', collar: '#fff', stripe: '#2f7fd6', pants: '#24345a', pack: '#2b3a5e' },
+      { hair: '#6b3a22', shirt: '#f4f1ea', sleeve: '#f4f1ea', collar: '#2f9d5c', stripe: '#f4f1ea', pants: '#2b2f3a', long: true },
+      { hair: '#2a2422', shirt: '#2f9d5c', sleeve: '#2f9d5c', collar: '#fff', stripe: '#2f9d5c', pants: '#2b2f3a' },
+      { hair: '#3b2a22', shirt: '#9b5de5', sleeve: '#9b5de5', collar: '#fff', stripe: '#9b5de5', pants: '#24345a', long: true },
+      { hair: '#1b1b1b', shirt: '#e8742a', sleeve: '#e8742a', collar: '#fff', stripe: '#e8742a', pants: '#2b2f3a' },
+      { hair: '#4a3020', shirt: '#ffd23f', sleeve: '#ffd23f', collar: '#fff', stripe: '#ffd23f', pants: '#24345a', long: true },
+      { hair: '#222', shirt: '#5b6b88', sleeve: '#5b6b88', collar: '#fff', stripe: '#5b6b88', pants: '#2b2f3a', longSleeve: true },
+      { hair: '#5a3a2a', shirt: '#e5484d', sleeve: '#e5484d', collar: '#fff', stripe: '#e5484d', pants: '#24345a', long: true },
+    ];
+    const sitAt = (look, x, z) => { const c = makeChar({ outline: true, ...look }); c.root.position.set(x, -.36, z + .62); c.root.rotation.y = Math.PI; R.add(c.root);
+      for (const l of [c.L, c.R]) { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.5; l.sh.rotation.x = -.75; l.el.rotation.x = -.75; }
+      put(x, .74, z - .02, .3, .01, .22, '#f7f7f2'); put(x + .12, .745, z - .02, .015, .012, .16, '#2f7fd6'); // ノートと ペン
+      return c; };
+    const SEAT = (row, blk, i) => seats[(row * 2 + blk) * 6 + i];
+    const studs = [[0, 0, 4], [0, 1, 1], [1, 0, 2], [2, 1, 3], [2, 0, 5], [3, 1, 0], [4, 0, 1], [4, 1, 4]].map(([r, b, i], k) => { const [x, z] = SEAT(r, b, i); return sitAt(LOOKS[k], x, z); });
+    // いねむり（いちばん うしろ・右の 通路がわ）
+    const [zx, zz] = SEAT(5, 1, 0), nap = sitAt({ hair: '#2a2422', shirt: '#2f9d5c', sleeve: '#2f9d5c', collar: '#fff', stripe: '#2f9d5c', pants: '#24345a', pack: '#2b3a5e' }, zx, zz);
+    nap.torso.rotation.x = .5; nap.head.rotation.x = .45; for (const [l, sd] of [[nap.L, 1], [nap.R, -1]]) { l.sh.rotation.set(-1.45, 0, sd * .25); l.el.rotation.set(-.55, 0, -sd * .9); } // つくえに ふせて ねている
+    const zzz = sign(.7, .4, (g, w, h) => { g.fillStyle = '#5f7080'; g.font = F(800, 40); g.fillText('Z z z', 6, h - 10); }); zzz.position.set(zx, 1.75, zz + .55); R.add(zzz);
+    // 手を あげている 学生（前のほう・左の 通路がわ）
+    const [hx2, hz2] = SEAT(1, 1, 0), raise = sitAt({ hair: '#1b1b1b', shirt: '#f7931e', sleeve: '#f7931e', collar: '#fff', stripe: '#f7931e', pants: '#2b2f3a' }, hx2, hz2);
+    R.npc = { c: prof, x: 0, z: -9.0, ry: 0, name: 'タナカ先生' };
+    R.talks = [
+      { fl: 0, id: 'lecture', c: prof, x: 0, z: -9.0, tx: 0, tz: -6.9, r: 1.9, name: 'タナカ先生', sub: 'ランニング科学入門', col: '#3d5a80', act: '授業を受ける', icon: '講' },
+      { fl: 0, c: raise, x: hx2, z: hz2 + .62, tx: .1, tz: hz2 + .62, r: 1.25, name: '手を あげている 学生', sub: '教育学部 1年', col: '#f7931e', act: '話しかける', icon: '!', look: false,
+        lines: ['はいっ！ 先生、しつもんです！\n……って、先生 まだ 気づいてくれないんだ。', 'ピッチと ストライド、どっちを 上げたら はやく なるのかな？\nりょうほう 大事って 言われそう……。'] },
+      { fl: 0, c: nap, x: zx, z: zz + .62, tx: .1, tz: zz + .62, r: 1.25, name: 'いねむり中の 学生', sub: '法文学部 2年', col: '#2f9d5c', act: '起こす', icon: 'Z', look: false,
+        lines: ['……Zzz……\n……むにゃ……あと 5分……', '（きのう 夜おそくまで 走りこみを していたらしい。\n　そっとして おこう……）'] },
+      { fl: 0, x: -hx + .3, z: BZ, tx: -hx + 1.3, tz: BZ, r: 1.3, name: 'けいじ板', sub: '共通講義棟B 1F', col: '#3d5a80', act: '見る', icon: '掲',
+        lines: ['【休講】スポーツ科学　12/12（金）は 休講です。', '【陸上部】部員 ぼしゅう中！　いっしょに 走ろう！\n練習：毎週 火・木　陸上競技場', '【おしらせ】レポートの しめきりは 来週 月曜 17時。\n落としものは 学務チームで あずかって います。'] },
+    ];
+    R.anim.push((dt, t, player) => {
+      // 先生：近くに 来たら こっちを 向く。ときどき 黒板を さす
+      const dx = player.x - prof.root.position.x, dz = player.z - prof.root.position.z, near = Math.hypot(dx, dz) < 7;
+      const want = near ? Math.atan2(dx, dz) : Math.sin(t * .35) * .5; let da = want - prof.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); prof.root.rotation.y += da * Math.min(1, dt * 4);
+      const pt = !near && Math.sin(t * .5) > .55; prof.R.sh.rotation.set(pt ? -2.2 : -.15 + Math.sin(t * 1.3) * .1, 0, pt ? -.5 : 0); prof.R.el.rotation.x = pt ? -.1 : -.6; prof.L.el.rotation.x = -.5;
+      prof.head.rotation.x = Math.sin(t * 2.1) * .04;
+      // 学生：書く 手が うごく
+      for (const c2 of studs) { const k = c2.root.position.x * 3 + c2.root.position.z; c2.R.sh.rotation.x = -.85 + Math.max(0, Math.sin(t * 2.4 + k)) * .25; c2.head.rotation.x = .2 + Math.sin(t * .8 + k) * .08; }
+      raise.R.sh.rotation.set(-2.9 + Math.sin(t * 3) * .08, 0, .15); raise.R.el.rotation.x = -.1;
+      nap.head.rotation.x = .45 + Math.sin(t * 1.4) * .05; zzz.position.y = 1.75 + Math.sin(t * 1.4) * .06; zzz.material.opacity = .65 + Math.sin(t * 1.4) * .3;
+    });
+    R.spawn = R.doorSpawn(0);
+    return R;
+  }
+
+  return { shop: shop(), gym: gym(), museum: museum(), kogaku: kogaku(), base: base(), coop: coop(), cafe: cafe(), kogi: kogi() };
 }
 
 // 愛大ミュージアムの どうぶつ（かけっこの 相手）

@@ -75,7 +75,7 @@ export const MAXMONEY = 99999; // エレクトロコイン・電気ポイント�
 // ---------------------------------------------------------------- データ
 const KEY = 'ranranrun.save.v1';
 const SLOT0 = () => ({ head: null, body: null, wrist: null, knee: null, feet: null });
-const blank = () => ({ v: 2, t: 0, ec: 0, ep: 0, st: { spd: 1, sta: 1, rhy: 1 }, sk: {}, inv: {}, gear: {}, eq: SLOT0(), ready: [], dbg: {}, rank: 0, trips: {}, meals: 0, tut: false, kidWins: 0, kidPlays: 0, beat: {}, wins: 0, races: 0, earned: { ec: 0, ep: 0 } });
+const blank = () => ({ v: 2, t: 0, ec: 0, ep: 0, st: { spd: 1, sta: 1, rhy: 1 }, sk: {}, inv: {}, gear: {}, eq: SLOT0(), ready: [], dbg: {}, rank: 0, trips: {}, meals: 0, tut: false, kidWins: 0, kidPlays: 0, beat: {}, wins: 0, races: 0, earned: { ec: 0, ep: 0 }, lec: { n: 0, best: 0 } });
 export const P = blank();
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? JSON.parse(JSON.stringify(v)) : {};
 function merge(src) {

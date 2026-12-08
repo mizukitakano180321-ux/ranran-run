@@ -791,7 +791,7 @@ export function openRace(c, exit) {
 // カメラ（camera.js）から一歩を入れる口。スタート前は 左右 2歩 つづけて ふんだら はじまる（立ち位置を 直すときの ゆれで 始まらないように）
 export const cameraStep = foot => {
   if (!st) return;
-  if (st.phase === 'ready') { const n = performance.now(); st.camPre = (n - (st.camPreT || 0) < 1600 && st.camPreF !== foot ? st.camPre || 0 : 0) + 1; st.camPreT = n; st.camPreF = foot; if (st.camPre < 2) { footUI(foot); sfxStep(foot, 0); return; } }
+  if (st.phase === 'ready') { const n = performance.now(); st.camPre = (n - (st.camPreT || 0) < 2200 ? st.camPre || 0 : 0) + 1; st.camPreT = n; st.camPreF = foot; if (st.camPre < 2) { footUI(foot); sfxStep(foot, 0); return; } }
   stepFoot(foot, 'cam');
 };
 export const raceDebug = () => st;

@@ -732,6 +732,7 @@ const animated = [];
 function buildProps() {
   const sp = n => CAMPUS.spots.find(s => s.n === n);
   const f = sp('噴水モニュメント');
+  if (f) mapBoardAt = { x: f.x + 12.5, z: f.z + 9, ry: Math.atan2(1, .3) }; // guide board: plaza corner by the fountain, facing the way in from the main gate
   if (f) {
     const basin = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.2, .6, 28), lam({ color: '#d8d3c8' })); basin.position.set(f.x, .3, f.z); basin.castShadow = basin.receiveShadow = true; scene.add(basin);
     const wat = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, .1, 28), lam({ color: '#5bb6e0', emissive: '#12506e', emissiveIntensity: .5 })); wat.position.set(f.x, .58, f.z); scene.add(wat);
@@ -777,11 +778,11 @@ function buildProps() {
   }
   // benches along the promenade and plazas
   const bench = new Geo(true, false); const wood = lin('#a8784f'), iron = lin('#4a4d52');
-  for (const s of CAMPUS.spots) { for (let k = 0; k < 4; k++) { const X = s.x + R(-14, 14), Z = s.z + R(-14, 14); if (!inCampus(X, Z) || BLOCK.near(X, Z, 1.5) || nearTrees(X, Z).some(t => Math.hypot(t.x - X, t.z - Z) < 1.2) || Math.hypot(X - s.x, Z - s.z) < 5) continue; const a = R(0, TAU); bench.add(UNIT_BOX, mat(X, .42, Z, a, 1.7, .08, .5), wood); bench.add(UNIT_BOX, mat(X, 0, Z, a, 1.5, .42, .08), iron); addBoxCol(X, Z, 1.8, .6, -a); } }
+  for (const s of CAMPUS.spots) { for (let k = 0; k < 4; k++) { const X = s.x + R(-14, 14), Z = s.z + R(-14, 14); if (!inCampus(X, Z) || BLOCK.near(X, Z, 1.5) || nearTrees(X, Z).some(t => Math.hypot(t.x - X, t.z - Z) < 1.2) || Math.hypot(X - s.x, Z - s.z) < 5 || (mapBoardAt && Math.hypot(X - mapBoardAt.x, Z - mapBoardAt.z) < 3)) continue; const a = R(0, TAU); bench.add(UNIT_BOX, mat(X, .42, Z, a, 1.7, .08, .5), wood); bench.add(UNIT_BOX, mat(X, 0, Z, a, 1.5, .42, .08), iron); addBoxCol(X, Z, 1.8, .6, -a); } }
   const bm = new THREE.Mesh(bench.build(), lam({ vertexColors: true })); bm.castShadow = true; scene.add(bm);
   // stone lanterns at history garden
   const h = sp('歴史を学ぶ庭'); if (h) { const lg = new Geo(true, false), st = lin('#a29d94'); for (let k = 0; k < 2; k++) { const X = h.x + (k ? 4 : -4), Z = h.z + 3; if (BLD.near(X, Z, 1.5)) continue; lg.add(UNIT_BOX, mat(X, 0, Z, 0, .9, .3, .9), st); lg.add(UNIT_BOX, mat(X, .3, Z, 0, .3, 1, .3), st); lg.add(UNIT_BOX, mat(X, 1.3, Z, 0, .7, .5, .7), lin('#8f8a80')); lg.add(GABLE, mat(X, 1.8, Z, 0, 1.1, .4, 1.1), st); addCircle(X, Z, .5); } const lm = new THREE.Mesh(lg.build(), lam({ vertexColors: true, side: THREE.DoubleSide })); lm.castShadow = true; scene.add(lm); }
-  // guide map board inside main gate
+  // guide map board (fountain plaza)
   if (mapBoardAt) { const b = mapBoardAt; const board = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2, .15), [lam({ color: '#3b4a5e' }), lam({ color: '#3b4a5e' }), lam({ color: '#3b4a5e' }), lam({ color: '#3b4a5e' }), lam({ map: tex(MAPC, 1, 1, false) }), lam({ color: '#3b4a5e' })]); board.position.set(b.x, 1.6, b.z); board.rotation.y = b.ry; board.castShadow = true; scene.add(board); for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.12, 1, .12), lam({ color: '#3b4a5e' })); leg.position.set(b.x + Math.cos(b.ry) * 1.3 * s, .5, b.z - Math.sin(b.ry) * 1.3 * s); scene.add(leg); } addBoxCol(b.x, b.z, 3.3, .4, -b.ry); }
   if (postGeo.p.length) { scene.add(new THREE.Mesh(postGeo.build(), lam({ color: '#5d6a64' }))); const fm = new THREE.Mesh(fenceGeo.build(), lam({ map: TX.chain, transparent: true, alphaTest: .35, side: THREE.DoubleSide })); TX.chain.repeat.set(1 / .8, 1 / .8); scene.add(fm); }
 }
@@ -1523,6 +1524,7 @@ const SPECIAL = {
   haruko: { far: 9, act: () => MEAL && MEAL.stage === 'ticket' ? '食券をわたす' : '話しかける', go: harukoTalk },
   returnT: { far: 6, act: () => MEAL && MEAL.stage === 'done' ? 'トレーを返す' : '見る', go: returnTalk },
   rankBoard: { far: 6, act: () => '見る', go: boardTalk },
+  lecture: { far: 10, act: () => '授業を受ける', go: lectureTalk },
   rival: { far: 9, act: () => 'ランクアップ戦', go: rivalTalk, hide: () => !rivalFor(), name: () => { const r = rivalFor(); return r ? r.name : ''; } },
 };
 const chime = () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .2, i * .08));
@@ -1780,6 +1782,43 @@ function afterRival(rv, res, hideRace) {
     setTimeout(() => $('#fade').classList.remove('on'), 60);
   }, 380);
 }
+// ---------------------------------------------------------------- 共通講義棟B：タナカ先生の 授業（3もんの ミニテスト）
+const LECQ = [
+  ['走るとき、うでは どう ふると いい？', 'ひじを まげて 前後に', 'まっすぐ のばして 左右に', 0],
+  ['スピード ＝ ピッチ × 「？」', 'ストライド（1歩の 長さ）', 'スタミナ', 0],
+  ['走る 前に したほうが いいのは？', '水を 一気に 2リットル', 'じゅんび運動', 1],
+  ['長い きょりを 走るときに 大事なのは？', 'さいしょから 全力', '自分の ペースを まもる', 1],
+  ['走るときの 目線は？', '足もとを ずっと 見る', '少し 先を 見る', 1],
+  ['「ピッチ」とは なんのこと？', '1秒に 何歩 ふむか', '1歩の 長さ', 0],
+  ['愛媛大学 城北キャンパスが ある 市は？', '今治市', '松山市', 1],
+  ['走った あとに すると いいのは？', 'ストレッチ（整理運動）', 'すぐに ねころぶ', 0],
+  ['いきが くるしく なったら？', 'いきを 止めて がまん', 'リズムよく すって はく', 1],
+  ['あつい 日に 走るときは？', 'こまめに 水分を とる', '水は がまんする', 0],
+];
+function lectureTalk(q) {
+  if (!talkTo(q)) return;
+  const n = P.lec.n || 0;
+  say([{ t: n ? 'おや、また 来てくれたね。\nきょうも「ランニング科学入門」の 授業を はじめよう。' : 'やあ、大講義室へ ようこそ。\nわたしは タナカ。「ランニング科学入門」を 教えているよ。' },
+    { t: '授業の さいごに 3もんの ミニテストを するよ。\n正解すると 電気ポイントが もらえる。受けていくかい？', ask: true, yes: '授業を受ける', no: 'また今度' }]);
+  dlg.onYes = ans(lectureQuiz);
+  dlg.onNo = () => say([{ t: 'そうか。いつでも おいで。\n走るのも 勉強も、つづけることが 大事だよ。' }]);
+}
+function lectureQuiz() {
+  const pool = LECQ.map((_, i) => i).sort(() => Math.random() - .5).slice(0, 3); let ok = 0, k = 0;
+  const qLine = () => { const [t, a, b] = LECQ[pool[k]], sw = Math.random() < .5; dlg.sw = sw; return { t: `第${k + 1}問　${t}`, ask: true, yes: sw ? b : a, no: sw ? a : b }; };
+  const pick = i => ans(() => {
+    const [, a, b, c] = LECQ[pool[k]], right = (dlg.sw ? 1 - i : i) === c;
+    if (right) { ok++; tone(880, .12); tone(1175, .16, .1); } else tone(220, .25, 0, 'square', .05);
+    const msg = { t: right ? 'せいかい！ よく 知っているね。' : `ざんねん。こたえは「${c ? b : a}」だよ。` }; k++;
+    if (k < 3) { say([msg, qLine()]); dlg.onYes = pick(0); dlg.onNo = pick(1); return; }
+    const first = ok === 3 && !(P.lec.best >= 3), ep = ok * 4 + (ok === 3 ? 6 : 0), ec = ok === 3 ? (first ? 50 : 10) : 0;
+    P.lec.n = (P.lec.n || 0) + 1; P.lec.best = Math.max(P.lec.best || 0, ok); reward(ec, ep);
+    if (ok === 3) chime();
+    say([msg, { t: ok === 3 ? `3もん ぜんぶ 正解！ すばらしい！${first ? '\nはじめての 満点だから、とくべつに コインも あげよう。' : ''}` : ok ? `3もん中 ${ok}もん 正解。\nこの ちょうしで がんばろう。` : '3もん中 0もん……。\nだいじょうぶ、まちがえて おぼえるのが 勉強だよ。' },
+      { t: '走る ときも、からだの しくみを 知っていると\nもっと うまく なれる。また 授業を 受けに おいで。' }], () => { if (ec || ep) rewardToast(ec, ep); });
+  });
+  say([{ t: 'では、授業を はじめよう。\n（スライドと 黒板を 見ながら、ノートを とった……）' }, qLine()]); dlg.onYes = pick(0); dlg.onNo = pick(1);
+}
 function boardTalk(q) {
   if (!talkTo(q)) return;
   const pr = prank(), rv = rivalFor();
@@ -1932,8 +1971,8 @@ function syncHeroProps() {
 }
 
 // ---------------------------------------------------------------- 建物の中：愛大ショップ・第1体育館（トレーニング）・愛大ミュージアム・工学部本館
-let room = null, ROOMS = null, roomFrom = null, SHOPD = null, GYMD = null, COOPD = null, CAFED = null, MUSD = [], KOGD = [];
-const enterables = () => [SHOPD, GYMD, COOPD, CAFED, ...MUSD, ...KOGD].filter(Boolean);
+let room = null, ROOMS = null, roomFrom = null, SHOPD = null, GYMD = null, COOPD = null, CAFED = null, KOGID = null, MUSD = [], KOGD = [];
+const enterables = () => [SHOPD, GYMD, COOPD, CAFED, KOGID, ...MUSD, ...KOGD].filter(Boolean);
 function setupDoors() {
   const f = n => DOORS.find(d => d.b && d.b.n === n);
   const s = f('愛大ショップ'), g = f('第1体育館');
@@ -1943,6 +1982,8 @@ function setupDoors() {
   if (cp) COOPD = { ...cp, label: '生協ショップ', icon: '生', room: 'coop', col: '#e8742a', text: '生協ショップ', sub: 'お弁当・文房具・本', mapLabel: '生協ショップ' };
   const cw = DOORS.find(d => d.extra === 'coopW');
   if (cw) CAFED = { ...cw, label: '生協食堂', icon: '食', room: 'cafe', col: '#cc4b37', text: '生協食堂', sub: '定食・カレー・うどん', mapLabel: '生協食堂' };
+  const kb = f('共通講義棟B・総合教育棟1');
+  if (kb) KOGID = { ...kb, label: '共通講義棟B', icon: '講', room: 'kogi', col: '#3d5a80', text: '共通講義棟B', sub: '大講義室・授業を 受けよう', mapLabel: '共通講義棟B（授業）' };
   const mus = { label: '愛大ミュージアム', icon: '館', room: 'museum', col: '#5b4a9a', text: '愛大ミュージアム', sub: 'どうぶつと かけっこ！' };
   const mS = DOORS.find(d => d.b && d.b.n === '愛大ミューズ' && Math.hypot(d.x + 81.52, d.z + 11.36) < 1.5), mE = DOORS.find(d => d.extra === 'museumE');
   MUSD = [];
@@ -2338,7 +2379,7 @@ const steps = [
   ['マップを作成中…', () => { buildMap(); buildProps(); buildTram(); }],
   ['芝生に 草を 生やしています…', buildGrass],
   ['学生たちを呼んでいます…', () => { dustTex = (() => { const [c, g] = mk(64, 64); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(235,225,205,1)'); gr.addColorStop(1, 'rgba(235,225,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return tex(c, 1, 1, false); })(); makeHero(); spawnKid(); spawnNPCs(); }],
-  ['お店・体育館・ミュージアム・工学部・生協の中を作っています…', () => { ROOMS = buildRooms({ THREE, makeChar, animChar, mk, tex, GRAD, isTouch }); setupDoors(); syncCafe(); }],
+  ['お店・体育館・ミュージアム・工学部・生協・講義棟の中を作っています…', () => { ROOMS = buildRooms({ THREE, makeChar, animChar, mk, tex, GRAD, isTouch }); setupDoors(); syncCafe(); }],
 ];
 async function boot() {
   try {
