@@ -351,11 +351,19 @@ body.touch .kidTag kbd{display:none}
 .fc.load .fcMsg{background:rgba(247,147,30,.9)}
 .fc>button{position:absolute;top:5px;border:0;border-radius:999px;font:inherit;cursor:pointer;color:#fff;background:rgba(15,22,42,.7);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
 .fcX{right:5px;width:30px;height:30px;font-size:18px;line-height:1;padding:0}
-.fcFlip{right:41px;width:30px;height:30px;font-size:15px;line-height:1;padding:0}
+.fcFlip{right:41px;height:30px;padding:0 10px 0 7px;font-size:12.5px;display:none;align-items:center;gap:3px}.fcFlip i{font-style:normal;font-size:14px}
+.fc.multi.run>.fcFlip,.fc.multi.load>.fcFlip{display:inline-flex}
+.fcFace{display:none;gap:0;margin-top:4px;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);overflow:hidden}
+.fc.mob .fcFace{display:inline-flex}
+.fcFace button{font:inherit;font-size:13px;min-height:36px;padding:4px 12px;border:0;background:transparent;color:#fff;cursor:pointer}
+.fcFace button.on{background:#fff;color:#1b2847}
+.fcFace button:focus-visible{outline:3px solid #ffd54a;outline-offset:-3px}
+.fc.md .fcFace{margin-top:2px}.fc.md .fcFace button{min-height:30px;font-size:12px;padding:2px 10px}
 .fcSens{left:5px;height:30px;padding:0 10px;font-size:12px}
 .fc.off>button,.fc.err>button{display:none}
 .fc.md .fcOff svg,.fc.md .fcD{display:none}.fc.md .fcT{font-size:14px}.fc.md .fcOff{gap:2px;padding:6px}.fc.md .fcBtns{margin-top:2px;gap:5px}.fc.md .fcBtns button{min-height:34px;padding:4px 11px;font-size:12.5px}.fc.md .fcEnv{font-size:10.5px;line-height:1.3}
-.fc.sm .fcD,.fc.sm .fcBtns,.fc.sm .fcEnv,.fc.sm .fcSens,.fc.sm .fcFlip{display:none}
+.fc.sm .fcD,.fc.sm .fcBtns,.fc.sm .fcEnv,.fc.sm .fcSens,.fc.mob.sm .fcFace{display:none}
+.fc.sm>.fcFlip{right:auto;left:3px;top:3px;height:24px;padding:0 5px}.fc.sm>.fcFlip span{display:none}
 .fc.sm .fcOff{cursor:pointer;padding:4px;gap:1px}.fc.sm .fcOff svg{width:22px;height:22px}.fc.sm .fcT{font-size:11px;white-space:nowrap}
 .fc.sm .fcT::after{content:"（タップ）";display:block;font-size:10px;opacity:.8}
 .fc.sm .fcMsg{font-size:10.5px;left:3px;right:3px;bottom:3px;padding:2px 4px;border-radius:7px}

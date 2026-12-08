@@ -634,7 +634,14 @@ function footUI(foot) {
   a.classList.add('hit'); setTimeout(() => a.classList.remove('hit'), 110);
   a.classList.remove('next', 'both'); b.classList.remove('both'); b.classList.add('next');
 }
+// カメラ枠を 小さくする（今の 位置から すっと 動かす）
+function shrinkCam() {
+  const el = $('#rCam'), a = el.getBoundingClientRect(); st.camMini = true; resize();
+  const b = el.getBoundingClientRect(); if (!a.width || !b.width || (a.width === b.width && a.top === b.top)) return;
+  el.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
 function hud() {
+  if (st && !st.camMini && st.phase === 'running' && st.t > 2.5) shrinkCam();
   $('#rTime').textContent = st.t.toFixed(2);
   $('#rSteps').textContent = st.steps;
   $('#rKmh').textContent = (st.phase === 'running' ? st.kmh : 0).toFixed(1);
@@ -652,13 +659,15 @@ function resize() {
   // カメラ枠：縦長の画面ではトラックの下、それ以外はトラック右上の空に重ねる
   const free = h - ch, below = free >= 150, cx = (w - cw) / 2, cy = below ? 0 : (h - ch) / 2;
   stage.style.setProperty('--cx', cx + 'px'); stage.style.setProperty('--cy', cy + 'px'); stage.style.setProperty('--cw', cw + 'px'); stage.style.setProperty('--ch', ch + 'px');
-  const cam = $('#rCam'), bh = below ? Math.min(free - 12, w * .6) : Math.max(84, ch * .36), bw = bh * 4 / 3;
-  Object.assign(cam.style, below ? { left: (w - bw) / 2 + 'px', top: ch + 12 + 'px' } : { left: cx + cw - bw - 10 + 'px', top: cy + 10 + 'px' }, { width: bw + 'px', height: bh + 'px' });
-  cam.classList.toggle('big', below);
+  // 走りだして しばらくすると（st.camMini）、カメラは トラックの 右上に 小さく
+  const mini = !!(st && st.camMini), big = below && !mini;
+  const cam = $('#rCam'), bh = big ? Math.min(free - 12, w * .6) : Math.max(84, ch * (below ? .42 : .36)), bw = bh * 4 / 3;
+  Object.assign(cam.style, big ? { left: (w - bw) / 2 + 'px', top: ch + 12 + 'px' } : { left: cx + cw - bw - 10 + 'px', top: cy + 10 + 'px' }, { width: bw + 'px', height: bh + 'px' });
+  cam.classList.toggle('big', big);
   // 縦長で 準備画面が 長いときは、カメラを 画面の いちばん下に 横長で おき、準備画面は その上で スクロール
   const rd = $('#rReady'), rTop = cy + 10;
-  if (below && rd && !rd.classList.contains('hide') && rTop + rd.scrollHeight + 8 > ch + 12) {
-    const sh = Math.max(112, Math.min(bh, 190, h - rTop - rd.scrollHeight - 20)), sw = Math.min(w - 20, 460), top = h - sh - 8;
+  if (big && rd && !rd.classList.contains('hide') && rTop + rd.scrollHeight + 8 > ch + 12) {
+    const sh = Math.max(132, Math.min(bh, 190, h - rTop - rd.scrollHeight - 20)), sw = Math.min(w - 20, 460), top = h - sh - 8;
     Object.assign(cam.style, { left: (w - sw) / 2 + 'px', top: top + 'px', width: sw + 'px', height: sh + 'px' });
     rd.style.maxHeight = Math.max(120, top - rTop - 8) + 'px';
   } else if (rd) rd.style.maxHeight = '';
