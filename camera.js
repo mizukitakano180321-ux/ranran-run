@@ -8,7 +8,7 @@
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 // カメラが 使える 公開ページ（GitHub Pages）。claude.ai の 中など カメラが ブロックされる 画面では ここへの リンクを 出す
-export const CAM_PAGE = '';
+export const CAM_PAGE = 'https://mizukitakano180321-ux.github.io/ranran-run/';
 const PREF = 'ranranrun.cam', PREF_S = 'ranranrun.camSens';
 const SENS = [{ n: 'びんかん', p: .07, m: .022 }, { n: 'ふつう', p: .11, m: .035 }, { n: 'にぶい', p: .16, m: .055 }];
 
