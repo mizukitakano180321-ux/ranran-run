@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>らんらんRUN</title>
+<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。ランニングゲーム、足ぶみゲーム、3Dアクション。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 明るく元気、でも子どもっぽすぎない。放課後のキャンパスを走りぬける爽快感
+   IDEA: 大学パンフレットの表紙がそのままゲームのタイトル画面になる
+   PICTURE: 公式キャンパスマップの配置どおりに建てた3Dの城北キャンパスを、空からゆっくり旋回して見せる
+   COLOUR and TYPE: みかんオレンジ #f7931e、ネイビー #1b2847、空色。Dela Gothic One（ロゴ）+ M PLUS Rounded 1c（UI）
+   LAYOUT: 全画面3D。タイトルは中央にロゴとボタン、プレイ中は四隅に小さなHUD */
+:root{color-scheme:light dark;--or:#f7931e;--or2:#ffb547;--navy:#1b2847;--ink:#1b2847;--paper:#fffaf1;--sky:#d3e6f1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 60%,rgba(40,30,20,.22) 100%)}
+.hide{display:none!important}
+.layer{position:fixed;inset:0;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+
+/* ---------- logo ---------- */
+.logo{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;line-height:1;text-align:center;user-select:none;position:relative}
+.logo .ran{display:block;font-size:clamp(54px,13vw,128px);color:#fff;-webkit-text-stroke:clamp(8px,1.6vw,14px) var(--navy);paint-order:stroke fill;letter-spacing:.02em;text-shadow:0 clamp(5px,1vw,9px) 0 var(--navy)}
+.logo .ran b{font-weight:400;color:var(--or)}
+.logo .run{display:inline-block;margin-top:-.08em;font-size:clamp(60px,15vw,150px);font-style:normal;transform:skewX(-12deg);background:linear-gradient(180deg,#ffd76a 0%,var(--or2) 38%,var(--or) 62%,#e8661a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:clamp(3px,.6vw,5px) var(--navy);filter:drop-shadow(0 clamp(5px,1vw,9px) 0 var(--navy));letter-spacing:.04em;position:relative}
+.speed{position:absolute;left:-12%;right:-12%;top:58%;height:42%;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 14%,rgba(255,255,255,.9) 14% 19%,transparent 19% 33%);-webkit-mask:linear-gradient(90deg,#000 0 14%,transparent 30% 70%,#000 86%);mask:linear-gradient(90deg,#000 0 14%,transparent 30% 70%,#000 86%);z-index:-1}
+
+/* ---------- title ---------- */
+#title{align-content:center;gap:clamp(14px,3vh,28px);background:linear-gradient(180deg,rgba(255,255,255,.0) 40%,rgba(27,40,71,.35) 100%)}
+#title .tag{display:inline-block;background:var(--navy);color:#fff;font-weight:800;font-size:clamp(14px,2.4vw,18px);padding:6px 16px;border-radius:999px;letter-spacing:.06em;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.stack{display:grid;justify-items:center;gap:12px;text-align:center}
+.btn{appearance:none;border:0;cursor:pointer;font:800 clamp(18px,3.4vw,24px)/1 "M PLUS Rounded 1c",sans-serif;letter-spacing:.06em;border-radius:999px;min-height:56px;padding:0 34px;display:inline-flex;align-items:center;gap:12px;transition:transform .08s, box-shadow .08s}
+.btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn.main{color:#fff;background:linear-gradient(180deg,#ffb04a,var(--or) 55%,#ea7210);box-shadow:0 6px 0 #b4510b,0 12px 24px rgba(0,0,0,.25);min-height:68px;padding:0 42px;font-size:clamp(20px,4vw,28px);text-shadow:0 2px 0 rgba(150,60,0,.45)}
+.btn.main:active{transform:translateY(5px);box-shadow:0 1px 0 #b4510b,0 6px 14px rgba(0,0,0,.25)}
+.btn.main svg{width:.9em;height:.9em}
+.btn.sub{color:var(--navy);background:rgba(255,255,255,.92);box-shadow:0 4px 0 rgba(27,40,71,.35);font-size:17px;min-height:46px;padding:0 24px}
+.btn.sub:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(27,40,71,.35)}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.045)}}
+.credit{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);padding:0 12px}
+
+/* ---------- loading ---------- */
+#loading{background:linear-gradient(180deg,#bfe0f3,#fdf2df);align-content:center;gap:26px}
+#loading .logo .ran{font-size:clamp(40px,9vw,72px)}#loading .logo .run{font-size:clamp(44px,10vw,84px)}
+.bar{width:min(320px,70vw);height:14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 3px var(--navy);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--or) 0 10px,var(--or2) 10px 20px);border-right:3px solid var(--navy);transition:width .2s}
+#ldText{font-weight:700;color:var(--navy)}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none}
+.chip{position:absolute;background:rgba(255,250,241,.94);color:var(--navy);border-radius:14px;box-shadow:0 3px 0 rgba(27,40,71,.25);font-weight:800}
+#lcol{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100vw - 240px)}
+#lcol .chip{position:relative}
+#loc{padding:8px 14px 8px 12px;display:flex;align-items:center;gap:8px;font-size:16px;max-width:100%}
+#loc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#loc small{display:block;font-size:12px;font-weight:700;color:#6a7488;line-height:1.2}
+#loc svg{flex:none;width:22px;height:22px}
+/* 能力（パワプロ風：ランク文字の色が 数字で かわる） */
+.rk{font:400 1em/1 "Dela Gothic One",sans-serif;font-style:normal;color:var(--rc,#9aa0a8);text-shadow:-1.5px -1.5px 0 #1b2333,1.5px -1.5px 0 #1b2333,-1.5px 1.5px 0 #1b2333,1.5px 1.5px 0 #1b2333,0 -1.5px 0 #1b2333,0 1.5px 0 #1b2333,-1.5px 0 0 #1b2333,1.5px 0 0 #1b2333,0 2.5px 0 #1b2333}
+#abil{padding:6px 12px 7px;display:flex;gap:12px}
+#abil .ab{display:grid;gap:1px;min-width:58px}
+#abil small{font-size:11px;font-weight:800;color:#5c6578;line-height:1.1;white-space:nowrap}
+#abil span{display:flex;align-items:baseline;gap:5px;line-height:1}
+#abil .rk{font-size:22px}
+#abil b{font-size:17px;font-variant-numeric:tabular-nums;color:var(--navy)}
+#abil sup{font-size:11px;color:#16a34a;font-weight:800;vertical-align:top;margin-left:-3px}
+#abil em{display:block;height:4px;border-radius:2px;background:#e3ddd0;overflow:hidden;margin-top:2px}
+#abil u{display:block;height:100%;background:var(--rc)}
+#wrow{display:flex;gap:8px;align-items:center}
+#bagBtn{pointer-events:auto;cursor:pointer;border:0;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;font:800 14px "M PLUS Rounded 1c",sans-serif;height:34px}
+#bagBtn svg{width:22px;height:22px;flex:none}
+#bagBtn kbd{font-size:12px;min-width:0;padding:1px 6px}
+#bagBtn:active{transform:translateY(2px)}
+#bagBtn:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+#bagBtn.ready::after{content:"";position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px #fff}
+#miniWrap{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:clamp(120px,24vw,172px);aspect-ratio:1;pointer-events:auto;cursor:pointer;border-radius:50%;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--navy),0 6px 14px rgba(0,0,0,.3);background:#f3ecdc;overflow:hidden}
+#mini{width:100%;height:100%;display:block}
+#pauseBtn{position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + clamp(120px,24vw,172px) + 18px);top:max(12px,env(safe-area-inset-top));width:46px;height:46px;border-radius:14px;border:0;background:rgba(255,250,241,.94);box-shadow:0 3px 0 rgba(27,40,71,.25);pointer-events:auto;cursor:pointer;display:grid;place-items:center}
+#pauseBtn svg{width:22px;height:22px}
+#hint{left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 18px;font-size:15px;text-align:center;transition:opacity .8s;max-width:min(92vw,640px)}
+#toast{left:50%;top:22%;transform:translate(-50%,-50%) scale(.9);padding:12px 26px;font-size:clamp(18px,3.2vw,24px);opacity:0;transition:opacity .35s,transform .35s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#labels .lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:rgba(27,40,71,.86);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;will-change:transform}
+#labels .lb::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:rgba(27,40,71,.86)}
+
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none}
+#joy{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 3px rgba(255,255,255,.75);opacity:0;transition:opacity .15s}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(255,250,241,.95);box-shadow:0 3px 0 rgba(27,40,71,.35)}
+#joy.on{opacity:1}
+.tbtn{position:absolute;pointer-events:auto;white-space:nowrap;border:0;border-radius:50%;font:800 15px "M PLUS Rounded 1c",sans-serif;color:#fff;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#bDash{right:max(22px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 8px);width:86px;height:86px;background:linear-gradient(180deg,#ffb04a,var(--or));box-shadow:0 5px 0 #b4510b}
+#bJump{right:calc(max(22px,env(safe-area-inset-right)) + 100px);bottom:max(22px,env(safe-area-inset-bottom));width:70px;height:70px;font-size:13px;background:linear-gradient(180deg,#5aa4e6,#2f74c0);box-shadow:0 5px 0 #1d4f8a}
+.tbtn.act{transform:translateY(4px);box-shadow:none}
+
+/* modals */
+.modal{background:rgba(20,28,48,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5}
+.card{background:var(--paper);color:var(--navy);border-radius:22px;box-shadow:0 8px 0 rgba(27,40,71,.35),0 20px 40px rgba(0,0,0,.3);padding:24px clamp(18px,4vw,32px);width:min(560px,100%);max-height:100%;overflow:auto}
+.card h2{margin:0 0 12px;font:400 clamp(24px,4vw,30px)/1.1 "Dela Gothic One",sans-serif}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0}
+.keys dt{text-align:right;white-space:nowrap}
+.keys dd{margin:0}
+kbd{display:inline-block;min-width:28px;padding:2px 7px;border-radius:7px;background:#fff;box-shadow:inset 0 0 0 2px var(--navy),0 2px 0 var(--navy);font:800 14px "M PLUS Rounded 1c",sans-serif;text-align:center}
+#bigmap{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);margin:0 auto;border-radius:12px;background:#f3ecdc}
+#mapCard{width:auto;max-width:min(980px,100%)}
+.err{color:#b3261e;font-weight:700;max-width:90vw;white-space:pre-wrap;font-size:13px}
+body.touch #hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px);font-size:14px}
+@media (max-width:600px){#toast{top:36%}#lcol{max-width:calc(100vw - 150px);gap:6px}#loc{font-size:14px}#abil{gap:8px;padding:5px 9px 6px}#abil .ab{min-width:50px}#abil small{font-size:10px}#abil .rk{font-size:19px}#abil b{font-size:15px}#bagBtn span{display:none}#pauseBtn{top:calc(max(12px,env(safe-area-inset-top)) + clamp(120px,24vw,172px) + 16px);right:max(12px,env(safe-area-inset-right))}}
+/* ---------- tutorial kid & dialog ---------- */
+.kidTag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);border:0;font:800 14px "M PLUS Rounded 1c",sans-serif;color:var(--navy);background:rgba(255,250,241,.96);border-radius:999px;padding:4px 12px 4px 4px;display:flex;align-items:center;gap:7px;box-shadow:0 3px 0 rgba(27,40,71,.3);white-space:nowrap;pointer-events:none;will-change:transform}
+.kidTag .ex{width:26px;height:26px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font-size:17px;line-height:1;animation:bob 1s ease-in-out infinite}
+.kidTag .ex svg{width:16px;height:16px}
+.kidTag .tk,.kidTag .ic2{display:none}
+.kidTag.near{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#ffb04a,var(--or));color:#fff;box-shadow:0 4px 0 #b4510b,0 8px 16px rgba(0,0,0,.2);padding:6px 14px 6px 6px;font-size:16px}
+.kidTag.near .ex{background:#fff;color:var(--or)}
+.kidTag.near .nm,.kidTag.near .ic1{display:none}.kidTag.near .tk,.kidTag.near .ic2{display:inline}
+.kidTag.near:active{transform:translate(-50%,-100%) translateY(3px)}
+.kidTag kbd{margin-left:6px;font-size:12px;min-width:0;padding:1px 6px;color:var(--navy)}
+body.touch .kidTag kbd{display:none}
+@keyframes bob{50%{transform:translateY(-3px)}}
+#dlg{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 14px max(16px,env(safe-area-inset-bottom));z-index:4;pointer-events:none}
+.dlgWrap{position:relative;width:min(760px,100%);pointer-events:none}
+#dlgPic{position:absolute;right:4%;bottom:calc(100% - 62px);height:min(44vh,380px);width:auto;max-width:46%;object-fit:contain;object-position:bottom;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.28))}
+#dlgPic.pop{animation:picIn .3s ease-out}
+@keyframes picIn{from{transform:translateY(24px);opacity:0}}
+@media (max-height:520px){#dlgPic{height:40vh;right:2%}}
+.rvPics{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font:400 18px "Dela Gothic One",sans-serif;color:#e5484d}
+.rvPics img{width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:50% 0;background:#dfeaf8;box-shadow:0 0 0 3px var(--navy)}
+.dlgBox{pointer-events:auto;position:relative;width:100%;margin-top:24px;background:var(--paper);color:var(--navy);border-radius:20px;box-shadow:0 0 0 4px var(--navy),0 9px 0 4px rgba(27,40,71,.35),0 18px 36px rgba(0,0,0,.3);padding:26px 22px 18px;cursor:pointer;animation:dlgIn .25s ease-out}
+@keyframes dlgIn{from{transform:translateY(16px);opacity:0}}
+.dlgName{position:absolute;left:18px;top:-19px;background:#2a5bbf;color:#fff;font-weight:800;font-size:17px;padding:4px 16px;border-radius:999px;box-shadow:0 3px 0 #1b3a80}
+.dlgName small{font-size:12px;font-weight:700;margin-left:8px;opacity:.9}
+#dlgText{margin:0;font-size:clamp(16px,2.5vw,20px);font-weight:700;line-height:1.75;min-height:3.5em;white-space:pre-line}
+.dlgKeys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:15px;font-weight:700}
+.dlgKeys .k{display:inline-flex;align-items:center;gap:4px}
+.dlgNext{position:absolute;right:18px;bottom:10px;color:var(--or);font-size:14px;animation:bob 1s ease-in-out infinite}
+#dlgChoices{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#dlgChoices .btn.main{min-height:54px;font-size:20px;padding:0 30px}
+.pcOnly{} body.touch .pcOnly{display:none!important} .spOnly{display:none!important} body.touch .spOnly{display:inline-flex!important}
+#fade{position:fixed;inset:0;background:var(--paper);opacity:0;pointer-events:none;transition:opacity .35s;z-index:30}
+#fade.on{opacity:1;pointer-events:auto}
+#fade.warp{background:radial-gradient(circle at 50% 50%,#f2fdff 0%,#7fe3ff 22%,#1f8fd6 48%,#08203c 78%,#02060c 100%)}
+.mKey{flex:none;align-self:center;font-size:12px;font-weight:800;color:#c2185b;background:#ffe0ec;border-radius:99px;padding:6px 12px}
+.mKey.trip{color:#1d4f8a;background:#dcecff;font-size:14px}
+.mKm{display:inline-block;margin:4px 6px 0 0;font-size:12px;font-weight:900;color:#fff;background:#2f9d5c;border-radius:99px;padding:1px 9px}.mKm.far{background:#2f74c0}
+/* ランク */
+#rankChip{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;height:30px;box-sizing:border-box;font-size:14px;border:0;cursor:pointer;pointer-events:auto;font-family:inherit}
+#rankChip i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--rc,#8aa0b4);color:#fff;font-size:12px;font-weight:900}
+#rankChip b{color:var(--rc,#1b2847)}#rankChip small{font-size:11px;color:#6b7690;font-weight:800}
+#rankChip.up{animation:pop2 .6s ease-out}
+/* えらぶ画面（旅行チケット・食券） */
+#pick .mItem{cursor:default}#pick .mIc{font-size:26px}
+#pick .pkDest{display:block;font-size:12px;color:#6b7690;margin-top:3px;line-height:1.4}
+.rvTrip{display:block;margin-top:6px;font-size:13px;line-height:1.5;color:#1b3a80;background:#eaf6ff;border-radius:12px;padding:5px 10px}
+
+/* ---------- wallet, shop & training ---------- */
+#wallet{padding:5px 12px 5px 8px;display:flex;gap:12px;font-size:15px;align-items:center;height:34px;box-sizing:border-box}
+#wallet span{display:inline-flex;align-items:center;gap:4px}#wallet svg{width:22px;height:22px}#wallet b{font-variant-numeric:tabular-nums;min-width:1.5em}
+#wallet.bump{animation:bump .5s ease-out}
+@keyframes bump{30%{transform:scale(1.15)}}
+.mCard{width:min(640px,100%);padding:18px clamp(14px,3.4vw,26px) 16px;display:flex;flex-direction:column;max-height:100%}
+.mHead{display:flex;align-items:center;gap:12px}
+.mAv{flex:none;width:48px;height:48px;border-radius:50%;color:#fff;display:grid;place-items:center;font:400 22px "Dela Gothic One",sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.mWho{flex:1;line-height:1.2}.mWho b{display:block;font:400 clamp(20px,3.6vw,26px)/1.15 "Dela Gothic One",sans-serif}.mWho small{font-weight:700;color:#6a7488;font-size:13px}
+.mWal{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.mW{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:2px 10px 2px 4px;font-weight:800;box-shadow:inset 0 0 0 2px #eadfca;opacity:.6;font-size:14px}
+.mW.main{opacity:1;font-size:17px;box-shadow:inset 0 0 0 2px #f6c66a}.mW svg{width:20px;height:20px}.mW b{font-variant-numeric:tabular-nums}
+.mSay{margin:12px 0 10px;background:#eaf1ff;color:#1b3a80;border-radius:14px;padding:8px 14px;font-weight:700;white-space:pre-line;line-height:1.55;position:relative}
+.mSay.ok{background:#e4f7ea;color:#16683a}.mSay.ng{background:#ffe9e7;color:#a32b22}.mSay.pop{animation:pop2 .35s ease-out}
+.mTabs{display:flex;gap:6px;border-bottom:3px solid #eadfca;margin-bottom:10px}
+.mTab{appearance:none;border:0;cursor:pointer;font:800 15px "M PLUS Rounded 1c",sans-serif;color:#6a7488;background:transparent;padding:6px 14px 8px;border-radius:12px 12px 0 0;margin-bottom:-3px;border-bottom:3px solid transparent}
+.mTab.on{color:var(--navy);background:#fff;border-bottom-color:var(--or)}
+.mList{overflow:auto;min-height:0;display:grid;gap:8px;padding:2px}
+.mItem{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:inset 0 0 0 2px #eadfca}
+.mItem.own{box-shadow:inset 0 0 0 2px #9fd9b4}.mItem.lock{opacity:.6}
+.mIc{flex:none;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:28px;line-height:1}
+.mIc.mLv{color:#fff;font-size:12px;font-weight:800;display:flex;flex-direction:column;justify-content:center;gap:0}.mIc.mLv b{font-size:22px;line-height:1}
+.mTx{flex:1;display:grid;gap:2px;line-height:1.35}.mTx b{font-size:16px}.mTx small{font-size:13px;font-weight:700;color:#5c6578}
+.mOwn{font-size:12px;font-weight:800;color:#2f9d5c}
+.mPips{display:flex;gap:3px;margin-top:3px}.mPips i{width:14px;height:8px;border-radius:3px;background:#e6e2d8}
+.mBtn{flex:none;appearance:none;border:0;cursor:pointer;min-width:92px;border-radius:14px;padding:6px 10px;background:linear-gradient(180deg,#ffb04a,var(--or));color:#fff;font:800 14px "M PLUS Rounded 1c",sans-serif;box-shadow:0 4px 0 #b4510b;display:grid;justify-items:center;gap:1px;line-height:1.2}
+.mBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b4510b}
+.mBtn .mPr{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.95);color:var(--navy);border-radius:999px;padding:0 8px 0 3px;font-size:15px}.mBtn .mPr svg{width:18px;height:18px}
+.mBtn[disabled]{background:#d9d5cc;box-shadow:0 4px 0 #b5afa3;cursor:default;color:#fff}.mBtn[disabled]:active{transform:none}
+.mBtn.done{background:#e4f7ea;color:#16683a;box-shadow:inset 0 0 0 2px #9fd9b4}
+.mBtn.alt{background:linear-gradient(180deg,#5aa4e6,#2f74c0);box-shadow:0 4px 0 #1d4f8a}
+.mBtn.done span{font-size:12px;color:#16683a;opacity:.8}
+.mNote{margin:4px 2px 0;font-size:13px;font-weight:700;color:#6a7488}
+.mSec{margin:6px 2px 0;font-size:14px;font-weight:800;color:#6a7488;display:flex;align-items:center;gap:8px}.mSec::after{content:"";flex:1;height:2px;background:#eadfca}
+.mEmpty{margin:0;padding:12px;border-radius:14px;background:#f6f1e6;text-align:center;font-size:14px;font-weight:700;color:#6a7488}
+/* トレーニング：パワプロ風の能力 */
+.stBadge{flex:none;width:64px;height:58px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 3px var(--rc),0 3px 0 rgba(27,40,71,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.stBadge .rk{font-size:28px}.stBadge b{font-size:15px;font-variant-numeric:tabular-nums;line-height:1}
+.stRow{box-shadow:inset 0 0 0 2px #eadfca}
+.stEq{margin-left:8px;font-size:12px;color:#16a34a;background:#e4f7ea;border-radius:999px;padding:1px 8px;vertical-align:2px}
+.stBar{position:relative;display:block;height:10px;border-radius:5px;margin:4px 0 1px;background:#ece6da;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(27,40,71,.12)}
+.stBar u{display:block;height:100%;background:var(--rc);border-radius:5px 0 0 5px;transition:width .35s}
+.stBar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(20% - 1px),rgba(27,40,71,.28) 0 20%,transparent 0 calc(40% - 1px),rgba(27,40,71,.28) 0 40%,transparent 0 calc(50% - 1px),rgba(27,40,71,.28) 0 50%,transparent 0 calc(60% - 1px),rgba(27,40,71,.28) 0 60%,transparent 0 calc(70% - 1px),rgba(27,40,71,.28) 0 70%,transparent 0 calc(80% - 1px),rgba(27,40,71,.28) 0 80%,transparent 0 calc(90% - 1px),rgba(27,40,71,.28) 0 90%,transparent 0)}
+.stNext{font-size:12px;font-weight:700;color:#6a7488;display:flex;align-items:center;gap:3px}.stNext b{color:var(--navy)}.stNext .rk{font-size:14px}
+.stBtns{flex:none;display:grid;gap:8px}
+.mBtn.sm{min-width:92px;padding:4px 10px;background:linear-gradient(180deg,#ff8f6b,#e5484d);box-shadow:0 4px 0 #9b2226}.mBtn.sm:active{box-shadow:0 1px 0 #9b2226}
+.mBtn.sm[disabled]{background:#d9d5cc;box-shadow:0 4px 0 #b5afa3}
+/* もちもの・そうび */
+.rkV{display:inline-flex;align-items:baseline;gap:4px}.rkV .rk{font-size:24px}.rkV b{font-size:18px;font-variant-numeric:tabular-nums}
+.eqSum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.eqS{background:#fff;border-radius:14px;padding:8px 10px;box-shadow:inset 0 0 0 2px #eadfca;display:grid;justify-items:center;gap:2px;border-top:5px solid var(--rc)}
+.eqS small{font-size:12px;font-weight:800;color:#5c6578}.eqS>span:last-child{font-size:12px;font-weight:700;color:#6a7488}.eqS em{font-style:normal;color:#16a34a;font-weight:800;margin-left:2px}
+.eqRow{align-items:center}
+.eqSl{background:#1b2847;color:#fff;font-size:14px!important;font-weight:800;width:54px!important;height:40px!important}
+.eqOpts{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.eqO{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#f3eee3;color:var(--navy);font:800 14px "M PLUS Rounded 1c",sans-serif;box-shadow:inset 0 0 0 2px #e2d8c4;line-height:1.2;text-align:left}
+.eqO i{font-style:normal;font-size:20px}.eqO small{display:block;font-size:11px;color:#16a34a}
+.eqO.on{background:#fff3e2;box-shadow:inset 0 0 0 3px var(--or);cursor:default}
+.eqO:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.eqNone{font-size:13px;font-weight:700;color:#8a92a3}.eqNone small{font-size:11px}
+#menu.bag .mSay{font-size:14px}
+.mBtn:focus-visible,.mTab:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+@media (max-width:520px){.mItem{flex-wrap:wrap}.mTx{flex-basis:calc(100% - 70px)}.mBtn{margin-left:auto;grid-auto-flow:column;gap:8px;align-items:center}.stBtns{margin-left:auto;grid-auto-flow:column}.stRow .mTx{flex-basis:calc(100% - 80px)}.eqRow{flex-wrap:nowrap}.eqSum{gap:6px}.rkV .rk{font-size:20px}.rkV b{font-size:16px}.mHead{gap:10px}.mAv{width:40px;height:40px;font-size:18px}.mWho b{font-size:19px}.mW{font-size:13px;padding:1px 8px 1px 3px}.mW.main{font-size:15px}.mW svg{width:17px;height:17px}}
+@media (max-height:540px){.mSay{margin:6px 0;padding:4px 12px;font-size:14px}.mAv{width:38px;height:38px;font-size:18px}.mItem{padding:6px 10px}.mIc{width:40px;height:40px;font-size:22px}}
+.kidTag.door .ex{background:#2f9d5c;font:400 14px "Dela Gothic One",sans-serif}.kidTag.door.near{background:linear-gradient(180deg,#4cc27b,#2f9d5c);box-shadow:0 4px 0 #1f6e40,0 8px 16px rgba(0,0,0,.2)}.kidTag.door.near .ex{background:#fff;color:#2f9d5c}
+.kidTag.door .ic2{display:none!important}.kidTag.door.near .ic1{display:inline!important}
+.kidTag .lv{background:#e5484d;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-right:-2px}
+.kidTag.near .lv{background:#fff;color:#e5484d}
+.kidTag.mob .ex{background:#e5484d}.kidTag.mob.near{background:linear-gradient(180deg,#ff7a6b,#e5484d);box-shadow:0 4px 0 #9b2226,0 8px 16px rgba(0,0,0,.2)}.kidTag.mob.near .ex{background:#fff;color:#e5484d}
+.kidTag.mob.near .nm{display:inline}
+#hud.indoor #miniWrap,#hud.indoor #labels{display:none}
+#hud.indoor #pauseBtn{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+
+/* ---------- race (かけっこ) ---------- */
+#race{position:fixed;inset:0;z-index:10;background:radial-gradient(120% 80% at 50% 40%,#27396a,#141d36);display:flex;flex-direction:column;gap:8px;color:var(--navy);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.rTop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rTop .chip{position:static;padding:6px 14px}
+.rTitle{font-size:16px;line-height:1.25}.rTitle small{display:block;font-size:11px;font-weight:700;color:#6a7488}
+.rStat{display:flex;gap:14px;font-size:13px;align-items:baseline}.rStat b{font-variant-numeric:tabular-nums;font-size:18px}
+.rBtns{margin-left:auto;display:flex;gap:8px}
+.rIcon{width:44px;height:44px;border:0;border-radius:14px;background:rgba(255,250,241,.94);box-shadow:0 3px 0 rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer;color:var(--navy);padding:0}
+.rIcon svg{width:22px;height:22px}.rIcon .x2{display:none}.rIcon.off .x1{display:none}.rIcon.off .x2{display:block}
+.rProg{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:12px;padding:0 4px}
+.rBar{position:relative;flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.2);margin:0 9px}
+.rBar i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+#rMe{background:var(--or);z-index:1}#rKid{background:#2a6fd6}
+.rProg .lg{display:flex;gap:10px}.rProg .lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--or)}.rProg .lg span+span::before{background:#2a6fd6}
+#rStage{position:relative;flex:1;min-height:0;overflow:hidden;--cx:0px;--cy:0px;--cw:100%;--ch:100%}
+#rCv{position:absolute;left:var(--cx);top:var(--cy);display:block;border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.35)}
+#rBanner{position:absolute;left:50%;top:calc(var(--cy) + var(--ch) * .42);transform:translate(-50%,-50%);font:400 clamp(44px,9vw,100px)/1 "Dela Gothic One","M PLUS Rounded 1c",sans-serif;color:#fff;-webkit-text-stroke:clamp(6px,1.2vw,11px) var(--navy);paint-order:stroke fill;text-shadow:0 6px 0 var(--navy);white-space:nowrap;pointer-events:none}
+#rBanner.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+#rCoach{position:absolute;left:calc(var(--cx) + 12px);top:calc(var(--cy) + 10px);max-width:min(62%,480px);z-index:1;background:#fff;border-radius:16px;padding:8px 14px 8px 10px;box-shadow:0 0 0 3px #2a6fd6,0 5px 0 3px rgba(0,0,0,.25);font-weight:800;font-size:clamp(14px,2.2vw,18px);display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s;pointer-events:none}
+#rCoach.on{opacity:1;transform:none}
+#rCoach b{flex:none;background:#2a6fd6;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
+#rCombo{position:absolute;left:calc(var(--cx) + var(--cw) - 12px);top:calc(var(--cy) + var(--ch) - 10px);transform:translate(-100%,-100%);background:#e5484d;color:#fff;font-weight:800;font-size:14px;padding:5px 12px;border-radius:999px;box-shadow:0 3px 0 #9b2226;pointer-events:none}
+#rReady{position:absolute;z-index:1;left:50%;top:calc(var(--cy) + 10px);transform:translateX(-50%);width:min(520px,calc(100% - 20px));max-height:calc(100% - 12px);overflow:auto;background:rgba(255,250,241,.97);border-radius:20px;box-shadow:0 0 0 4px var(--navy),0 8px 0 4px rgba(27,40,71,.4);padding:16px 20px;text-align:center}
+#rReady h3{margin:0 0 6px;font:400 clamp(18px,3vw,24px)/1.3 "Dela Gothic One",sans-serif}
+#rReady p{margin:4px 0;font-weight:700;font-size:15px}
+#rReady .btn{margin-top:8px;min-height:52px;font-size:20px}
+#rReady .note{font-size:13px;color:#6a7488}
+#rEnd{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:12px;background:rgba(20,28,48,.55);overflow:auto}
+.rCard{background:var(--paper);border-radius:22px;box-shadow:0 0 0 4px var(--navy),0 9px 0 4px rgba(27,40,71,.45),0 20px 40px rgba(0,0,0,.35);padding:20px clamp(16px,4vw,30px);width:min(560px,100%);text-align:center;margin:auto}
+.rBadge{display:inline-block;background:var(--or);color:#fff;font-weight:800;font-size:14px;padding:3px 14px;border-radius:999px;letter-spacing:.04em}
+.rCard.lose .rBadge{background:#6a7488}
+.rCard h2{margin:8px 0 12px;font:400 clamp(24px,4.4vw,34px)/1.2 "Dela Gothic One",sans-serif}
+.rRes{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.rRes div{background:#fff;border-radius:12px;padding:6px 4px;font-size:12px;font-weight:700;color:#6a7488;box-shadow:inset 0 0 0 2px #eadfca}
+.rRes b{display:block;color:var(--navy);font-size:18px;font-variant-numeric:tabular-nums}
+.rVs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;align-items:center}.rVs b{color:#2a5bbf}
+.rvR{display:inline-flex;align-items:center;gap:3px;background:#fff4dc;border-radius:999px;padding:1px 10px;font-size:14px}.rvR svg,.rwI svg{width:18px;height:18px;vertical-align:-3px}
+.rItems{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:6px 0 2px}.riL{font-size:13px;font-weight:800;color:#6a7488}
+.riB{appearance:none;border:0;cursor:pointer;font:800 13px "M PLUS Rounded 1c",sans-serif;color:var(--navy);background:#fff;border-radius:999px;padding:4px 10px 4px 6px;box-shadow:inset 0 0 0 2px #eadfca;display:inline-flex;align-items:center;gap:4px}
+.riB i{font-style:normal;font-size:16px}.riB small{color:#6a7488}.riB.on{background:var(--or);color:#fff;box-shadow:0 3px 0 #b4510b}.riB.on small{color:#fff}
+.rReward{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;background:linear-gradient(180deg,#fff7df,#ffeab8);border-radius:14px;padding:8px 12px;box-shadow:inset 0 0 0 2px #f6c66a;animation:pop2 .5s ease-out}
+.rReward.off{background:#f1f1f1;box-shadow:inset 0 0 0 2px #ddd;color:#6a7488;animation:none}.rReward.off svg{filter:grayscale(.6);opacity:.8}
+.rwL{font-weight:800;font-size:14px}.rwI{display:inline-flex;align-items:center;gap:4px;font-weight:800}.rwI svg{width:24px;height:24px}.rwI b{font-size:20px;font-variant-numeric:tabular-nums}.rwI small{font-size:11px;color:#8a6a2a}
+@keyframes pop2{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
+#rEndSay{margin:12px 0 0;font-weight:700;line-height:1.6;text-align:left;background:#eaf1ff;border-radius:12px;padding:8px 12px;color:#1b3a80}
+#rCam{position:absolute;z-index:2}
+.rPads{display:flex;gap:10px;align-items:stretch}
+.rFoot{flex:1;border:0;border-radius:20px;min-height:86px;background:#fffaf1;color:var(--navy);display:flex;align-items:center;justify-content:center;gap:10px;font:800 21px "M PLUS Rounded 1c",sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.4);touch-action:none;cursor:pointer;transition:transform .06s,box-shadow .06s;-webkit-user-select:none;user-select:none}
+.rFoot svg{width:30px;height:40px;color:#cbbfa8;flex:none}
+.rFoot kbd{font-size:13px}
+.rFoot.next{background:linear-gradient(180deg,#ffb04a,var(--or));color:#fff;box-shadow:0 6px 0 #b4510b}
+.rFoot.next svg{color:#fff}.rFoot.next kbd{color:var(--navy)}
+.rFoot.both{animation:pulse 1.3s ease-in-out infinite;box-shadow:0 0 0 4px var(--or2),0 6px 0 rgba(0,0,0,.4)}
+.rFoot.hit{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.rMid{align-self:center;color:#fff;font-weight:800;font-size:13px;text-align:center;line-height:1.4;width:96px;flex:none}
+.rMid b{font-size:20px;color:#ffd76a}
+@media (max-height:540px){.rFoot{min-height:62px;font-size:17px}.rFoot svg{width:22px;height:30px}.rTop .chip{padding:4px 10px}.rStat b{font-size:15px}.rIcon{width:38px;height:38px}#race{gap:6px}#rReady{padding:8px 14px;top:calc(var(--cy) + 4px)}#rReady p{font-size:13px;margin:2px 0}#rReady .note{display:none}#rReady h3{font-size:17px}#rReady .btn{min-height:42px;font-size:17px;margin-top:4px}#rCoach{top:calc(var(--cy) + 6px);font-size:14px;padding:5px 12px 5px 8px}}
+@media (max-width:600px){.rMid{width:64px;font-size:11px}.rTitle{font-size:14px}.rStat{gap:10px}}
+/* 松山城 脱出ラン（3D） */
+#chase{position:fixed;inset:0;z-index:10;color:var(--navy);pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#chase button,#chase .cPads,#chase #cEnd,#chase #cReady,#chase #cFork{pointer-events:auto}
+.cTop{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cTop .chip{position:static;padding:6px 14px}
+.cTitle{font-size:16px;line-height:1.25}.cTitle small{display:block;font-size:11px;font-weight:700;color:#6a7488}
+.cStat{display:flex;gap:14px;font-size:13px;align-items:baseline}.cStat b{font-variant-numeric:tabular-nums;font-size:18px}
+#cDanger{left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 58px);display:flex;align-items:baseline;gap:4px;padding:6px 12px 10px;font-size:13px;transition:background .2s,color .2s}
+#cDanger b{font-size:22px;font-variant-numeric:tabular-nums;min-width:2.4em;text-align:right}
+#cDanger i{position:absolute;left:12px;right:12px;bottom:5px;height:4px;border-radius:9px;background:#eadfca;overflow:hidden}#cDanger em{display:block;height:100%;width:0;background:linear-gradient(90deg,#f6c66a,#e5484d)}
+#cDanger.hot{background:#e5484d;color:#fff;animation:cShake .3s infinite}#cDanger.hot i{background:rgba(255,255,255,.35)}#cDanger.hot em{background:#fff}
+@keyframes cShake{50%{transform:translateX(2px)}}
+#cMap{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:min(36vw,250px);height:auto;aspect-ratio:460/262;border-radius:14px;box-shadow:0 0 0 3px var(--navy),0 5px 0 3px rgba(0,0,0,.25)}
+#cDir{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 60px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(27,40,71,.86);color:#fff;border-radius:999px;padding:5px 18px 5px 8px;font-weight:800;font-size:clamp(14px,2.4vw,19px);white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#cDirA{width:46px;height:46px;transition:transform .18s;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+#cBoost{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 122px);transform:translateX(-50%);background:#f7931e;color:#fff;font-weight:800;border-radius:999px;padding:3px 14px;font-size:14px;box-shadow:0 3px 0 #b4510b}
+#cBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:400 clamp(44px,9vw,96px)/1.1 "Dela Gothic One","M PLUS Rounded 1c",sans-serif;color:#fff;-webkit-text-stroke:clamp(6px,1.2vw,10px) var(--navy);paint-order:stroke fill;text-shadow:0 6px 0 var(--navy);white-space:nowrap;text-align:center}
+#cBanner.place,#cBanner.small{font-size:clamp(24px,4.6vw,46px);-webkit-text-stroke-width:clamp(5px,.9vw,8px);top:30%}
+#cBanner.bad{color:#ffd0d0;-webkit-text-stroke-color:#6b0f0f;text-shadow:0 6px 0 #6b0f0f}
+#cBanner.pop{animation:pop .35s ease-out}
+#cSay{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:14px;padding:6px 14px;font-weight:800;font-size:clamp(15px,2.4vw,20px);box-shadow:0 0 0 3px #b3211d,0 5px 0 3px rgba(0,0,0,.25);white-space:nowrap;color:#7a1410}
+#cSay::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#b3211d;border-bottom:0}
+#cSay.back::before{content:"⬇ うしろから ";font-size:.8em;color:#6a7488}#cSay.back::after{display:none}
+#cVig{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(200,20,20,.55) 100%);transition:opacity .25s}
+#cFork{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);transform:translateX(-50%);width:min(680px,calc(100% - 20px));background:rgba(255,250,241,.97);border-radius:18px;box-shadow:0 0 0 4px var(--navy),0 7px 0 4px rgba(27,40,71,.4);padding:6px 10px 10px;text-align:center;animation:pop2 .3s ease-out}
+#cFork p{margin:2px 0 6px;font-weight:800;font-size:15px}#cFork p b{color:#e5484d;font-size:19px;font-variant-numeric:tabular-nums}
+.cfBtns{display:flex;gap:8px}
+.cfB{flex:1;appearance:none;border:0;cursor:pointer;border-radius:14px;background:#fff;color:var(--navy);box-shadow:inset 0 0 0 3px #ddd2bf;padding:8px 10px;display:flex;align-items:center;gap:8px;font:800 15px "M PLUS Rounded 1c",sans-serif;text-align:left;transition:transform .08s}
+.cfB span{flex:1;display:grid;gap:1px}.cfB b{font-size:clamp(14px,2.3vw,17px)}.cfB small{font-size:13px;font-weight:800}.cfB small.near{color:#c2410c}.cfB small.far{color:#2a5bbf}
+.cfB i{font-style:normal;font-size:26px;color:#c9bda6}.cfB kbd{font-size:12px}
+#cF1{text-align:right}
+.cfB.on{background:linear-gradient(180deg,#ffb04a,var(--or));color:#fff;box-shadow:0 4px 0 #b4510b;transform:translateY(-2px)}.cfB.on kbd{color:var(--navy)}.cfB.on i{color:#fff}.cfB.on small.near,.cfB.on small.far{color:#fff}
+#cReady{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);transform:translateX(-50%);width:min(780px,calc(100% - 20px));max-height:calc(100% - 200px);overflow:auto;display:flex;gap:16px;align-items:center;background:rgba(255,250,241,.97);border-radius:20px;box-shadow:0 0 0 4px var(--navy),0 8px 0 4px rgba(27,40,71,.4);padding:14px 18px}
+.cRdTxt{flex:1.25;text-align:center}.cRdTxt h3{margin:0 0 4px;font:400 clamp(20px,3.2vw,28px)/1.25 "Dela Gothic One",sans-serif}
+.cLead{margin:2px 0 6px;font-weight:700;font-size:15px;line-height:1.5}.cLead b{color:#c0392b}
+.cHow{list-style:none;margin:0 0 6px;padding:0;font-weight:700;font-size:14px;line-height:1.6}.cHow .note,.cHow .cCamHint{font-size:12.5px;color:#6a7488;line-height:1.45}
+@media (max-height:760px){.cHow .note{display:none}#cCam:not(.mini){aspect-ratio:16/10}}
+#cReady .btn{min-height:52px;font-size:20px}
+.cCamSlot{flex:1;min-width:210px;max-width:320px}
+/* カメラで 足ぶみ（camera.js が 枠の 中に 作る） */
+.fc{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;color:#fff;font-weight:700;text-align:center;user-select:none;-webkit-user-select:none}
+.fc .fcV,.fc .fcO{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.fc.mir .fcV,.fc.mir .fcO{transform:scaleX(-1)}
+.fc.off .fcV,.fc.err .fcV,.fc.off .fcO,.fc.err .fcO{visibility:hidden}
+.fcOff{position:relative;display:none;justify-items:center;gap:3px;padding:8px 10px;line-height:1.35;max-height:100%;overflow:auto}
+.fc.off .fcOff,.fc.err .fcOff{display:grid}
+.fcOff svg{width:34px;height:34px;opacity:.9}.fcT{font-size:16px}.fcD{font-size:12.5px;opacity:.88}
+.fcBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
+.fcBtns button{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;background:#f7931e;color:#fff;box-shadow:0 3px 0 #b8650c}
+.fcBtns .fcFile{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);font-size:13px}
+.fcBtns button:focus-visible,.fc>button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+.fcEnv{font-size:11.5px;opacity:.85;max-width:30em}.fcEnv:empty{display:none}
+.fc.err .fcEnv{color:#ffd9a8;opacity:1}
+.fcOpen{display:inline-flex;align-items:center;min-height:36px;margin-top:4px;padding:4px 14px;border-radius:999px;background:#fff;color:#1b2847;font-size:13px;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.25)}.fcOpen.hide{display:none}.fcOpen:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+.fc.md .fcOpen{min-height:30px;font-size:12px;margin-top:2px}.fc.sm .fcOpen{display:none}
+.fcMsg{position:absolute;left:6px;right:6px;bottom:6px;font-size:13px;line-height:1.3;padding:4px 8px;border-radius:10px;background:rgba(15,22,42,.72);pointer-events:none}
+.fcMsg:empty,.fc.off .fcMsg,.fc.err .fcMsg{display:none}
+.fc.load .fcMsg{background:rgba(247,147,30,.9)}
+.fc>button{position:absolute;top:5px;border:0;border-radius:999px;font:inherit;cursor:pointer;color:#fff;background:rgba(15,22,42,.7);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.fcX{right:5px;width:30px;height:30px;font-size:18px;line-height:1;padding:0}
+.fcSens{left:5px;height:30px;padding:0 10px;font-size:12px}
+.fc.off>button,.fc.err>button{display:none}
+.fc.md .fcOff svg,.fc.md .fcD{display:none}.fc.md .fcT{font-size:14px}.fc.md .fcOff{gap:2px;padding:6px}.fc.md .fcBtns{margin-top:2px;gap:5px}.fc.md .fcBtns button{min-height:34px;padding:4px 11px;font-size:12.5px}.fc.md .fcEnv{font-size:10.5px;line-height:1.3}
+.fc.sm .fcD,.fc.sm .fcBtns,.fc.sm .fcEnv,.fc.sm .fcSens{display:none}
+.fc.sm .fcOff{cursor:pointer;padding:4px;gap:1px}.fc.sm .fcOff svg{width:22px;height:22px}.fc.sm .fcT{font-size:11px;white-space:nowrap}
+.fc.sm .fcT::after{content:"（タップ）";display:block;font-size:10px;opacity:.8}
+.fc.sm .fcMsg{font-size:10.5px;left:3px;right:3px;bottom:3px;padding:2px 4px;border-radius:7px}
+.fc.sm .fcX{width:24px;height:24px;font-size:15px;top:3px;right:3px}
+.camBox{position:relative;border-radius:14px;overflow:hidden;background:rgba(15,22,42,.78);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);color:#fff;display:grid;place-items:center;text-align:center;transform-origin:0 0}
+.camBox video,.camBox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cCam{width:100%;aspect-ratio:4/3}
+#cCam.mini{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);width:clamp(104px,15vw,150px);z-index:1}
+
+.cPads{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+.cPads .rMid{text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#cEnd{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:12px;background:rgba(20,28,48,.5);overflow:auto}
+#cAgain{flex-direction:column;gap:2px;line-height:1.1}#cAgain small{font-size:12px;opacity:.9}
+.cRoute{margin:10px 0 0;font-size:13px;font-weight:800;line-height:1.9;color:var(--navy)}.cRoute span{background:#fff4dc;border-radius:999px;padding:2px 9px;white-space:nowrap}.cRoute span.goal{background:#ffd9c2}.cRoute i{font-style:normal;color:#c9bda6;margin:0 3px}
+#chase.isIntro #cMap,#chase.isIntro #cDanger{display:none}
+#cReady>:first-child{margin-top:auto}#cReady>:last-child{margin-bottom:auto}
+@media (min-aspect-ratio:6/5){#cReady{left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 62px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);transform:none;width:min(390px,42vw);max-height:none;flex-direction:column;justify-content:flex-start;gap:10px}.cCamSlot{width:100%;max-width:300px;min-width:0;flex:none}.cRdTxt{flex:none}}
+@media (max-width:640px){#cReady{flex-direction:column;gap:8px;padding:10px 12px;max-height:62%}.cCamSlot{width:min(220px,62%);min-width:0}.cHow .note{display:none}.cStat{gap:8px}.cTitle{font-size:14px}#cMap{width:40vw;top:calc(max(8px,env(safe-area-inset-top)) + 108px)}#cDanger{top:calc(max(8px,env(safe-area-inset-top)) + 108px)}#cDir{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px)}#cFork{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 158px)}#cCam.mini{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 158px)}}
+@media (max-height:540px){#cReady{bottom:84px;top:56px;max-height:none;padding:8px 12px;gap:6px}#cReady .cHow{display:none}.cRdTxt h3{font-size:19px}.cLead{font-size:13px;margin:0 0 4px}#cReady .btn{min-height:44px;font-size:18px}.cCamSlot{max-width:170px}.cPads .rFoot{min-height:62px}#cFork{bottom:84px}#cCam.mini{bottom:84px;width:96px}#cMap{width:min(30vw,190px)}}
+/* エレベーター（工学部本館） */
+#elev{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;padding:0 14px max(18px,env(safe-area-inset-bottom));pointer-events:none}
+.elevBox{pointer-events:auto;width:min(360px,100%);background:var(--paper);color:var(--navy);border-radius:20px;box-shadow:0 0 0 4px var(--navy),0 9px 0 4px rgba(27,40,71,.35),0 18px 36px rgba(0,0,0,.3);padding:14px 14px 12px;animation:dlgIn .25s ease-out}
+.elevHd{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;margin:0 2px 10px}
+.elevIc{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#3a4658;color:#fff;font-size:17px}
+.elevHd small{margin-left:auto;font-size:13px;color:#fff;background:var(--or);border-radius:999px;padding:2px 10px}
+.elevBtns{display:grid;gap:8px}
+.elevF{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;min-height:50px;padding:0 16px;text-align:left}
+.elevF b{font:400 22px "Dela Gothic One","M PLUS Rounded 1c",sans-serif;min-width:40px;color:#3a4658}
+.elevF span{font-weight:800}
+.elevF[disabled]{opacity:.55;cursor:default;box-shadow:inset 0 0 0 3px var(--or)}
+.elevF.now::after{content:'いまここ';margin-left:auto;font-size:12px;font-weight:800;color:#fff;background:var(--or);border-radius:999px;padding:1px 8px;white-space:nowrap}
+@media (pointer:coarse){.elevX kbd{display:none}}
+.elevF:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.elevX{width:100%;margin-top:8px;min-height:40px;font-size:15px}
+@media (max-height:540px){.elevBox{padding:10px 12px 10px}.elevHd{margin-bottom:6px}.elevBtns{grid-template-columns:repeat(3,1fr)}.elevF{flex-direction:column;gap:0;min-height:58px;padding:4px;justify-content:center;text-align:center}.elevF.now::after{margin:0;font-size:10px;padding:0 6px}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+@media (max-height:540px){#lcol{gap:5px}#loc{padding:5px 12px 5px 9px;font-size:14px}#loc small{display:none}#loc svg{width:18px;height:18px}#abil{padding:4px 9px 5px}#abil small{font-size:10px}#abil .rk{font-size:18px}#abil b{font-size:15px}#wallet,#bagBtn{height:30px}#toast{top:calc(max(12px,env(safe-area-inset-top)) + 26px);font-size:19px;padding:8px 20px}
+  #menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .mCard{padding:10px 16px 10px}.mHead{gap:10px}.mAv{width:32px!important;height:32px!important;font-size:16px!important}.mWho b{font-size:18px}.mWho small{display:none}
+  .mWal{flex-direction:row}.mW{font-size:13px}.mW.main{font-size:15px}
+  .mSay{margin:6px 0!important;padding:3px 12px!important;font-size:13px!important;line-height:1.45}
+  .mTabs{margin-bottom:6px}.mTab{padding:3px 12px 5px;font-size:14px}
+  .mCard>.row{margin-top:6px!important}#mClose{min-height:38px;font-size:16px}
+  .stBadge{width:54px;height:48px}.stBadge .rk{font-size:22px}.eqS{padding:4px 8px}.eqSl{height:34px!important}.eqO{padding:4px 10px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="ゲーム画面"></canvas>
+<div class="vig"></div>
+
+<div id="loading" class="layer">
+  <div class="stack">
+    <div class="logo"><span class="ran">らんらん</span><span class="run">RUN</span></div>
+    <div class="bar"><i id="ldBar"></i></div>
+    <div id="ldText">キャンパスを準備中…</div>
+  </div>
+</div>
+
+<div id="title" class="layer hide">
+  <div class="stack">
+    <span class="tag">愛媛大学 城北キャンパス</span>
+    <h1 class="logo" style="margin:0"><span class="ran">らん<b>らん</b></span><span class="run"><span class="speed"></span>RUN</span></h1>
+  </div>
+  <div class="stack">
+    <button id="startBtn" class="btn main pulse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z" fill="#fff"/></svg>ゲームをはじめる</button>
+    <button id="howBtn" class="btn sub">あそびかた</button>
+  </div>
+  <div class="credit">建物の配置は愛媛大学公開の「城北キャンパスマップ」（2026年版）をもとに再現しています</div>
+</div>
+
+<div id="hud" class="hide">
+  <div id="labels"></div>
+  <button id="kidTag" class="kidTag hide" tabindex="-1"><span class="ex"><span class="ic1">!</span><span class="ic2"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H9l-4 3.5v-3.5H3A1.5 1.5 0 0 1 1.5 13V5A1.5 1.5 0 0 1 3 3.5z" fill="currentColor"/></svg></span></span><span class="nm"><span class="lv hide"></span> <span class="nmT">ハルト（中2）</span></span><span class="tk"><span class="tkT">話しかける</span><kbd>Enter</kbd></span></button>
+  <div id="lcol">
+  <div id="loc" class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#f7931e" stroke="#1b2847" stroke-width="2"/><circle cx="12" cy="9" r="2.6" fill="#fff" stroke="#1b2847" stroke-width="1.6"/></svg><div><small>現在地</small><span id="locName">城北キャンパス</span></div></div>
+  <div id="abil" class="chip" aria-label="のうりょく"></div>
+  <div id="wrow">
+    <div id="wallet" class="chip" title="エレクトロコイン（ショップで使う）と 電気ポイント（トレーニングで使う）"><span id="wEcI"></span><b id="wEc">0</b><span id="wEpI"></span><b id="wEp">0</b></div>
+    <button id="bagBtn" class="chip" aria-label="もちもの・そうび"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="#1b2847" stroke-width="2.2"/><rect x="3.5" y="7" width="17" height="14" rx="4" fill="#f7931e" stroke="#1b2847" stroke-width="2"/><path d="M3.5 12.5h17" stroke="#1b2847" stroke-width="2"/><rect x="10" y="11" width="4" height="3.4" rx="1" fill="#fff" stroke="#1b2847" stroke-width="1.5"/></svg><span>もちもの</span><kbd class="pcOnly">B</kbd></button>
+  </div>
+  <button id="rankChip" class="chip" title="あなたの ランク（キャンパスに 出てくる 相手の レベルの はんい）"><i>1</i><b id="rankN">初心者</b><small id="rankR">相手 Lv1〜2</small></button>
+  </div>
+  <div id="miniWrap" title="タップで全体マップ"><canvas id="mini"></canvas></div>
+  <button id="pauseBtn" aria-label="ポーズ"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/></svg></button>
+  <div id="hint" class="chip"></div>
+  <div id="toast" class="chip"></div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="joy"><i></i></div>
+  <button id="bJump" class="tbtn">ジャンプ</button>
+  <button id="bDash" class="tbtn">ダッシュ</button>
+</div>
+
+<div id="howto" class="layer modal hide">
+  <div class="card" role="dialog" aria-labelledby="howH">
+    <h2 id="howH">あそびかた</h2>
+    <p style="margin:0 0 14px">愛媛大学 城北キャンパスを自由に走りまわろう。建物の近くに行くと名前が表示されるよ。</p>
+    <dl class="keys">
+      <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 矢印</dt><dd>はしる</dd>
+      <dt><kbd>Shift</kbd></dt><dd>ダッシュ</dd>
+      <dt><kbd>Space</kbd></dt><dd>ジャンプ</dd>
+      <dt>マウスでドラッグ / <kbd>Q</kbd><kbd>E</kbd></dt><dd>カメラを回す（ホイールでズーム）</dd>
+      <dt><kbd>M</kbd></dt><dd>全体マップ</dd>
+      <dt><kbd>B</kbd></dt><dd>もちもの・そうび（のみものを えらぶ・そうびを つけかえる）</dd>
+      <dt><kbd>Enter</kbd> / タップ</dt><dd>人に話しかける・建物に入る（正門前のハルトに話しかけると、かけっこのチュートリアルが始まるよ）</dd>
+      <dt>バトル</dt><dd>チュートリアルのあとは、キャンパスにいる人たちとも かけっこバトルができるよ。勝つと <b>エレクトロコイン</b> と <b>電気ポイント</b> がもらえる</dd>
+      <dt>お店・トレーニング</dt><dd><b>愛大ショップ</b>（コインで お買い物）と <b>第1体育館</b>（ポイントで 能力アップ・スキル）に 入れるよ</dd>
+      <dt>能力</dt><dd><b>スピード</b>（1回 ふむと 進むきょり）・<b>スタミナ</b>（ふむペースが 落ちても 速さが 落ちにくい）・<b>リズム</b>（連続ボーナス）。どれも 1〜100 で、G〜S の ランクで 色が かわるよ</dd>
+      <dt><kbd>Esc</kbd></dt><dd>ポーズ</dd>
+      <dt>スマホ</dt><dd>画面の左側をなぞって移動、右側をなぞってカメラ、ボタンでダッシュ・ジャンプ</dd>
+    </dl>
+    <div class="row"><button class="btn sub" data-close>とじる</button></div>
+  </div>
+</div>
+
+<div id="pause" class="layer modal hide">
+  <div class="card" style="width:min(380px,100%);text-align:center">
+    <h2>ポーズ</h2>
+    <div class="row" style="flex-direction:column;align-items:center">
+      <button id="resumeBtn" class="btn main" style="min-height:58px">つづける</button>
+      <button id="pBagBtn" class="btn sub">もちもの・そうび</button>
+      <button id="pHowBtn" class="btn sub">あそびかた</button>
+      <button id="toTitleBtn" class="btn sub">タイトルへもどる</button>
+      <button id="resetBtn" class="btn sub" style="font-size:14px;min-height:38px;opacity:.8">記録をはじめから</button>
+    </div>
+  </div>
+</div>
+
+<div id="pick" class="layer modal hide">
+  <div class="card mCard" role="dialog" aria-labelledby="pkTitle">
+    <div class="mHead"><span class="mAv" id="pkAv"></span><div class="mWho"><b id="pkTitle"></b><small id="pkSub"></small></div></div>
+    <p class="mSay" id="pkSay"></p>
+    <div class="mList" id="pkList"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sub" id="pkClose">とじる<kbd class="pcOnly">Esc</kbd></button></div>
+  </div>
+</div>
+<div id="mapModal" class="layer modal hide">
+  <div id="mapCard" class="card">
+    <h2>城北キャンパス マップ</h2>
+    <canvas id="bigmap"></canvas>
+    <div class="row"><button class="btn sub" data-close>とじる</button></div>
+  </div>
+</div>
+
+<div id="elev" class="hide" role="dialog" aria-modal="true" aria-labelledby="elevTt">
+  <div class="elevBox">
+    <div class="elevHd"><span class="elevIc" aria-hidden="true">↕</span><b id="elevTt">エレベーター</b><small id="elevNow">いまは 1F</small></div>
+    <div class="elevBtns">
+      <button class="btn sub elevF" data-f="2"><b>3F</b><span>研究室</span></button>
+      <button class="btn sub elevF" data-f="1"><b>2F</b><span>講義室</span></button>
+      <button class="btn sub elevF" data-f="0"><b>1F</b><span>ロビー</span></button>
+    </div>
+    <button class="btn sub elevX" id="elevClose">とじる <kbd>Esc</kbd></button>
+  </div>
+</div>
+<div id="dlg" class="hide">
+  <div class="dlgWrap"><img id="dlgPic" class="hide" alt="" aria-hidden="true">
+  <div class="dlgBox" id="dlgBox" role="dialog" aria-label="ハルトとの会話">
+    <div class="dlgName" id="dlgName"><span id="dlgWho">ハルト</span><small id="dlgSub">中学2年・陸上部</small></div>
+    <p id="dlgText" aria-live="polite"></p>
+    <div id="dlgKeys" class="dlgKeys hide">
+      <span class="k pcOnly"><kbd>A</kbd>/<kbd>←</kbd> 左足</span><span class="k pcOnly"><kbd>D</kbd>/<kbd>→</kbd> 右足</span>
+      <span class="k spOnly">画面の下の「左足」「右足」ボタンを こうごにタップ</span>
+    </div>
+    <div id="dlgChoices" class="row hide"><button id="dlgYes" class="btn main">勝負する！</button><button id="dlgNo" class="btn sub">またあとで</button></div>
+    <span id="dlgNext" class="dlgNext" aria-hidden="true">▼</span>
+  </div></div>
+</div>
+
+<div id="race" class="hide" role="dialog" aria-label="かけっこ">
+  <div class="rTop">
+    <div class="chip rTitle"><small id="rSub">チュートリアル</small><span id="rName">ハルトと かけっこ</span> <b id="rGoal">100m</b></div>
+    <div class="chip rStat"><span>タイム <b id="rTime">0.00</b></span><span>歩数 <b id="rSteps">0</b></span><span><b id="rKmh">0.0</b> km/h</span></div>
+    <div class="rBtns">
+      <button id="rMute" class="rIcon" aria-label="効果音のオン・オフ" aria-pressed="false"><svg class="x1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button id="rQuit" class="rIcon" aria-label="やめてキャンパスにもどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+  <div class="rProg"><div class="lg"><span>あなた</span><span id="rOppLg">ハルト</span></div><div class="rBar"><i id="rKid"></i><i id="rMe"></i></div><span>GOAL</span></div>
+  <div id="rStage">
+    <canvas id="rCv" aria-label="陸上トラック"></canvas>
+    <div id="rCoach"><b id="rCoachName">ハルト</b><span></span></div>
+    <div id="rCombo" class="hide"></div>
+    <div id="rBanner" class="hide"></div>
+    <div id="rCam" class="camBox" aria-label="カメラで 足ぶみ"></div>
+    <div id="rReady">
+      <h3>左右の足を こうごに ふんで走ろう！</h3>
+      <p id="rVs" class="rVs"></p>
+      <p class="pcOnly" style="justify-content:center;gap:14px;display:flex;flex-wrap:wrap"><span><kbd>A</kbd> / <kbd>←</kbd> 左足</span><span><kbd>D</kbd> / <kbd>→</kbd> 右足</span></p>
+      <p class="spOnly" style="justify-content:center">下の「左足」「右足」を こうごにタップ</p>
+      <p class="note">同じ足ばかりだとスピードが出ないよ</p>
+      <div id="rItems" class="rItems hide"></div>
+      <button id="rStartBtn" class="btn main">スタート</button>
+      <p class="note">左足か右足をふんでもスタートできます</p>
+      <p class="note">📷 カメラを つかうと、その場で 足ぶみして 走れるよ（左右 2歩 ふむと スタート）</p>
+    </div>
+  </div>
+  <div class="rPads">
+    <button id="rL" class="rFoot" aria-label="左足"><svg viewBox="0 0 48 64" aria-hidden="true"><g fill="currentColor"><ellipse cx="24" cy="31" rx="12" ry="15"/><ellipse cx="22" cy="52" rx="9" ry="10"/><circle cx="31" cy="10" r="5.6"/><circle cx="22" cy="8" r="4.3"/><circle cx="15" cy="10.5" r="3.7"/><circle cx="9.5" cy="14.5" r="3.2"/><circle cx="6.5" cy="20.5" r="2.8"/></g></svg><span>左足</span><kbd class="pcOnly">A</kbd></button>
+    <div class="rMid"><span id="rOppMid">ハルト</span>は<br>時速<b id="rKidKmh">10</b>km</div>
+    <button id="rR" class="rFoot" aria-label="右足"><span>右足</span><kbd class="pcOnly">D</kbd><svg viewBox="0 0 48 64" aria-hidden="true"><g fill="currentColor" transform="translate(48 0) scale(-1 1)"><ellipse cx="24" cy="31" rx="12" ry="15"/><ellipse cx="22" cy="52" rx="9" ry="10"/><circle cx="31" cy="10" r="5.6"/><circle cx="22" cy="8" r="4.3"/><circle cx="15" cy="10.5" r="3.7"/><circle cx="9.5" cy="14.5" r="3.2"/><circle cx="6.5" cy="20.5" r="2.8"/></g></svg></button>
+  </div>
+  <div id="rEnd" class="hide">
+    <div id="rEndCard" class="rCard" role="dialog" aria-labelledby="rEndTitle">
+      <div id="rEndBadge" class="rBadge">チュートリアル クリア！</div>
+      <h2 id="rEndTitle">1着！</h2>
+      <div class="rRes">
+        <div>あなた<b id="rResTime"></b></div><div><span id="rResKidL">ハルト</span><b id="rResKid"></b></div><div>歩数<b id="rResSteps"></b></div><div>最高時速<b id="rResMax"></b></div><div>こうごにふめた<b id="rResAlt"></b></div>
+      </div>
+      <div id="rReward" class="rReward hide"></div>
+      <p id="rEndSay"></p>
+      <div class="row"><button id="rAgain" class="btn main">もう一回</button><button id="rHome" class="btn sub">キャンパスにもどる</button></div>
+    </div>
+  </div>
+</div>
+<div id="chase" class="hide" role="dialog" aria-label="松山城 脱出ラン">
+  <div id="cVig"></div>
+  <div class="cTop">
+    <div class="chip cTitle"><small>松山城 → 道後温泉本館</small><span>脱出ラン</span></div>
+    <div class="chip cStat"><span>タイム <b id="cTime">0.0</b></span><span>のこり <b id="cLeft">0</b>m</span><span><b id="cKmh">0</b> km/h</span></div>
+    <div class="rBtns"><button id="cMute" class="rIcon" aria-label="効果音のオン・オフ" aria-pressed="false"><svg class="x1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="cQuit" class="rIcon" aria-label="やめて もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  </div>
+  <div id="cDanger" class="chip"><span class="cdL">⚔️ 武将まで</span><b id="cGap">22</b><span>m</span><i><em id="cGapBar"></em></i></div>
+  <canvas id="cMap" width="460" height="262" aria-label="ルートの 地図"></canvas>
+  <div id="cDir" aria-live="polite"><svg id="cDirA" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l14 17h-8v16h-12v-16h-8z" fill="#ffb547" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="cDirT">まっすぐ</span></div>
+  <div id="cBoost" class="hide">⚡ スピードアップ中！</div>
+  <div id="cBanner" class="hide"></div>
+  <div id="cSay" class="hide"></div>
+  <div id="cFork" class="hide" role="group" aria-label="分かれ道">
+    <p><span id="cForkQ">道が 二つに わかれる！</span> あと <b id="cForkD">0</b>m</p>
+    <div class="cfBtns">
+      <button id="cF0" class="cfB"><i>◀</i><span><b></b><small></small></span><kbd class="pcOnly">Q</kbd></button>
+      <button id="cF1" class="cfB"><kbd class="pcOnly">E</kbd><span><b></b><small></small></span><i>▶</i></button>
+    </div>
+  </div>
+  <div id="cReady">
+    <div class="cRdTxt">
+      <h3>⚔️ 松山城 脱出ラン</h3>
+      <p class="cLead">武将が 追いかけてくる！<br>松山城の 本丸から <b>道後温泉本館</b>まで にげきろう。</p>
+      <ul class="cHow">
+        <li class="pcOnly"><kbd>A</kbd>/<kbd>←</kbd> 左足・<kbd>D</kbd>/<kbd>→</kbd> 右足を こうごに ふむ</li>
+        <li class="spOnly">下の「左足」「右足」を こうごに タップ</li>
+        <li>分かれ道は 矢印の 方へ。<span class="pcOnly"><kbd>Q</kbd> 左・<kbd>E</kbd> 右</span><span class="spOnly">ボタン</span>で えらぶ</li>
+        <li class="cCamHint">📷 カメラなら その場で 足ぶみ。分かれ道は 手を 頭の 上に あげる</li>
+        <li class="note">「近そう」「遠そう」は なんとなくの 案内。つかまっても チケットは へらないよ</li>
+      </ul>
+      <button id="cStart" class="btn main">スタート</button>
+    </div>
+    <div id="cCamSlot" class="cCamSlot">
+      <div id="cCam" class="camBox" aria-label="カメラで 足ぶみ"></div>
+    </div>
+  </div>
+  <div class="rPads cPads">
+    <button id="cL" class="rFoot" aria-label="左足"><svg viewBox="0 0 48 64" aria-hidden="true"><g fill="currentColor"><ellipse cx="24" cy="31" rx="12" ry="15"/><ellipse cx="22" cy="52" rx="9" ry="10"/><circle cx="31" cy="10" r="5.6"/><circle cx="22" cy="8" r="4.3"/><circle cx="15" cy="10.5" r="3.7"/><circle cx="9.5" cy="14.5" r="3.2"/><circle cx="6.5" cy="20.5" r="2.8"/></g></svg><span>左足</span><kbd class="pcOnly">A</kbd></button>
+    <div class="rMid">にげろ！<br><b>⚔️</b></div>
+    <button id="cR" class="rFoot" aria-label="右足"><span>右足</span><kbd class="pcOnly">D</kbd><svg viewBox="0 0 48 64" aria-hidden="true"><g transform="translate(48 0) scale(-1 1)"><g fill="currentColor"><ellipse cx="24" cy="31" rx="12" ry="15"/><ellipse cx="22" cy="52" rx="9" ry="10"/><circle cx="31" cy="10" r="5.6"/><circle cx="22" cy="8" r="4.3"/><circle cx="15" cy="10.5" r="3.7"/><circle cx="9.5" cy="14.5" r="3.2"/><circle cx="6.5" cy="20.5" r="2.8"/></g></g></svg></button>
+  </div>
+  <div id="cEnd" class="hide">
+    <div id="cEndCard" class="rCard" role="dialog" aria-labelledby="cEndTitle">
+      <div id="cEndBadge" class="rBadge"></div>
+      <h2 id="cEndTitle"></h2>
+      <div class="rRes">
+        <div>タイム<b id="cResTime"></b></div><div><span id="cResGapL">武将との きょり</span><b id="cResGap"></b></div><div>いちばん 近く<b id="cResMin"></b></div><div>最高時速<b id="cResMax"></b></div>
+      </div>
+      <p id="cRoute" class="cRoute"></p>
+      <div id="cReward" class="rReward hide"></div>
+      <p id="cEndSay"></p>
+      <div class="row"><button id="cAgain" class="btn main"><span>もう一回</span><small></small></button><button id="cHome" class="btn sub">もどる</button></div>
+    </div>
+  </div>
+</div>
+<div id="fade"></div>
+
+<script type="module" src="./game.js"></script>
+</body>
+</html>
