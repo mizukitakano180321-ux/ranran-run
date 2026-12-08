@@ -2,14 +2,15 @@
 // ・ふつうは 体の 形を 読む AI（MediaPipe の ポーズ）を CDN から 読みこみ、ひざと 足首の 高さで 左右の 一歩を きめる。
 // ・AI が 読みこめない ときは、映像の 下半分の 「動いた ところ」で 左右を きめる かんたんモードに なる。
 // ・手を かたより ぐっと 上に あげると hand('L' | 'R') も よぶ（脱出ランの 分かれ道えらび）。
-// ・カメラが 使えない 画面（claude.ai の 中など）でも、「動画で ためす」で 足ぶみ動画を 読ませて 試せる。
+// ・ふつうは 外カメ（スマホの うしろの カメラ）を 使う。🔄 で 内カメと 切りかえられる。
+// ・カメラが 使えない 画面（claude.ai の 中など）では、カメラが 使える 公開ページへの リンクを 出す。
 // 使い方：camAttach(枠の 要素, { step(foot), hand(side) }) → 画面を とじる ときに camDetach()。
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 // カメラが 使える 公開ページ（GitHub Pages）。claude.ai の 中など カメラが ブロックされる 画面では ここへの リンクを 出す
 export const CAM_PAGE = 'https://mizukitakano180321-ux.github.io/ranran-run/';
-const PREF = 'ranranrun.cam', PREF_S = 'ranranrun.camSens';
+const PREF = 'ranranrun.cam', PREF_S = 'ranranrun.camSens', PREF_F = 'ranranrun.camFace';
 const SENS = [{ n: 'びんかん', p: .07, m: .022 }, { n: 'ふつう', p: .11, m: .035 }, { n: 'にぶい', p: .16, m: .055 }];
 
 export function cameraEnv() {
@@ -26,7 +27,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 保存できなくても 動く */ } };
 
 // ---------------------------------------------------------------- 画面の 部品（1つだけ 作って、使う 画面の 枠に うつす）
-const K = { t0: 0, el: null, box: null, h: null, on: false, src: '', stream: null, url: '', mode: '', pl: null, plP: null, plDel: '', ts: 0, vfc: 0, raf: 0, lastRun: 0, gapMs: 30,
+const K = { t0: 0, face: lsGet(PREF_F) === 'user' ? 'user' : 'environment', el: null, box: null, h: null, on: false, src: '', stream: null, mode: '', pl: null, plP: null, plDel: '', ts: 0, vfc: 0, raf: 0, lastRun: 0, gapMs: 30,
   sens: Math.min(2, Math.max(0, +(lsGet(PREF_S) ?? 1) || 0)), steps: 0, msg: '', flash: { L: 0, R: 0 }, lm: null, pose: fresh(), mo: freshMo(), ro: null, prog: 0, errs: 0 };
 function fresh() { return { ds: 0, base: 0, cur: 0, lastStep: 0, hand: { L: 0, R: 0 }, handFired: { L: false, R: false }, ok: 0, seen: 0 }; }
 function freshMo() { return { prev: null, eL: 0, eR: 0, nf: .01, cur: 0, lastStep: 0, cv: null, cx: null }; }
@@ -37,18 +38,18 @@ function build() {
   el.innerHTML = `<video class="fcV" playsinline muted autoplay></video><canvas class="fcO"></canvas>
 <div class="fcOff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
 <b class="fcT">カメラで 足ぶみ</b><small class="fcD">その場で 足ぶみすると 走れるよ</small>
-<span class="fcBtns"><button type="button" class="fcGo">カメラを つかう</button><button type="button" class="fcFile">動画で ためす</button></span><small class="fcEnv"></small><a class="fcOpen hide" target="_blank" rel="noopener">📷 カメラが 使える ページで ひらく</a></div>
+<span class="fcBtns"><button type="button" class="fcGo">カメラを つかう</button></span><small class="fcEnv"></small><a class="fcOpen hide" target="_blank" rel="noopener">📷 カメラが 使える ページで ひらく</a></div>
 <div class="fcMsg" aria-live="polite"></div>
 <button type="button" class="fcSens" title="足ぶみの 感度">感度 ふつう</button>
+<button type="button" class="fcFlip" aria-label="外カメと 内カメを 切りかえる" title="外カメ／内カメ">🔄</button>
 <button type="button" class="fcX" aria-label="カメラを とめる">×</button>
-<input type="file" class="fcIn" accept="video/*" hidden>`;
+`;
   K.el = el;
   const stop = e => e.stopPropagation();
   el.addEventListener('pointerdown', stop);
-  $('.fcGo').addEventListener('click', e => { e.stopPropagation(); start('camera'); });
-  $('.fcOff').addEventListener('click', () => { if (K.el.classList.contains('sm')) start('camera'); });
-  $('.fcFile').addEventListener('click', e => { e.stopPropagation(); $('.fcIn').value = ''; $('.fcIn').click(); });
-  $('.fcIn').addEventListener('change', () => { const f = $('.fcIn').files && $('.fcIn').files[0]; if (f) start('file', f); });
+  $('.fcGo').addEventListener('click', e => { e.stopPropagation(); start(); });
+  $('.fcOff').addEventListener('click', () => { if (K.el.classList.contains('sm')) start(); });
+  $('.fcFlip').addEventListener('click', e => { e.stopPropagation(); K.face = K.face === 'user' ? 'environment' : 'user'; lsSet(PREF_F, K.face); start(); });
   $('.fcX').addEventListener('click', e => { e.stopPropagation(); stop2(true); });
   $('.fcSens').addEventListener('click', e => { e.stopPropagation(); K.sens = (K.sens + 1) % 3; lsSet(PREF_S, String(K.sens)); sensUI(); });
   K.ro = new ResizeObserver(() => sizeUI()); K.ro.observe(el);
@@ -78,34 +79,33 @@ export function camAttach(box, h) {
   if (!K.el) build();
   K.box = box; K.h = h || {}; box.appendChild(K.el); box.classList.add('hasFc'); sizeUI();
   const env = cameraEnv(); $('.fcEnv').textContent = env.msg; $('.fcGo').disabled = false; openLink(!env.ok);
-  if (!K.on) { state(K.src === 'err' ? 'err' : 'off'); if (lsGet(PREF) === '1' && env.ok) start('camera', null, true); }
+  if (!K.on) { state(K.src === 'err' ? 'err' : 'off'); if (lsGet(PREF) === '1' && env.ok) start(true); }
 }
 export function camDetach() { stop2(false); K.h = null; if (K.box) K.box.classList.remove('hasFc'); K.box = null; if (K.el && K.el.parentNode) K.el.remove(); }
 export const camOn = () => K.on;
 export const camPose = () => K.on && K.mode === 'pose';
 export const camInfo = () => ({ seq: K.seq || '', on: K.on, mode: K.mode, src: K.src, steps: K.steps, msg: K.msg, del: K.plDel, sens: K.sens, ds: +K.pose.ds.toFixed(3), base: +K.pose.base.toFixed(3) });
 
-async function start(src, file, auto) {
-  stop2(false); K.on = true; K.src = src; K.steps = 0; K.pose = fresh(); K.mo = freshMo(); K.mode = ''; K.errs = 0;
-  const v = $('.fcV'); K.el.classList.toggle('mir', src === 'camera');
-  state('load', src === 'camera' ? 'カメラを じゅんび中…' : '動画を 読みこみ中…');
+async function start(auto) {
+  stop2(false); K.on = true; K.src = 'camera'; K.steps = 0; K.pose = fresh(); K.mo = freshMo(); K.mode = ''; K.errs = 0;
+  const v = $('.fcV');
+  state('load', 'カメラを じゅんび中…');
   try {
-    if (src === 'camera') {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
-      if (!K.on || K.src !== 'camera') { s.getTracks().forEach(t => t.stop()); return; }
-      K.stream = s; v.srcObject = s; v.loop = false;
-    } else { K.url = URL.createObjectURL(file); v.srcObject = null; v.src = K.url; v.loop = true; }
-    v.muted = true; await v.play(); K.t0 = performance.now();
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: K.face }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    if (!K.on || K.src !== 'camera') { s.getTracks().forEach(t => t.stop()); return; }
+    // 内カメ（自分の 方を むく）と パソコンの カメラは 鏡うつしに 見せる。外カメは そのまま
+    const tr = s.getVideoTracks()[0], fm = tr && tr.getSettings ? tr.getSettings().facingMode : '';
+    K.el.classList.toggle('mir', fm ? fm === 'user' : K.face === 'user' || !/Android|iPhone|iPad/.test(navigator.userAgent));
+    K.stream = s; v.srcObject = s; v.muted = true; await v.play(); K.t0 = performance.now();
   } catch (e) {
     const n = e && e.name, framed = (() => { try { return window.self !== window.top; } catch (x) { return true; } })();
-    const m = src === 'file' ? 'この動画は 読めませんでした（mp4 や webm を ためしてね）'
-      : n === 'NotAllowedError' || n === 'SecurityError' ? (framed && !auto ? blockedMsg(true) : 'カメラが 許可されませんでした。ブラウザの 設定で 許可してね')
+    const m = n === 'NotAllowedError' || n === 'SecurityError' ? (framed && !auto ? blockedMsg(true) : 'カメラが 許可されませんでした。ブラウザの 設定で 許可してね')
       : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'カメラが 見つかりません'
       : n === 'NotReadableError' ? 'ほかの アプリが カメラを 使っているみたい' : 'カメラを ひらけませんでした';
-    stop2(false); K.src = 'err'; $('.fcEnv').textContent = m; state('err', ''); openLink(src === 'camera'); if (src === 'camera' && !auto) lsSet(PREF, null);
+    stop2(false); K.src = 'err'; $('.fcEnv').textContent = m; state('err', ''); openLink(true); if (!auto) lsSet(PREF, null);
     return;
   }
-  if (src === 'camera') lsSet(PREF, '1');
+  lsSet(PREF, '1');
   state('load', 'AIを じゅんび中…');
   // AI が 来るまでは かんたんモードで 先に 動かす
   K.mode = 'motion'; loop();
@@ -118,7 +118,6 @@ function stop2(user) {
   K.on = false; cancelAnimationFrame(K.raf); if (v && K.vfc && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(K.vfc); K.vfc = 0;
   if (K.stream) { K.stream.getTracks().forEach(t => t.stop()); K.stream = null; }
   if (v) { v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load(); }
-  if (K.url) { URL.revokeObjectURL(K.url); K.url = ''; }
   if (user) { lsSet(PREF, null); K.src = ''; }
   K.mode = ''; K.lm = null;
   if (K.el) { const c = $('.fcO'); c.getContext('2d').clearRect(0, 0, c.width, c.height); if (user || K.src !== 'err') state('off', ''); }
@@ -225,7 +224,7 @@ function motionFrame(v, now) {
   if (M.prev) {
     let a = 0, b = 0; const rows = n / W;
     for (let y = 0; y < rows; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (Math.abs(g[i] - M.prev[i]) > 22) { if (x < W / 2) a++; else b++; } }
-    const half = n / 2; // 映像の 右がわ ＝ 本人の 左足（カメラは 鏡うつしに なっていない）
+    const half = n / 2; // 映像の 右がわ ＝ 本人の 左足（カメラの 生の 映像は 鏡うつしでは ない。外カメでも 内カメでも 同じ）
     M.eL = M.eL * .4 + (b / half) * .6; M.eR = M.eR * .4 + (a / half) * .6;
     const lo = Math.min(M.eL, M.eR); M.nf = lo < M.nf ? M.nf * .8 + lo * .2 : M.nf * .995 + lo * .005;
     const th = SENS[K.sens].m, L = M.eL - M.nf, R = M.eR - M.nf;
