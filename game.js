@@ -138,6 +138,10 @@ const STYLES = {
   deck: { wall: '#c9c6bf', trim: '#b2afa8', frame: '#c9c6bf', glass: ['#2f3236', '#55595f'], bay: 4, win: [0, .35, 1, .42] },
   school: { wall: '#f2eee4', trim: '#dcd6ca', frame: '#bfc3c4', glass: ['#58738c', '#a8c2d6'], bay: 3.6, win: [.08, .2, .84, .55] },
   hospital: { wall: '#f4f2ee', trim: '#e3dfd8', frame: '#b9bec4', glass: ['#58738c', '#b0cade'], bay: 3.2, win: [.18, .24, .64, .44] },
+  // 図書館：ベージュの かべ、窓の前に 白い X の すじかい、各階の 上に うす緑の ひさし
+  lib: { wall: '#e4d9c2', trim: '#a9d4bf', frame: '#d6d2c9', glass: ['#4d6a80', '#a6c4d8'], bay: 4.2, win: [.06, .2, .88, .66] },
+  // 南加記念ホール：白い ホール（たて長の 窓）
+  hall: { wall: '#f4f2ed', trim: '#e6e2da', frame: '#cfd3d6', glass: ['#4f6a80', '#a9c4d6'], bay: 3.2, win: [.3, .16, .4, .66] },
 };
 function facadeTex(st) {
   const S = STYLES[st], W = 128, H = st === 'gym' ? 336 : 152;
@@ -155,6 +159,15 @@ function facadeTex(st) {
     for (let k = 0; k < 3; k++) { const xx = 8 + k * 40; g.fillStyle = S.frame; g.fillRect(xx - 2, 18, 34, 52); const gg = g.createLinearGradient(0, 20, 0, 68); gg.addColorStop(0, S.glass[0]); gg.addColorStop(1, S.glass[1]); g.fillStyle = gg; g.fillRect(xx, 20, 30, 48); }
     g.fillStyle = S.trim; g.fillRect(0, 0, W, 8); g.fillRect(0, H - 40, W, 40);
     g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, H - 40, W, 3);
+  } else if (st === 'lib') { // 大きな窓 ＋ X の すじかい ＋ 上に うす緑の ひさし
+    g.fillStyle = S.frame; g.fillRect(x - 3, y - 3, w + 6, h + 6);
+    const gg = g.createLinearGradient(0, y, 0, y + h); gg.addColorStop(0, S.glass[0]); gg.addColorStop(.55, S.glass[1]); gg.addColorStop(1, S.glass[0]); g.fillStyle = gg; g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(x + w * .2, y); g.lineTo(x + w * .34, y); g.lineTo(x + w * .14, y + h); g.lineTo(x, y + h); g.lineTo(x, y + h * .6); g.fill();
+    g.fillStyle = S.frame; for (const k of [1, 2]) g.fillRect(x + w * k / 3 - 1.5, y, 3, h);
+    g.lineCap = 'round';
+    for (const [lw, col, o] of [[9, 'rgba(0,0,0,0.2)', 3], [8, '#f1eee8', 0], [2, 'rgba(255,255,255,0.9)', -2]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x + 4 + o, y + 4 + o); g.lineTo(x + w - 4 + o, y + h - 4 + o); g.moveTo(x + w - 4 + o, y + 4 + o); g.lineTo(x + 4 + o, y + h - 4 + o); g.stroke(); }
+    g.fillStyle = S.trim; g.fillRect(0, 0, W, 13); g.fillStyle = 'rgba(40,80,60,0.25)'; g.fillRect(0, 13, W, 4);
+    g.fillStyle = '#d9cdb4'; g.fillRect(0, H - 9, W, 9);
   } else {
     g.fillStyle = S.frame; g.fillRect(x - 3, y - 3, w + 6, h + 6);
     const gg = g.createLinearGradient(0, y, 0, y + h); gg.addColorStop(0, S.glass[0]); gg.addColorStop(0.55, S.glass[1]); gg.addColorStop(1, S.glass[0]); g.fillStyle = gg; g.fillRect(x, y, w, h);
@@ -361,8 +374,8 @@ function buildBuildings(all, campusExtras) {
     const cuts = PASSAGES.filter(q => q.hosts.includes(b));
     (wallG[b.s] ||= new Geo()); wallsCut(wallG[b.s], p, 0, h, cuts);
     const tc = lin(STYLES[b.s].trim);
-    const pg = new Geo(); walls(pg, p, h, b.h); for (let i = 0; i < pg.p.length / 3; i++) { parG.p.push(pg.p[i * 3], pg.p[i * 3 + 1], pg.p[i * 3 + 2]); parG.n.push(pg.n[i * 3], pg.n[i * 3 + 1], pg.n[i * 3 + 2]); parG.u.push(0, 0); parG.c.push(...tc); }
-    roofPolys.push({ p, y: h + 0.02 });
+    const gable = b.roof === 'gable';
+    if (!gable) { const pg = new Geo(); walls(pg, p, h, b.h); for (let i = 0; i < pg.p.length / 3; i++) { parG.p.push(pg.p[i * 3], pg.p[i * 3 + 1], pg.p[i * 3 + 2]); parG.n.push(pg.n[i * 3], pg.n[i * 3 + 1], pg.n[i * 3 + 2]); parG.u.push(0, 0); parG.c.push(...tc); } roofPolys.push({ p, y: h + 0.02 }); }
     BLD.add(p, b); BLOCK.add(p, { k: 'b' });
     if (!b.noCol) addPolySegsCut(p, cuts);
     const ar = polyArea(p);
@@ -374,6 +387,16 @@ function buildBuildings(all, campusExtras) {
         for (const su of [-1, 1]) { const ec = lin('#e1ddd3'); for (let k = 0; k < seg; k++) { const t0 = -th / 2 + th * k / seg, t1 = -th / 2 + th * (k + 1) / seg; const A = obbPt(o, su * o.L / 2, Math.sin(t0) * Rr), B = obbPt(o, su * o.L / 2, Math.sin(t1) * Rr), C = obbPt(o, su * o.L / 2, 0); const N = [su * o.c, 0, su * o.s]; gymRoof.triN([A[0], cy + Math.cos(t0) * Rr, A[1]], [B[0], cy + Math.cos(t1) * Rr, B[1]], [C[0], h, C[1]], N, ec); } }
         b.h = h + sag;
       }
+    } else if (gable) { // 切妻屋根（ポーチの ある はしは のばす）。白い 三角の 妻かべ
+      const o = obb(p), sEnd = obbPt(o, o.L / 2, 0)[1] > obbPt(o, -o.L / 2, 0)[1] ? 1 : -1, por = b.portico || 0, ov = .6;
+      const rh = Math.min(5, o.W * .2), V = o.W / 2 + ov, y0 = h - .1, y1 = h + rh, rc = lin('#6b7177'), wc = lin(STYLES[b.s].wall);
+      const uA = -o.L / 2 - ov - (sEnd < 0 ? por : 0), uB = o.L / 2 + ov + (sEnd > 0 ? por : 0);
+      for (const sv of [1, -1]) {
+        const A = obbPt(o, uA, sv * V), Bq = obbPt(o, uB, sv * V), C = obbPt(o, uB, 0), D = obbPt(o, uA, 0), nl = Math.hypot(y1 - y0, V), N = [-o.s * sv * (y1 - y0) / nl, V / nl, o.c * sv * (y1 - y0) / nl];
+        gymRoof.triN([A[0], y0, A[1]], [Bq[0], y0, Bq[1]], [C[0], y1, C[1]], N, rc); gymRoof.triN([A[0], y0, A[1]], [C[0], y1, C[1]], [D[0], y1, D[1]], N, rc);
+      }
+      for (const u of [uA + ov * .5, uB - ov * .5]) { const L1 = obbPt(o, u, o.W / 2), R1 = obbPt(o, u, -o.W / 2), T = obbPt(o, u, 0), sg = Math.sign(u); gymRoof.triN([L1[0], h, L1[1]], [R1[0], h, R1[1]], [T[0], y1 - .2, T[1]], [o.c * sg, 0, o.s * sg], wc); }
+      b.h = y1; b.gab = { o, sEnd, por, h };
     } else if (b.f >= 2 && ar > 120) { // rooftop clutter
       const n = Math.min(5, 1 + Math.floor(ar / 500));
       for (let k = 0; k < n; k++) { const bb = bbox(p); for (let t = 0; t < 12; t++) { const x = R(bb.x0, bb.x1), z = R(bb.z0, bb.z1); if (!pip(x, z, p) || edgeDist(x, z, p) < 3.2) continue; const w = R(1.6, 4.5), d = R(1.4, 3.4), hh = R(0.9, 2.4), c = rand() < .3 ? lin('#9aa3a8') : lin('#d9d6cf'); clutter.add(UNIT_BOX, mat(x, h, z, -obb(p).a, w, hh, d), c); break; } }
@@ -487,7 +510,7 @@ function buildEdges() {
     const P = g.P; let ex = 0, ez = 0, bd = 1e9;
     for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const d = segD2(g.bx, g.bz, P[j][0], P[j][1], P[i][0], P[i][1]); if (d < bd) { bd = d; ex = P[i][0] - P[j][0]; ez = P[i][1] - P[j][1]; } }
     const L = Math.hypot(ex, ez); ex /= L; ez /= L; const big = g.n === '正門' || g.n === '本部正門';
-    for (const s of [-1, 1]) { const x = g.bx + ex * s * (g.w / 2 + .5), z = g.bz + ez * s * (g.w / 2 + .5); pil.add(UNIT_BOX, mat(x, 0, z, -Math.atan2(ez, ex), big ? 1.4 : .7, big ? 2.6 : 1.9, big ? 1.4 : .7), lin(big ? '#a9a49a' : '#cfcac0')); addCircle(x, z, big ? .8 : .45); }
+    for (const s of [-1, 1]) { const x = g.bx + ex * s * (g.w / 2 + .5), z = g.bz + ez * s * (g.w / 2 + .5); pil.add(UNIT_BOX, mat(x, 0, z, -Math.atan2(ez, ex), big ? 1.4 : .7, big ? 2.6 : 1.9, big ? 1.4 : .7), lin(big ? '#c4c0b7' : '#cfcac0')); addCircle(x, z, big ? .8 : .45); }
     g.ex = ex; g.ez = ez;
     if (g.n === '正門') { // name stone + guide board inside the main gate
       const sg = pip(g.bx - ez * 3, g.bz + ex * 3, P) ? 1 : -1; const inx = -ez * sg, inz = ex * sg;
@@ -734,14 +757,23 @@ function buildProps() {
   const f = sp('噴水モニュメント');
   if (f) mapBoardAt = { x: f.x + 12.5, z: f.z + 9, ry: Math.atan2(1, .3) }; // guide board: plaza corner by the fountain, facing the way in from the main gate
   if (f) {
-    const basin = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.2, .6, 28), lam({ color: '#d8d3c8' })); basin.position.set(f.x, .3, f.z); basin.castShadow = basin.receiveShadow = true; scene.add(basin);
-    const wat = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, .1, 28), lam({ color: '#5bb6e0', emissive: '#12506e', emissiveIntensity: .5 })); wat.position.set(f.x, .58, f.z); scene.add(wat);
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.6, 10), lam({ color: '#cfc9bc' })); col.position.set(f.x, 1.2, f.z); col.castShadow = true; scene.add(col);
-    addCircle(f.x, f.z, 4.2);
-    const N = 160, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push([R(0, TAU), R(0, 1), R(.8, 1.2)]);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e9f7ff', size: .16, transparent: true, opacity: .85, depthWrite: false })); scene.add(pts);
-    animated.push(t => { for (let i = 0; i < N; i++) { const [a, ph, sp2] = seeds[i]; const k = (t * .55 * sp2 + ph) % 1; const r = k * 2.6, y = 2 + 3.2 * k * 2 - 3.2 * 2 * k * k * 1.0 + 0; pos[i * 3] = f.x + Math.cos(a) * r; pos[i * 3 + 1] = Math.max(.6, y); pos[i * 3 + 2] = f.z + Math.sin(a) * r; } g.attributes.position.needsUpdate = true; });
+    // 晴水モニュメント：黒い 御影石の 2だんの まるい 池、上に 白い 大理石の 彫刻と 赤い 御影石（写真より）
+    const G = new Geo(true, false), cyl = (rt, rb, h, n) => { const g = new THREE.CylinderGeometry(rt, rb, h, n); g.translate(0, h / 2, 0); return g; };
+    G.add(cyl(4.35, 4.45, .55, 44), mat(f.x, 0, f.z), lin('#56585b')); G.add(cyl(4.42, 4.42, .06, 44), mat(f.x, .55, f.z), lin('#6a6c70'));
+    G.add(cyl(2.35, 2.45, .98, 36), mat(f.x, 0, f.z), lin('#4b4d50')); G.add(cyl(2.42, 2.42, .05, 36), mat(f.x, .98, f.z), lin('#626468'));
+    const wh = lin('#f3f2ee'), wh2 = lin('#e3e1db');
+    G.add(UNIT_BOX, mat(f.x - .2, 1.0, f.z, .35, 1.25, 1.55, 1.05, 0, .06), wh); G.add(UNIT_BOX, mat(f.x + .45, 1.0, f.z - .15, -.25, .7, 2.15, .8, .05, -.05), wh2);
+    G.add(UNIT_BOX, mat(f.x - .55, 2.45, f.z + .1, .6, .95, .55, .8, .1, .25), wh); G.add(UNIT_BOX, mat(f.x + .1, 2.9, f.z - .1, -.2, .55, .45, .6, 0, -.3), wh2);
+    G.add(new THREE.SphereGeometry(.62, 14, 10), mat(f.x + 1.35, 1.25, f.z + .55, .4, 1.35, .85, .95), lin('#b65e49'));
+    const fm = new THREE.Mesh(G.build(), lam({ vertexColors: true })); fm.castShadow = fm.receiveShadow = true; scene.add(fm);
+    const wm = lam({ color: '#4f8ea6', emissive: '#0f3a4d', emissiveIntensity: .45, transparent: true, opacity: .88 });
+    const w1 = new THREE.Mesh(new THREE.RingGeometry(2.48, 4.12, 44).rotateX(-Math.PI / 2), wm); w1.position.set(f.x, .5, f.z); scene.add(w1);
+    const w2 = new THREE.Mesh(new THREE.CircleGeometry(2.3, 36).rotateX(-Math.PI / 2), wm); w2.position.set(f.x, 1.0, f.z); scene.add(w2);
+    addCircle(f.x, f.z, 4.45);
+    // しずかな 水面の 波紋（上の 池から あふれて 下の 池へ）
+    const rM = new THREE.MeshBasicMaterial({ color: '#e6f6ff', transparent: true, opacity: .5, depthWrite: false });
+    const rip = [0, 1, 2].map(k => { const m = new THREE.Mesh(new THREE.RingGeometry(.94, 1, 48).rotateX(-Math.PI / 2), rM.clone()); scene.add(m); return m; });
+    animated.push(t => rip.forEach((m, k) => { const q = (t * .22 + k / 3) % 1, r = 2.5 + q * 1.55; m.scale.setScalar(r); m.position.set(f.x, .53, f.z); m.material.opacity = .45 * (1 - q); }));
     const mon = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, .6), lam({ color: '#8c8780' })); mon.position.set(f.x + 6.5, 1.6, f.z + 1.5); mon.rotation.y = .4; mon.castShadow = true; scene.add(mon); addCircle(f.x + 6.5, f.z + 1.5, .8);
   }
   const u = sp('うさぎ小屋');
@@ -1438,6 +1470,156 @@ function pathPolys(pts, w) {
   return out;
 }
 const NEWPATHS = [];
+// ---------------------------------------------------------------- 本物の 城北キャンパスに よせる こまかい つくり（写真・公式マップ・施設資料より）
+// 外かべの 一部に はる「皮」（緑青の パネル・ガラスの かべ など）。u は メートル、v は 高さ
+function skinEdge(G, p, a, b, off, y0, y1, t0 = 0, t1 = 1) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); let nx = -dz / L, nz = dx / L;
+  const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (pip(mx + nx * .06, mz + nz * .06, p)) { nx = -nx; nz = -nz; }
+  const A = [lerp(a[0], b[0], t0) + nx * off, lerp(a[1], b[1], t0) + nz * off], B = [lerp(a[0], b[0], t1) + nx * off, lerp(a[1], b[1], t1) + nz * off];
+  // 外から 見て 左→右 に u が ふえるように
+  const flip = (B[0] - A[0]) * nz - (B[1] - A[1]) * nx < 0; const P0 = flip ? B : A, P1 = flip ? A : B, Ls = L * (t1 - t0), N = [nx, 0, nz];
+  G.tri([P0[0], y0, P0[1]], [P1[0], y0, P1[1]], [P1[0], y1, P1[1]], N, [0, y0], [Ls, y0], [Ls, y1]);
+  G.tri([P0[0], y0, P0[1]], [P1[0], y1, P1[1]], [P0[0], y1, P0[1]], N, [0, y0], [Ls, y1], [0, y1]);
+  return { nx, nz, A: P0, B: P1, L: Ls };
+}
+function edgesOf(p, test) { const out = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .05) continue; let nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (pip(mx + nx * .06, mz + nz * .06, p)) { nx = -nx; nz = -nz; } if (test({ a, b, L, nx, nz, mx, mz })) out.push({ a, b, L, nx, nz, mx, mz }); } return out; }
+function signTex(w, h, draw) { const [c, g] = mk(w, h); draw(g, w, h); return tex(c, 1, 1, false); }
+function patinaTex() { // 緑青（ろくしょう）の 銅板。1まい = よこ 6m × たて 2階ぶん（7.6m）
+  const [c, g] = mk(256, 320); g.fillStyle = '#86c9c4'; g.fillRect(0, 0, 256, 320);
+  for (let x = 0; x < 256; x += 4) { g.fillStyle = `rgba(${rand() < .5 ? '60,140,140' : '190,235,228'},${R(.05, .22)})`; g.fillRect(x, 0, R(2, 4), 320); } // たての すじ
+  for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(70,120,118,${R(.04, .12)})`; g.fillRect(R(0, 256), R(0, 320), R(1, 3), R(20, 90)); }
+  for (const [y0, y1] of [[22, 150], [182, 300]]) { // 各階の 大きな 四角い 開口（おくまった 灰色の かべ＋窓）
+    const x0 = 30, x1 = 226; g.fillStyle = '#8c8f90'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.fillStyle = '#6b7a84'; g.fillRect(x0 + 26, y0 + 26, x1 - x0 - 52, y1 - y0 - 44); const gg = g.createLinearGradient(0, y0 + 28, 0, y1 - 20); gg.addColorStop(0, '#46606f'); gg.addColorStop(1, '#9db6c3'); g.fillStyle = gg; g.fillRect(x0 + 30, y0 + 30, x1 - x0 - 60, y1 - y0 - 52);
+    g.fillStyle = '#c9cccc'; for (const k of [1, 2]) g.fillRect(x0 + 30 + (x1 - x0 - 60) * k / 3 - 2, y0 + 30, 4, y1 - y0 - 52);
+    const sh = g.createLinearGradient(0, y0, 0, y0 + 26); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(x0, y0, x1 - x0, 26);
+    const sl = g.createLinearGradient(x0, 0, x0 + 16, 0); sl.addColorStop(0, 'rgba(0,0,0,.3)'); sl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sl; g.fillRect(x0, y0, 16, y1 - y0);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x1 - 3, y0, 3, y1 - y0); g.fillRect(x0, y1 - 3, x1 - x0, 3);
+  }
+  return tex(c, 1 / 6, 1 / 7.6);
+}
+function curtainTex() { // ガラスの カーテンウォール（1まい = 1.8m × 1階）
+  const [c, g] = mk(64, 128); const gg = g.createLinearGradient(0, 0, 0, 128); gg.addColorStop(0, '#3d5d76'); gg.addColorStop(.6, '#9fc0d6'); gg.addColorStop(1, '#55768f'); g.fillStyle = gg; g.fillRect(0, 0, 64, 128);
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(10, 0); g.lineTo(26, 0); g.lineTo(6, 128); g.lineTo(0, 128); g.lineTo(0, 60); g.fill();
+  g.fillStyle = '#d7dbde'; g.fillRect(0, 0, 3, 128); g.fillRect(0, 0, 64, 4); g.fillStyle = '#e9ebec'; g.fillRect(0, 104, 64, 24); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, 104, 64, 2);
+  return tex(c, 1 / 1.8, 1 / FLOOR);
+}
+function buildFidelity() {
+  const byName = n => CAMPUS.buildings.find(b => b.n === n), sp = n => CAMPUS.spots.find(s => s.n === n);
+  const deco = new Geo(true, false), decoSee = new Geo(true, false); // 色つきの 小物（ふつう／カメラで すける）
+  const C = (geo, m, col, G = deco) => G.add(geo, m, lin(col));
+  const CYL = (rt, rb, h, n = 14) => { const g = new THREE.CylinderGeometry(rt, rb, h, n); g.translate(0, h / 2, 0); return g; };
+  const free = (x, z, r) => inCampus(x, z) && !BLOCK.near(x, z, r) && !BLD.near(x, z, r);
+  const disc = (x, z, r, n = 20) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, z + Math.sin(i / n * TAU) * r]);
+
+  // ---- 図書館：各階の うす緑の ひさし（長い かべだけ）
+  const lib = byName('図書館');
+  if (lib) for (const e of edgesOf(lib.p, e => e.L > 3.5)) for (let k = 1; k <= lib.f; k++) {
+    const x = e.mx + e.nx * .38, z = e.mz + e.nz * .38;
+    decoSee.add(UNIT_BOX, mat(x, k * FLOOR - .32, z, -Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]), e.L + .5, .24, .78), lin(k === lib.f ? '#9ccfb6' : '#a9d6c0'));
+  }
+
+  // ---- 愛大ミューズ：南がわ（アクアカフェ）の 緑青パネル と「Student Campus」の 看板
+  const mus = CAMPUS.buildings.find(b => b.n === '愛大ミューズ' && bbox(b.p).z1 > 25);
+  if (mus) {
+    const G = new Geo(), band = new Geo(true, false);
+    for (const e of edgesOf(mus.p, e => e.nz > .9 && e.mz > 25 && e.L > 30)) {
+      const ts = clamp((-80 - e.a[0]) / (e.b[0] - e.a[0]), 0, 1), [ta, tb] = e.a[0] < e.b[0] ? [0, ts] : [ts, 1];
+      const s = skinEdge(G, mus.p, e.a, e.b, .3, 0, 8.3, Math.min(ta, tb), Math.max(ta, tb));
+      const mx = (s.A[0] + s.B[0]) / 2, mz = (s.A[1] + s.B[1]) / 2, ang = -Math.atan2(s.B[1] - s.A[1], s.B[0] - s.A[0]);
+      band.add(UNIT_BOX, mat(mx + s.nx * .2, 8.2, mz + s.nz * .2, ang, s.L + .4, .55, .5), lin('#7fc2bd'));
+      for (let u = 0; u <= s.L + .01; u += 6) { const q = [lerp(s.A[0], s.B[0], u / s.L), lerp(s.A[1], s.B[1], u / s.L)]; band.add(UNIT_BOX, mat(q[0] + s.nx * .25, 0, q[1] + s.nz * .25, ang, .55, 8.3, .45), lin('#79bdb8')); }
+      // 看板（東の はし、入口の 上）
+      const sx = -73.5, tt = (sx - e.a[0]) / (e.b[0] - e.a[0]), X = lerp(e.a[0], e.b[0], tt) + e.nx * .32, Z = lerp(e.a[1], e.b[1], tt) + e.nz * .32;
+      const st = signTex(512, 96, (g, w, h) => { g.fillStyle = '#45484d'; g.fillRect(0, 0, w, h); g.font = '800 60px "M PLUS Rounded 1c",sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; const a = 'Student', b = 'Campus'; const wa = g.measureText(a).width, wb = g.measureText(b).width, x0 = (w - wa - wb - 8) / 2; g.fillText(a, x0, h / 2 + 3); g.fillStyle = '#f5a524'; g.fillText(b, x0 + wa + 8, h / 2 + 3); });
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.0), seeThrough(lam({ map: st }))); sm.position.set(X, 5.6, Z); sm.rotation.y = Math.atan2(e.nx, e.nz); scene.add(sm);
+      decoSee.add(UNIT_BOX, mat(X - e.nx * .12, 3.2, Z - e.nz * .12, ang, 12, 5.4, .2), lin('#9a9c9e')); // 看板まわりの 灰色の かべ
+    }
+    const m = new THREE.Mesh(G.build(), seeThrough(lam({ map: patinaTex() }))); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const bm = new THREE.Mesh(band.build(), seeThrough(lam({ vertexColors: true }))); bm.castShadow = true; scene.add(bm);
+    // 芝生の 丸い ベンチ（木の 輪 ＋ 石の テーブルと いす）
+    for (const [cx, cz] of [[-104, 37.6], [-136, 37.2]]) {
+      if (BLD.near(cx, cz, 3.8)) continue;
+      const r = 3.6, gap = .95, a0 = Math.PI / 2 + gap / 2, a1 = Math.PI / 2 + TAU - gap / 2, n = 28; let prev = null;
+      for (let k = 0; k <= n; k++) { const a = lerp(a0, a1, k / n), q = [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; if (prev) { const L = Math.hypot(q[0] - prev[0], q[1] - prev[1]) + .06, ang = -Math.atan2(q[1] - prev[1], q[0] - prev[0]), mx = (q[0] + prev[0]) / 2, mz = (q[1] + prev[1]) / 2; C(UNIT_BOX, mat(mx, 0, mz, ang, L, .36, .5), '#8d8a84'); C(UNIT_BOX, mat(mx, .36, mz, ang, L, .09, .62), '#5b4636'); addSeg(prev[0], prev[1], q[0], q[1], .32); } prev = q; }
+      for (const s of [-1, 1]) { const tx = cx + s * 1.25, tz = cz - .2; C(CYL(.3, .36, .66), mat(tx, 0, tz), '#c9c4ba'); C(CYL(.78, .78, .09, 20), mat(tx, .66, tz), '#4f5053'); addCircle(tx, tz, .8);
+        for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + s * .4, ux = tx + Math.cos(a) * 1.18, uz = tz + Math.sin(a) * 1.18; C(CYL(.2, .22, .4, 10), mat(ux, 0, uz), '#d3cec5'); C(CYL(.22, .22, .05, 10), mat(ux, .4, uz), '#55565a'); } }
+      const fl = disc(cx, cz, r - .2, 24); TOP.add(fl, { k: 'top' }); BLOCK.add(disc(cx, cz, r + .6, 16), { k: 'deco' });
+      const fm = new THREE.Mesh(flat([fl], .03), groundMat(null, 3, { color: '#a58f6f' })); fm.receiveShadow = true; scene.add(fm);
+    }
+  }
+
+  // ---- 南加記念ホール：白い 列柱の ポーチ（妻がわ）
+  const nk = byName('南加記念ホール');
+  if (nk && nk.gab) {
+    const { o, sEnd, por, h } = nk.gab, uF = sEnd * (o.L / 2 + por - .45), ang = -o.a, n = 6;
+    for (let k = 0; k < n; k++) { const v = lerp(-o.W / 2 + .9, o.W / 2 - .9, k / (n - 1)), q = obbPt(o, uF, v); C(UNIT_BOX, mat(q[0], 0, q[1], ang, .3, .35, .95), '#e3e0d9'); C(CYL(.33, .38, h - 1.2, 16), mat(q[0], .35, q[1]), '#f7f6f2'); C(UNIT_BOX, mat(q[0], h - .85, q[1], ang, .85, .25, .85), '#ecebe6'); addCircle(q[0], q[1], .45); }
+    const qb = obbPt(o, uF, 0); C(UNIT_BOX, mat(qb[0], h - .6, qb[1], ang, .9, .6, o.W - .2), '#f4f2ed');
+    for (const v of [-o.W / 2 + .15, o.W / 2 - .15]) { const q = obbPt(o, sEnd * (o.L / 2 + por / 2), v); C(UNIT_BOX, mat(q[0], h - .6, q[1], ang, por, .6, .3), '#f4f2ed'); }
+    const qs = obbPt(o, sEnd * (o.L / 2 + por / 2 - .1), 0); C(UNIT_BOX, mat(qs[0], 0, qs[1], ang, por + .2, .14, o.W - .4), '#dcd8d0');
+    const pc = new THREE.Mesh(flat([[obbPt(o, sEnd * o.L / 2, -o.W / 2), obbPt(o, sEnd * (o.L / 2 + por), -o.W / 2), obbPt(o, sEnd * (o.L / 2 + por), o.W / 2), obbPt(o, sEnd * o.L / 2, o.W / 2)]], h - .62), lam({ color: '#e9e6df', side: THREE.DoubleSide })); scene.add(pc);
+    BLOCK.add([obbPt(o, sEnd * o.L / 2, -o.W / 2 - 1), obbPt(o, sEnd * (o.L / 2 + por + 1), -o.W / 2 - 1), obbPt(o, sEnd * (o.L / 2 + por + 1), o.W / 2 + 1), obbPt(o, sEnd * o.L / 2, o.W / 2 + 1)], { k: 'deco' });
+  }
+
+  // ---- デジタル情報人材育成機構（総合情報メディアセンター）：白い 4階建て、ガラスの かべ、文字、放送大学の 看板
+  const md = byName('デジタル情報人材育成機構');
+  if (md) {
+    const G = new Geo(), h = md.f * FLOOR + .5;
+    const east = edgesOf(md.p, e => e.nx > .9 && e.L > 12).sort((p, q) => p.mx - q.mx);
+    if (east.length) { const e = east[0]; skinEdge(G, md.p, e.a, e.b, .12, 0, h - .6, .08, .92); } // おくの 東がわ：ガラス
+    const m = new THREE.Mesh(G.build(), seeThrough(lam({ map: curtainTex(), emissive: '#1d3346', emissiveIntensity: .15 }))); m.castShadow = true; scene.add(m);
+    const south = edgesOf(md.p, e => e.nz > .9 && e.L > 15)[0];
+    if (south) {
+      const E = south.a[0] > south.b[0] ? south.a : south.b, W0 = E === south.a ? south.b : south.a, ux = (W0[0] - E[0]) / south.L, uz = (W0[1] - E[1]) / south.L;
+      const lt = signTex(1024, 200, (g, w, hh) => { g.fillStyle = '#4a4e55'; g.textBaseline = 'middle'; g.font = '700 58px "M PLUS Rounded 1c",sans-serif'; g.fillText('愛媛大学  デジタル情報人材育成機構', 20, 58); g.font = '700 48px "M PLUS Rounded 1c",sans-serif'; g.fillText('総合情報メディアセンター', 20, 150); });
+      const lm = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.76), seeThrough(lam({ map: lt, transparent: true, depthWrite: false })));
+      lm.position.set(E[0] + ux * 5.6 + south.nx * .07, h - 2.3, E[1] + uz * 5.6 + south.nz * .07); lm.rotation.y = Math.atan2(south.nx, south.nz); scene.add(lm);
+      const cg = new Geo(); skinEdge(cg, md.p, E, [E[0] + ux * 9, E[1] + uz * 9], .1, .15, FLOOR - .15); // 1階の 角は ガラス
+      const cm = new THREE.Mesh(cg.build(), seeThrough(lam({ map: curtainTex() }))); scene.add(cm);
+    }
+    const dr = DOORS.find(d => d.b === md);
+    if (dr) for (const [o, l] of [[4.5, 3.5], [4.5, -3.5], [6, 5], [6, -5], [3, 6]]) { const x = dr.x + dr.nx * o - dr.nz * l, z = dr.z + dr.nz * o + dr.nx * l; if (!free(x, z, .9) || PASS.near(x, z, 1)) continue;
+      C(CYL(.06, .07, 3.4, 8), mat(x, 0, z), '#c9ccd0');
+      const bt = signTex(512, 112, (g, w, hh) => { g.fillStyle = '#1f5fb4'; g.fillRect(0, 0, w, hh); g.fillStyle = '#ffffff'; g.font = '800 50px "M PLUS Rounded 1c",sans-serif'; g.textBaseline = 'middle'; g.fillText('放送大学', 108, 46); g.font = '700 26px "M PLUS Rounded 1c",sans-serif'; g.fillText('愛媛学習センター 3階', 312, 50); g.strokeStyle = '#ffffff'; g.lineWidth = 7; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(30, 92 - k * 2, 30 + k * 14, -1.3, -.35); g.stroke(); } });
+      const ry = Math.atan2(dr.nx, dr.nz) + Math.PI / 2; for (const s of [0, Math.PI]) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .5), lam({ map: bt })); pm.position.set(x + Math.sin(ry + s) * .03, 3.05, z + Math.cos(ry + s) * .03); pm.rotation.y = ry + s; scene.add(pm); }
+      addCircle(x, z, .2); break; }
+  }
+
+  // ---- 愛大ショップ emica：炭色の ひさしと 丸柱、オレンジの「えみか」の 像
+  const shop = byName('愛大ショップ'), sd = shop && DOORS.find(d => d.b === shop);
+  if (shop && sd) {
+    const e = edgesOf(shop.p, e => e.nx * sd.nx + e.nz * sd.nz > .95 && e.L > 12).sort((p, q) => q.L - p.L)[0];
+    if (e) {
+      const ang = -Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]), ux = (e.b[0] - e.a[0]) / e.L, uz = (e.b[1] - e.a[1]) / e.L;
+      C(UNIT_BOX, mat(e.mx + e.nx * .9, 3.15, e.mz + e.nz * .9, ang, e.L + .4, 1.05, 1.9), '#4b4c4f');
+      for (let s = 2.2; s < e.L - 1; s += 5.2) { const x = e.a[0] + ux * s + e.nx * 1.55, z = e.a[1] + uz * s + e.nz * 1.55; if (Math.hypot(x - sd.x, z - sd.z) < 2.2) continue; C(CYL(.28, .28, 3.15, 14), mat(x, 0, z), '#3f4043'); addCircle(x, z, .32); }
+      const t = signTex(512, 96, (g, w, h) => { g.fillStyle = '#4b4c4f'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = '700 64px "M PLUS Rounded 1c",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('e m i c a', 230, h / 2 + 2); g.fillStyle = '#f39a1e'; g.beginPath(); g.arc(440, h / 2, 34, 0, TAU); g.fill(); g.fillStyle = '#4b4c4f'; g.beginPath(); g.arc(430, h / 2 - 6, 4, 0, TAU); g.arc(450, h / 2 - 6, 4, 0, TAU); g.fill(); g.strokeStyle = '#4b4c4f'; g.lineWidth = 4; g.beginPath(); g.arc(440, h / 2 + 2, 14, .3, Math.PI - .3); g.stroke(); g.fillStyle = '#5bb84a'; g.beginPath(); g.ellipse(456, h / 2 - 32, 12, 6, -.5, 0, TAU); g.fill(); });
+      const sg = (sd.x - e.a[0]) * ux + (sd.z - e.a[1]) * uz < e.L / 2 ? 1 : -1, sx = sd.x + ux * sg * 7.5 + e.nx * 1.87, sz = sd.z + uz * sg * 7.5 + e.nz * 1.87;
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .86), lam({ map: t })); sm.position.set(sx, 3.67, sz); sm.rotation.y = Math.atan2(e.nx, e.nz); scene.add(sm);
+      // えみか（ステンレスの 台の 上の オレンジの まる）
+      for (const l of [4.2, -4.2, 6]) { const x = sd.x + sd.nx * 3.4 - sd.nz * l, z = sd.z + sd.nz * 3.4 + sd.nx * l; if (!free(x, z, .7)) continue;
+        C(UNIT_BOX, mat(x, 0, z, ang, .62, 1.05, .62), '#b9bdc2'); C(UNIT_BOX, mat(x + sd.nx * .32, .3, z + sd.nz * .32, ang, .34, .42, .02), '#5a4a3a');
+        const ft = signTex(256, 128, (g, w, h) => { g.fillStyle = '#f7a21c'; g.fillRect(0, 0, w, h); const gr = g.createRadialGradient(64, 40, 4, 64, 64, 70); gr.addColorStop(0, 'rgba(255,240,190,.7)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = '#3b2a1e'; g.beginPath(); g.ellipse(52, 56, 5, 8, 0, 0, TAU); g.ellipse(76, 56, 5, 8, 0, 0, TAU); g.fill(); g.strokeStyle = '#3b2a1e'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.arc(64, 66, 18, .35, Math.PI - .35); g.stroke(); });
+        const head = new THREE.Mesh(new THREE.SphereGeometry(.5, 24, 16), new THREE.MeshToonMaterial({ map: ft, gradientMap: GRAD })); head.position.set(x, 1.62, z); head.rotation.y = Math.atan2(sd.nx, sd.nz); head.castShadow = true; scene.add(head);
+        for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; C(new THREE.SphereGeometry(.2, 8, 6), mat(x + Math.cos(a) * .3, 1.12, z + Math.sin(a) * .3, -a, 1.3, .45, .8), '#58b04a'); }
+        addCircle(x, z, .45); break; }
+    }
+  }
+
+  // ---- ローズガーデン：白い 膜の パラソルと まるい ベンチ
+  const rg = sp('ローズガーデン');
+  if (rg) { let n = 0; for (const [dx, dz] of [[0, 0], [-7, 1], [7, -1], [-3, 6], [4, -6], [-9, -5], [9, 5]]) { if (n >= 3) break; const x = rg.x + dx, z = rg.z + dz; if (!free(x, z, 2.8)) continue;
+      C(CYL(.07, .09, 3.3, 8), mat(x, 0, z), '#e8e8e6'); const cone = new THREE.ConeGeometry(2.5, .85, 6, 1, true); cone.translate(0, .42, 0); C(cone, mat(x, 2.75, z, n * .5), '#fbfbf8');
+      C(CYL(1.05, 1.05, .42, 18), mat(x, 0, z), '#b48a5e'); C(CYL(1.12, 1.12, .07, 18), mat(x, .42, z), '#c99d6c'); addCircle(x, z, 1.15); BLOCK.add(disc(x, z, 2.6, 10), { k: 'deco' }); n++; } }
+
+  // ---- グリーンプラザ：ひくい 石の 記念碑
+  const gp = sp('グリーンプラザ');
+  if (gp) for (const [dx, dz] of [[0, 0], [4, 3], [-4, -3], [6, -2]]) { const x = gp.x + dx, z = gp.z + dz; if (!free(x, z, 2)) continue; C(UNIT_BOX, mat(x, 0, z, .2, 3.2, .25, 1.4), '#b9b4aa'); C(UNIT_BOX, mat(x, .25, z, .2, 2.6, .75, .8), '#8f8a82'); C(UNIT_BOX, mat(x + Math.sin(.2) * .41, .45, z + Math.cos(.2) * .41, .2, 1.4, .42, .02), '#3e3a35'); addBoxCol(x, z, 3.2, 1.4, -.2); BLOCK.add(disc(x, z, 2.6, 10), { k: 'deco' }); break; }
+
+  const dm = new THREE.Mesh(deco.build(), lam({ vertexColors: true, side: THREE.DoubleSide })); dm.castShadow = dm.receiveShadow = true; scene.add(dm);
+  const ds = new THREE.Mesh(decoSee.build(), seeThrough(lam({ vertexColors: true }))); ds.castShadow = ds.receiveShadow = true; scene.add(ds);
+}
+
 function buildPaths() {
   const polys = [];
   const lay = (pts, w) => { for (const q of pathPolys(pts, w)) { TOP.add(q, { k: 'top' }); polys.push(q); CAMPUS.layers.paveTop.push(q); } NEWPATHS.push({ p: pts, w }); };
@@ -1990,7 +2172,7 @@ function setupDoors() {
   if (mS) MUSD.push({ ...mS, ...mus, rdoor: 0 });
   if (mE) MUSD.push({ ...mE, ...mus, rdoor: 1 });
   if (mE) buildMuseumPath();
-  const kog = { label: '工学部本館', icon: '工', room: 'kogaku', col: '#3a4658', text: '工学部本館', sub: '3階建て・エレベーター', mapLabel: '工学部本館（3階建て）' };
+  const kog = { label: '工学部本館', icon: '工', room: 'kogaku', col: '#3a4658', text: '工学部本館', sub: '8階建て（中は 1〜3F）・エレベーター', mapLabel: '工学部本館（1〜3F）' };
   KOGD = [0, 1].map(i => DOORS.find(d => d.extra === 'kogaku' + i)).map((d, i) => d && { ...d, ...kog, rdoor: i }).filter(Boolean);
   for (const d of enterables()) {
     const ry = Math.atan2(d.nx, d.nz);
@@ -2370,7 +2552,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // ---------------------------------------------------------------- boot
 const steps = [
   ['地面をならしています…', buildGround],
-  ['校舎を建てています…', () => { HIM = HIMP(); HIM_BB = (() => { const b = bbox(HIM.flat()); return { x0: b.x0 - 8, x1: b.x1 + 8, z0: b.z0 - 8, z1: b.z1 + 8 }; })(); splitKogaku(); buildBuildings(CAMPUS.buildings, true); buildPassages(); buildEdges(); addMuseumDoor(); addKogakuDoors(); addCoopWestDoor(); buildEntrances(); buildKogakuAtrium(); buildPaths(); }],
+  ['校舎を建てています…', () => { HIM = HIMP(); HIM_BB = (() => { const b = bbox(HIM.flat()); return { x0: b.x0 - 8, x1: b.x1 + 8, z0: b.z0 - 8, z1: b.z1 + 8 }; })(); splitKogaku(); buildBuildings(CAMPUS.buildings, true); buildPassages(); buildEdges(); addMuseumDoor(); addKogakuDoors(); addCoopWestDoor(); buildEntrances(); buildKogakuAtrium(); buildFidelity(); buildPaths(); }],
   ['テニスコートとプールを整備中…', buildCourts],
   ['自転車置き場を作っています…', buildBikesCars],
   ['木を植えています…', plantTrees],
