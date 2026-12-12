@@ -1753,6 +1753,120 @@ function buildFidelity() {
       addCircle(q[0], q[1], .3); BLOCK.add(disc(q[0], q[1], .5, 8), { k: 'deco' }); } }
   }
 
+  // ---- 図書館の 南：晴水モニュメントから 西へ ながれる せせらぎ、石だたみの 小道、まるい ベンチ広場、立方体もようの 広場（写真より）
+  const SE = CAMPUS.sese;
+  if (SE) {
+    const GY = .17, SW = SE.sw, WW = SW - .4, cross = SE.cross[0];
+    const ground = (polys, y, map, order) => { const m = new THREE.Mesh(flat(polys, y), groundMat(map, order)); m.receiveShadow = true; scene.add(m); return m; };
+    const wrapX = (w, x, f) => { f(x); if (x < 0) f(x + w); if (x + 1 > w - 40) f(x - w); };
+    // 小さい 御影石の ピンコロ（目地に こけ）
+    const settT = (() => { const [c, g] = mk(256, 256); g.fillStyle = '#4e5244'; g.fillRect(0, 0, 256, 256); blobs(g, 256, 256, 26, [10, 34], () => `rgba(${R(80, 110)},${R(110, 135)},${R(45, 65)},.55)`);
+      for (let r = 0; r < 20; r++) { const y = r * 12.8; let x = R(-12, 0); while (x < 256) { const w = R(10.5, 14.5), v = R(122, 170) | 0, cc = `rgb(${v},${v - 1},${v - 5})`; wrapX(256, x, X => { g.fillStyle = cc; g.fillRect(X + 1.2, y + 1.2, w - 2.4, 12.8 - 2.4); }); x += w; } }
+      speckle(g, 256, 256, 2600, () => rand() < .5 ? `rgba(40,40,40,${R(.12, .3)})` : `rgba(235,235,230,${R(.12, .3)})`); return tex(c, 1 / 2.4, 1 / 2.4); })();
+    // まるい 広場の 床：同心円に ならべた ピンコロ（こけが 多い）
+    const ringT = (() => { const N = 1024, h = N / 2, s = 15, [c, g] = mk(N, N); g.fillStyle = '#5b6f37'; g.fillRect(0, 0, N, N); blobs(g, N, N, 60, [20, 70], () => `rgba(${R(60, 90)},${R(80, 105)},${R(40, 55)},.5)`);
+      for (let rr = 4; rr < h; rr += s) { const n = Math.max(5, Math.floor(TAU * (rr + s / 2) / s)), a0 = R(0, TAU), L = TAU * (rr + s / 2) / n; for (let k = 0; k < n; k++) { const a = a0 + k / n * TAU, v = R(105, 150) | 0; g.save(); g.translate(h + Math.cos(a) * (rr + s / 2), h + Math.sin(a) * (rr + s / 2)); g.rotate(a); g.fillStyle = `rgb(${v},${v},${v - 6})`; g.fillRect(-s / 2 + 1.8, -L / 2 + 1.8, s - 3.6, L - 3.6); g.restore(); } }
+      speckle(g, N, N, 9000, () => rand() < .5 ? `rgba(40,40,40,${R(.1, .25)})` : `rgba(230,230,225,${R(.1, .25)})`); return tex(c, 1, 1, false); })();
+    // 立方体に 見える ひしがた もよう（白・灰・黒の 御影石）
+    const cubeT = (() => { const s = 56, w = s * Math.sqrt(3) / 2, [c, g] = mk(194, 336); g.fillStyle = '#45443f'; g.fillRect(0, 0, 194, 336);
+      const q = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.strokeStyle = '#4a4945'; g.lineWidth = 2.2; g.stroke(); };
+      for (let row = -1; row < 6; row++) for (let col = -1; col < 4; col++) { const x = col * 2 * w + (row & 1 ? w : 0), y = row * 1.5 * s, T = [x, y - s], UR = [x + w, y - s / 2], LR = [x + w, y + s / 2], B = [x, y + s], LL = [x - w, y + s / 2], UL = [x - w, y - s / 2], O = [x, y];
+        q([T, UR, O, UL], '#d6d5d1'); q([UL, O, B, LL], '#a3a19c'); q([O, UR, LR, B], '#64625e'); }
+      speckle(g, 194, 336, 2400, () => rand() < .5 ? `rgba(30,30,30,${R(.1, .25)})` : `rgba(245,245,240,${R(.1, .3)})`); return tex(c, 1 / (2 * Math.sqrt(3) * .55), 1 / (6 * .55)); })();
+    // 図書館前の 南北の 道：にぶい 赤灰色の レンガを ヘリンボーンに
+    const herT = (() => { const u = 32, [c, g] = mk(128, 128); g.fillStyle = '#5c524c'; g.fillRect(0, 0, 128, 128); const cols = ['#8a7c76', '#7b6f6a', '#978a83', '#85776f', '#8f817a', '#746964'];
+      const br = (x, y, w, h) => { g.fillStyle = pick(cols); for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) g.fillRect(x * u + ox + 1.4, y * u + oy + 1.4, w * u - 2.8, h * u - 2.8); };
+      for (let s = -3; s <= 3; s++) for (let n = -6; n <= 8; n++) { br(n + 2 * s, n - 2 * s, 2, 1); br(n + 2 * s, n - 2 * s + 1, 1, 2); }
+      speckle(g, 128, 128, 700, () => `rgba(40,30,30,${R(.08, .2)})`); return tex(c, 1 / .55, 1 / .55); })();
+    // モニュメント広場：明るい 灰色の 大きな 石板
+    const slabT = (() => { const [c, g] = mk(256, 256); g.fillStyle = '#9d9b96'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = R(196, 216) | 0; g.fillStyle = `rgb(${v},${v},${v - 4})`; g.fillRect(x * 64 + 1.5, y * 64 + 1.5, 61, 61); }
+      speckle(g, 256, 256, 2200, () => rand() < .5 ? `rgba(60,60,60,${R(.08, .2)})` : `rgba(255,255,255,${R(.1, .3)})`); return tex(c, 1 / 2.6, 1 / 2.6); })();
+    // 水面：空を うつす 青灰色に、ながれの すじ
+    const waterT = (() => { const [c, g] = mk(256, 64); const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#3d5a68'); gr.addColorStop(.5, '#6b909f'); gr.addColorStop(1, '#3d5a68'); g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
+      for (let i = 0; i < 70; i++) { const y = R(3, 61), x0 = R(0, 256), L = R(18, 70), a = R(.15, .5), lw = R(.8, 2.2); for (const ox of [0, -256]) { g.strokeStyle = `rgba(220,238,246,${a})`; g.lineWidth = lw; g.beginPath(); for (let k = 0; k <= 10; k++) { const X = x0 + ox + L * k / 10, Y = y + Math.sin(k * .8 + i) * 1.4; k ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); } }
+      return tex(c, 1, 1); })();
+
+    // 舗装（もとの 茶色の 小道の 上に かさねる）
+    ground(SE.path, GY, settT, 7); ground(SE.plazaW, GY, cubeT, 7); ground(SE.plazaE, GY + .004, slabT, 7); ground(SE.cross, GY + .012, herT, 8);
+    // 立方体もようの 広場の ふち（黒い 御影石）
+    for (const p of SE.plazaW) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .05 || Math.max(a[0], b[0]) < -59.3) continue; C(UNIT_BOX, mat((a[0] + b[0]) / 2, GY - .05, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0]), L + .06, .07, .3), '#5f5d59'); }
+
+    // せせらぎ：中心線に そって 水面・両がわの 縁石・飛び石
+    const st = SE.stream, n = st.length, tg = [], sAt = [0];
+    for (let i = 0; i < n; i++) { const a = st[Math.max(0, i - 1)], b = st[Math.min(n - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); tg.push([(b[0] - a[0]) / L, (b[1] - a[1]) / L]); if (i) sAt.push(sAt[i - 1] + Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1])); }
+    const P = (i, o) => [st[i][0] - tg[i][1] * o, st[i][1] + tg[i][0] * o]; // o > 0 は 南がわ（東へ すすむ とき）
+    { const pos = [], uv = [], idx = [];
+      for (let i = 0; i < n; i++) { for (const o of [-WW / 2 - .02, WW / 2 + .02]) { const q = P(i, o); pos.push(q[0], .13, q[1]); uv.push(sAt[i] / 2.6, o < 0 ? 0 : 1); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const wm = new THREE.Mesh(g, lam({ map: waterT, emissive: '#1e3d4b', emissiveIntensity: .55, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })); wm.receiveShadow = true; scene.add(wm);
+      animated.push(t => { waterT.offset.x = t * .32; }); }
+    const inX = (x, z) => cross && pip(x, z, cross);
+    const strip = (pts, i0, i1, o0, o1, y0, y1, col) => { // 中心線の i0..i1 に そった 角材（上面と 両がわ）
+      for (let i = i0; i < i1; i++) { const a0 = P(i, o0), a1 = P(i, o1), b0 = P(i + 1, o0), b1 = P(i + 1, o1), nx = -tg[i][1], nz = tg[i][0], c = lin(typeof col === 'function' ? col(i) : col);
+        deco.tri([a0[0], y1, a0[1]], [b0[0], y1, b0[1]], [b1[0], y1, b1[1]], [0, 1, 0], 0, 0, 0, c); deco.tri([a0[0], y1, a0[1]], [b1[0], y1, b1[1]], [a1[0], y1, a1[1]], [0, 1, 0], 0, 0, 0, c);
+        for (const [A, B, s] of [[a0, b0, -1], [a1, b1, 1]]) { const N = [nx * s, 0, nz * s]; deco.tri([A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], N, 0, 0, 0, c); deco.tri([A[0], y0, A[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], N, 0, 0, 0, c); } } };
+    // 縁石（レンガの 道の 下は 暗きょ）
+    let run = -1;
+    for (let i = 0; i <= n - 1; i++) { const inside = i < n - 1 && inX((st[i][0] + st[i + 1][0]) / 2, (st[i][1] + st[i + 1][1]) / 2);
+      if (!inside && run < 0 && i < n - 1) run = i;
+      if ((inside || i === n - 1) && run >= 0) { for (const s of [-1, 1]) strip(st, run, i, s * WW / 2, s * SW / 2, 0, .24, '#a3a19b'); run = -1; } }
+    // 暗きょの 口（レンガの 道の ふち）と 西の はしの とめ
+    for (let i = 1; i < n; i++) if (inX(st[i][0], st[i][1]) !== inX(st[i - 1][0], st[i - 1][1])) { const j = inX(st[i][0], st[i][1]) ? i - 1 : i; C(UNIT_BOX, mat(st[j][0], 0, st[j][1], -Math.atan2(tg[j][1], tg[j][0]), .3, .21, SW), '#96948e'); }
+    C(UNIT_BOX, mat(st[0][0], 0, st[0][1], -Math.atan2(tg[0][1], tg[0][0]), .3, .24, SW), '#a3a19b');
+    // 飛び石（平たい 灰色の 御影石）
+    for (let s = 1.6; s < sAt[n - 1] - 2.2; s += R(2.2, 3.4)) { let i = 0; while (i < n - 1 && sAt[i] < s) i++; if (inX(st[i][0], st[i][1]) || inX(st[Math.max(0, i - 3)][0], st[Math.max(0, i - 3)][1]) || inX(st[Math.min(n - 1, i + 3)][0], st[Math.min(n - 1, i + 3)][1])) continue;
+      const k = rand() < .45 ? 2 : 1; for (let j = 0; j < k; j++) { const o = k === 2 ? (j ? .32 : -.32) + R(-.08, .08) : R(-.3, .3), q = P(i, o), v = R(138, 168) | 0; C(CYL(.3, .34, .11, 7), mat(q[0] + tg[i][0] * R(-.2, .2), .1, q[1] + tg[i][1] * R(-.2, .2), R(0, TAU), R(1.05, 1.45), 1, R(.8, 1.05)), `rgb(${v},${v - 1},${v - 5})`); } }
+    // モニュメントの 池から おちる 小さな 段（東の はし）
+    { const i = n - 1, a = -Math.atan2(tg[i][1], tg[i][0]); for (let k = 0; k < 3; k++) { const d = .25 + k * .38, x = st[i][0] - tg[i][0] * (1.2 - d), z = st[i][1] - tg[i][1] * (1.2 - d), y = .15 + k * .12;
+      C(UNIT_BOX, mat(x, 0, z, a, .4, y, WW + .05), '#5a5c5f'); C(UNIT_BOX, mat(x, y, z, a, .4, .02, WW - .1), '#8fb9c9'); C(UNIT_BOX, mat(x - tg[i][0] * .2, y - .1, z - tg[i][1] * .2, a, .02, .11, WW - .1), '#d6eaf1'); } }
+    SE.water.forEach(p => { TOP.add(p, { k: 'top' }); BLOCK.add(p, { k: 'deco' }); });
+
+    // まるい ベンチ広場：同心円の 石だたみ、まん中に 木の まるい 台、南がわに 2だんの 弧の ベンチ
+    const rg = SE.ring, cx = rg.x, cz = rg.z;
+    { const m = new THREE.Mesh(new THREE.CircleGeometry(rg.r, 72).rotateX(-Math.PI / 2), lam({ map: ringT, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 })); m.position.set(cx, GY + .006, cz); m.receiveShadow = true; scene.add(m); }
+    for (let k = 0; k < 64; k++) { const a = k / 64 * TAU, b = (k + 1) / 64 * TAU, am = (a + b) / 2; if (Math.sin(am) < -.78) continue; C(UNIT_BOX, mat(cx + Math.cos(am) * (rg.r + .08), 0, cz + Math.sin(am) * (rg.r + .08), -am, .2, .2, rg.r * TAU / 64 + .04), '#9a9893'); }
+    C(CYL(1.6, 1.64, .38, 40), mat(cx, 0, cz), '#aeaca6'); C(CYL(1.76, 1.76, .1, 40), mat(cx, .37, cz), '#6f5545');
+    { const [c, g] = mk(256, 256); g.fillStyle = '#4a382d'; g.fillRect(0, 0, 256, 256); for (let k = 0; k < 16; k++) { const v = R(0, 1); g.fillStyle = `rgb(${130 + v * 22 | 0},${102 + v * 16 | 0},${82 + v * 12 | 0})`; g.fillRect(k * 16 + 1, 0, 14, 256); for (let j = 0; j < 30; j++) { g.fillStyle = `rgba(70,50,40,${R(.05, .16)})`; g.fillRect(k * 16 + 1 + R(0, 12), R(0, 256), R(.6, 1.4), R(14, 60)); } }
+      const top = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48).rotateX(-Math.PI / 2), lam({ map: tex(c, 1, 1, false) })); top.position.set(cx, .472, cz); top.receiveShadow = true; scene.add(top); }
+    addCircle(cx, cz, 1.75); BLOCK.add(disc(cx, cz, rg.r + .3, 24), { k: 'deco' });
+    const arcB = (r, h, a0, a1) => { const N = Math.ceil((a1 - a0) * r / .35), pts = Array.from({ length: N + 1 }, (_, k) => { const a = a0 + (a1 - a0) * k / N; return [a, cx + Math.cos(a) * r, cz + Math.sin(a) * r]; });
+      for (let k = 0; k < N; k++) { const [aa, x0, z0] = pts[k], [ab, x1, z1] = pts[k + 1]; for (let j = 0; j < 3; j++) { const o0 = -.24 + j * .16, o1 = o0 + .145, c = lin(['#8a6c58', '#7d604d', '#957560'][j]), Q = (a, o) => [cx + Math.cos(a) * (r + o), cz + Math.sin(a) * (r + o)];
+        const A0 = Q(aa, o0), A1 = Q(aa, o1), B0 = Q(ab, o0), B1 = Q(ab, o1); deco.tri([A0[0], h, A0[1]], [B0[0], h, B0[1]], [B1[0], h, B1[1]], [0, 1, 0], 0, 0, 0, c); deco.tri([A0[0], h, A0[1]], [B1[0], h, B1[1]], [A1[0], h, A1[1]], [0, 1, 0], 0, 0, 0, c);
+        for (const [A, B, o] of [[A0, B0, -1], [A1, B1, 1]]) { const am = (aa + ab) / 2, N2 = [Math.cos(am) * o, 0, Math.sin(am) * o]; deco.tri([A[0], h - .07, A[1]], [B[0], h - .07, B[1]], [B[0], h, B[1]], N2, 0, 0, 0, c); deco.tri([A[0], h - .07, A[1]], [B[0], h, B[1]], [A[0], h, A[1]], N2, 0, 0, 0, c); } } }
+      const nl = Math.max(2, Math.round((a1 - a0) * r / 1.7)); for (let k = 0; k <= nl; k++) { const a = a0 + (a1 - a0) * (k === 0 ? .02 : k === nl ? .98 : k / nl); C(UNIT_BOX, mat(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r, -a, .42, h - .07, .34), '#b4b2ac'); }
+      for (let k = 0; k < 12; k++) { const a = a0 + (a1 - a0) * k / 12, b = a0 + (a1 - a0) * (k + 1) / 12; addSeg(cx + Math.cos(a) * r, cz + Math.sin(a) * r, cx + Math.cos(b) * r, cz + Math.sin(b) * r, .28); } };
+    arcB(3.45, .44, .2, Math.PI - .2); arcB(4.18, .78, .14, Math.PI - .14);
+
+    // 赤茶色の 公園ベンチ（レンガの 道の 東の ふち）
+    const parkBench = (x, z, ry) => { const M = (u, y, v, sx, sy, sz, rx = 0) => mat(x + u * Math.cos(ry) + v * Math.sin(ry), y, z - u * Math.sin(ry) + v * Math.cos(ry), ry, sx, sy, sz, rx);
+      for (let j = 0; j < 3; j++) C(UNIT_BOX, M(0, .42, -.12 + j * .14, 1.7, .045, .12), '#a2513a');
+      for (let j = 0; j < 3; j++) C(UNIT_BOX, M(0, .56 + j * .13, -.3, 1.7, .1, .035), '#a2513a');
+      for (const u of [-.72, .72]) { C(UNIT_BOX, M(u, 0, .05, .05, .42, .05), '#35373a'); C(UNIT_BOX, M(u, 0, -.3, .05, .92, .05), '#35373a'); C(UNIT_BOX, M(u, .6, -.02, .05, .04, .5), '#35373a'); }
+      addBoxCol(x, z, 1.75, .62, -ry); BLOCK.add([[x - 1, z - 1], [x + 1, z - 1], [x + 1, z + 1], [x - 1, z + 1]], { k: 'deco' }); };
+    if (cross) { const a = Math.atan2(9.2 - 7.4, 64.2 - 55.8); parkBench(7.05, 57.7, -Math.PI / 2 + a); parkBench(7.6, 60.4, -Math.PI / 2 + a); }
+
+    // 小道の 北がわ：細い 街灯と 並木。西がわの 一部は 低い 石垣で 芝生が 一段 高い
+    const wl = SE.wall, wN = wl.length;
+    if (wN > 2) { const tw = wl.map((p, i) => { const a = wl[Math.max(0, i - 1)], b = wl[Math.min(wN - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; });
+      const O = (i, o) => [wl[i][0] + tw[i][1] * o, wl[i][1] - tw[i][0] * o]; // o > 0 は 北（図書館がわ）
+      const sh = ['#7f7b74', '#8b867e', '#74716b', '#959087', '#6d6a64'];
+      for (let i = 0; i < wN - 1; i++) { const e0 = Math.min(1, i / 3, (wN - 1 - i) / 3), e1 = Math.min(1, (i + 1) / 3, (wN - 2 - i) / 3), h0 = .12 + .43 * e0, h1 = .12 + .43 * e1, c = lin(sh[(i * 7 + (i >> 2)) % 5]), ct = lin('#9a968e');
+        const a0 = O(i, 0), a1 = O(i, .45), b0 = O(i + 1, 0), b1 = O(i + 1, .45), N = [-tw[i][1], 0, tw[i][0]];
+        deco.tri([a0[0], 0, a0[1]], [b0[0], 0, b0[1]], [b0[0], h1, b0[1]], N, 0, 0, 0, c); deco.tri([a0[0], 0, a0[1]], [b0[0], h1, b0[1]], [a0[0], h0, a0[1]], N, 0, 0, 0, c);
+        deco.tri([a0[0], h0, a0[1]], [b0[0], h1, b0[1]], [b1[0], h1, b1[1]], [0, 1, 0], 0, 0, 0, ct); deco.tri([a0[0], h0, a0[1]], [b1[0], h1, b1[1]], [a1[0], h0, a1[1]], [0, 1, 0], 0, 0, 0, ct); }
+      // 石垣の うしろの 一段 高い 芝生（ゆるい 坂で もとの 高さへ）
+      const gG = new Geo(false, true), gy = (i, o) => { const e = Math.min(1, i / 3, (wN - 1 - i) / 3), h = .12 + .43 * e; return o <= 1.5 ? h : h + (.11 - h) * Math.min(1, (o - 1.5) / 1.4); };
+      for (let i = 0; i < wN - 1; i++) for (const [o0, o1] of [[.45, 1.5], [1.5, 2.9]]) { const A = O(i, o0), B = O(i + 1, o0), Cc = O(i + 1, o1), D = O(i, o1), ya = gy(i, o0), yb = gy(i + 1, o0), yc = gy(i + 1, o1), yd = gy(i, o1), U = q => [q[0], -q[1]];
+        gG.tri([A[0], ya, A[1]], [B[0], yb, B[1]], [Cc[0], yc, Cc[1]], [0, 1, 0], U(A), U(B), U(Cc)); gG.tri([A[0], ya, A[1]], [Cc[0], yc, Cc[1]], [D[0], yd, D[1]], [0, 1, 0], U(A), U(Cc), U(D)); }
+      const gm = new THREE.Mesh(gG.build(), lam({ map: TX.grass, side: THREE.DoubleSide })); gm.geometry.computeVertexNormals(); gm.receiveShadow = true; scene.add(gm);
+      const outline = [...wl.map((p, i) => O(i, -.02)), ...wl.map((p, i) => O(i, 2.9)).reverse()]; addPolySegs(outline); BLOCK.add(outline, { k: 'deco' }); }
+    const lampAt = (x, z) => { C(CYL(.055, .075, 4.3, 8), mat(x, 0, z), '#666a6e'); C(CYL(.17, .13, .42, 10), mat(x, 4.25, z), '#e4e3de'); C(CYL(.2, .2, .06, 10), mat(x, 4.67, z), '#55585c'); addCircle(x, z, .14); BLOCK.add(disc(x, z, .4, 6), { k: 'deco' }); };
+    for (const line of [SE.pathW, SE.pathE]) { let acc = 4; for (let i = 1; i < line.length - 1; i++) { const a = line[i - 1], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L; acc += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+      const x = line[i][0], z = line[i][1]; if (x > -38.5 && x < -20.5) continue; if (x < -43 || x > 31 || (x > -3 && x < 10)) continue;
+      if (acc > 13) { acc = 0; lampAt(x + nx * (SE.pw / 2 + .35), z + nz * (SE.pw / 2 + .35)); }
+      if (acc > 5.5 && acc < 6.2) { const X = x + nx * (SE.pw / 2 + 2.3), Z = z + nz * (SE.pw / 2 + 2.3); if (lawn(X, Z) && !BLOCK.near(X, Z, 1.2) && !nearTrees(X, Z).some(t => Math.hypot(t.x - X, t.z - Z) < 5)) addTree({ x: X, z: Z, r: R(2.3, 2.8), sp: rand() < .6 ? 'maple' : 'kusu' }); } } }
+  }
+
   // ---- デジタル情報人材育成機構（総合情報メディアセンター）：白い 4階建て、ガラスの かべ、文字、放送大学の 看板
   const md = byName('デジタル情報人材育成機構');
   if (md) {
@@ -2484,7 +2598,7 @@ function buildMap() {
   const P = (poly, fill) => { g.beginPath(); poly.forEach(([x, z], i) => { const X = (x - MAP.x0) * MAP.s, Y = (z - MAP.z0) * MAP.s; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fillStyle = fill; g.fill(); };
   P(ROADP, '#cfcfcf'); P([[SOUTH.x0, SOUTH.z0], [SOUTH.x1, SOUTH.z0], [SOUTH.x1, SOUTH.z1], [SOUTH.x0, SOUTH.z1]], '#cfcfcf');
   P(CAMPUSP, '#ffffff'); P(SCIP, '#ffffff'); CAMPUS.layers.pave.forEach(p => P(p, '#ffffff')); CAMPUS.layers.field.forEach(p => P(p, '#ecd9ae'));
-  CAMPUS.layers.promenade.forEach(p => P(p, '#f7bf98')); CAMPUS.layers.green.forEach(p => P(p, '#dcebc6')); CAMPUS.layers.paveTop.forEach(p => P(p, '#ffffff')); CAMPUS.layers.trail.forEach(p => P(p, '#d9c29a')); CAMPUS.layers.court.forEach(p => P(p, '#ffe08e')); CAMPUS.layers.parking.forEach(p => P(p, '#acd8f4')); CAMPUS.layers.bike.forEach(p => P(p, '#d8b4d6'));
+  CAMPUS.layers.promenade.forEach(p => P(p, '#f7bf98')); CAMPUS.layers.green.forEach(p => P(p, '#dcebc6')); CAMPUS.layers.paveTop.forEach(p => P(p, '#ffffff')); CAMPUS.layers.trail.forEach(p => P(p, '#d9c29a')); if (CAMPUS.sese) CAMPUS.sese.water.forEach(p => P(p, '#86c9ea')); CAMPUS.layers.court.forEach(p => P(p, '#ffe08e')); CAMPUS.layers.parking.forEach(p => P(p, '#acd8f4')); CAMPUS.layers.bike.forEach(p => P(p, '#d8b4d6'));
   P(CAMPUS.parkdeck, '#acd8f4'); CAMPUS.sheds.forEach(p => P(p, '#b9b9b9'));
   CAMPUS.buildings.forEach(b => P(b.p, b.s === 'pool' ? '#7fc6ea' : '#f7a823')); PASSAGES.forEach(q => P(q.R, '#ffe2b0'));
   extraBuildings.forEach(b => P(b.p, '#d8d2c4'));
