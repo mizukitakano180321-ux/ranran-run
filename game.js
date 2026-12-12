@@ -363,6 +363,16 @@ function buildGround() {
 
 // ---------------------------------------------------------------- build: buildings
 const FLOOR = 3.8;
+// 1つの かたまりを 公式マップどおりに 分けた たてもの（grp が おなじ）：となりが 同じ高さ以上の さかいめには ふちを 立てない
+function parapetNoSeam(G, b, all, h) {
+  const p = b.p, nb = all.filter(o => o !== b && o.grp === b.grp && o.f * FLOOR + .5 >= h - .01), n = p.length;
+  for (let i = 0; i < n; i++) {
+    const a = p[i], c = p[(i + 1) % n], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue;
+    let nx = -(c[1] - a[1]) / L, nz = (c[0] - a[0]) / L; const mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2; if (pip(mx + nx * .06, mz + nz * .06, p)) { nx = -nx; nz = -nz; }
+    if (nb.some(o => pip(mx + nx * .3, mz + nz * .3, o.p))) continue;
+    const N = [nx, 0, nz]; G.tri([a[0], h, a[1]], [c[0], h, c[1]], [c[0], b.h, c[1]], N); G.tri([a[0], h, a[1]], [c[0], b.h, c[1]], [a[0], b.h, a[1]], N);
+  }
+}
 function buildBuildings(all, campusExtras) {
   const wallG = {}, parG = new Geo(true), roofPolys = [], gymRoof = new Geo(true, false), clutter = new Geo(true, false);
   for (const b of all) {
@@ -375,7 +385,7 @@ function buildBuildings(all, campusExtras) {
     (wallG[b.s] ||= new Geo()); wallsCut(wallG[b.s], p, 0, h, cuts);
     const tc = lin(STYLES[b.s].trim);
     const gable = b.roof === 'gable';
-    if (!gable) { const pg = new Geo(); walls(pg, p, h, b.h); for (let i = 0; i < pg.p.length / 3; i++) { parG.p.push(pg.p[i * 3], pg.p[i * 3 + 1], pg.p[i * 3 + 2]); parG.n.push(pg.n[i * 3], pg.n[i * 3 + 1], pg.n[i * 3 + 2]); parG.u.push(0, 0); parG.c.push(...tc); } roofPolys.push({ p, y: h + 0.02 }); }
+    if (!gable) { const pg = new Geo(); if (b.grp) parapetNoSeam(pg, b, all, h); else walls(pg, p, h, b.h); for (let i = 0; i < pg.p.length / 3; i++) { parG.p.push(pg.p[i * 3], pg.p[i * 3 + 1], pg.p[i * 3 + 2]); parG.n.push(pg.n[i * 3], pg.n[i * 3 + 1], pg.n[i * 3 + 2]); parG.u.push(0, 0); parG.c.push(...tc); } roofPolys.push({ p, y: h + 0.02 }); }
     BLD.add(p, b); BLOCK.add(p, { k: 'b' });
     if (!b.noCol) addPolySegsCut(p, cuts);
     const ar = polyArea(p);
@@ -1385,7 +1395,8 @@ function splitKogaku() {
   const a = at(-188.51, 77.54), c = at(-188.49, 91.41), d = at(-183.58, 91.59), e = at(-183.59, 77.69);
   if (a < 0 || c < 0 || d < 0 || e < 0 || !(a < c && c < d && d < e)) return;
   b.p = [...p.slice(e), ...p.slice(0, a + 1)]; // 北の たてもの
-  KOGI = i; KOGS = CAMPUS.buildings.push({ ...b, p: p.slice(c, d + 1) }) - 1; // 南（と 西）の たてもの
+  KOGI = i; KOGS = CAMPUS.buildings.push({ ...b, p: p.slice(c, d + 1) }) - 1; // 南の たてもの（工学部本館）
+  b.n = '工学部1号館'; // 北の たてもの（公式マップ 2026 より）
 }
 // 吹き抜けの 北と南の かべに ガラスの入口（中は 3階建ての 工学部本館）
 function addKogakuDoors() {
@@ -2164,7 +2175,7 @@ function setupDoors() {
   if (cp) COOPD = { ...cp, label: '生協ショップ', icon: '生', room: 'coop', col: '#e8742a', text: '生協ショップ', sub: 'お弁当・文房具・本', mapLabel: '生協ショップ' };
   const cw = DOORS.find(d => d.extra === 'coopW');
   if (cw) CAFED = { ...cw, label: '生協食堂', icon: '食', room: 'cafe', col: '#cc4b37', text: '生協食堂', sub: '定食・カレー・うどん', mapLabel: '生協食堂' };
-  const kb = f('共通講義棟B・総合教育棟1');
+  const kb = f('共通講義棟B');
   if (kb) KOGID = { ...kb, label: '共通講義棟B', icon: '講', room: 'kogi', col: '#3d5a80', text: '共通講義棟B', sub: '大講義室・授業を 受けよう', mapLabel: '共通講義棟B（授業）' };
   const mus = { label: '愛大ミュージアム', icon: '館', room: 'museum', col: '#5b4a9a', text: '愛大ミュージアム', sub: 'どうぶつと かけっこ！' };
   const mS = DOORS.find(d => d.b && d.b.n === '愛大ミューズ' && Math.hypot(d.x + 81.52, d.z + 11.36) < 1.5), mE = DOORS.find(d => d.extra === 'museumE');
