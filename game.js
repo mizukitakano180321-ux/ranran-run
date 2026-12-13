@@ -10,6 +10,7 @@ import { buildRooms, roomCollide, roomExit, roomGround, ANIMALS, makeBouquet } f
 import { makeHi, setAniso } from './chars.js';
 import { designFor, portrait, DESIGNS } from './designs.js';
 import { openOnline } from './online.js';
+import { openGhost } from './ghost.js';
 
 const $ = s => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -2972,6 +2973,7 @@ const SPECIAL = {
   returnT: { far: 6, act: () => MEAL && MEAL.stage === 'done' ? 'トレーを返す' : '見る', go: returnTalk },
   rankBoard: { far: 6, act: () => '見る', go: boardTalk },
   lecture: { far: 10, act: () => '授業を受ける', go: lectureTalk },
+  ghost: { far: 9, act: () => 'おばけ迷路', go: ghostTalk },
   rival: { far: 9, act: () => 'ランクアップ戦', go: rivalTalk, hide: () => !rivalFor(), name: () => { const r = rivalFor(); return r ? r.name : ''; } },
 };
 const chime = () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .2, i * .08));
@@ -3133,6 +3135,48 @@ function afterChase(res, hide) {
       lines.push({ t: 'チケットは へっていないから、\nまた いつでも チャレンジしてね！' });
     }
     say(lines, () => { if (t.ec || t.ep) rewardToast(t.ec, t.ep); });
+    setTimeout(() => $('#fade').classList.remove('on'), 60);
+  }, 380);
+}
+// 共通講義棟B 1F：肝だめしサークルの「おばけ迷路」（B102）
+function ghostTalk(q) {
+  if (!talkTo({ ...q, ...facePos(q) })) return;
+  const n = P.trips.ghost || 0;
+  say([{ t: n ? 'あっ、また 来てくれたんだ……。\nB102の おばけ迷路、きょうも やってるよ……。' : 'ようこそ……。ここは 肝だめしサークルの\n「おばけ迷路」……。B102を まっくらに したんだ……。' },
+    { t: '夜の 共通講義棟Bの ろうかで、おにごっこ。\n「にげる人」は 緑の 非常口まで にげきれば 勝ち。\n「おばけ」は 時間内に つかまえれば 勝ちだよ。' },
+    { t: 'カメラで 足ぶみ すると 前に 進める。\nカメラが なくても ↑キー や 画面の ボタンで 遊べるよ。\nもうひとりと オンラインで 対戦も できる。' },
+    { t: '⚠ くらくて、おばけが 急に 出てきたり、\n大きな 音が したりするよ。こわいのが 苦手なら やめておいてね。\n……入る？', ask: true, yes: '入る', no: 'やめておく' }]);
+  dlg.onYes = ans(startGhost);
+  dlg.onNo = () => say([{ t: 'そっか……。\nこわく なくなったら また おいで……ふふふ。' }]);
+}
+function startGhost() {
+  if (state !== 'play' && state !== 'talk') return;
+  dlg.ask = false; show('#dlg', false); state = 'race';
+  fadeTo(() => { show('#hud', false); show('#touch', false); openGhost({ reward }, afterGhost); });
+}
+function afterGhost(res, hide) {
+  $('#fade').classList.add('on');
+  setTimeout(() => {
+    hide(); show('#hud', true); keys.clear(); input.jump = false;
+    if (res.rounds) { P.trips.ghost = (P.trips.ghost || 0) + res.rounds; P.trips.ghostWin = (P.trips.ghostWin || 0) + res.wins; save(); }
+    const q = room && room.talks && room.talks.find(x => x.id === 'ghost');
+    if (q) { player.x = q.tx; player.z = q.tz; }
+    const g = q ? facePos(q) : { x: player.x - 1, z: player.z };
+    player.y = 0; player.vx = player.vz = player.vy = 0; player.air = false; player.ry = Math.atan2(g.x - player.x, g.z - player.z);
+    cam.yaw = player.ry + Math.PI; cam.tx = player.x; cam.tz = player.z; cam.ty = 1.25; cam.cur = cam.distT; hero.root.position.set(player.x, .1, player.z); hero.root.rotation.y = player.ry;
+    if (!q) { state = 'play'; if (isTouch) show('#touch', true); canvas.focus(); setTimeout(() => $('#fade').classList.remove('on'), 60); return; }
+    state = 'talk'; freeze(); speaker(q.name, q.sub, q.col); TALK.n = null; TALK.x = g.x; TALK.z = g.z;
+    const lines = [];
+    if (!res.rounds) lines.push({ t: 'あれ……もう 出てきたの？\nいつでも また 入っていいよ……。' });
+    else if (res.wins) {
+      lines.push({ t: `おかえり……。${res.rounds}回 あそんで ${res.wins}回 勝ったんだ……やるね。` });
+      if (res.ec || res.ep) lines.push({ t: `ごほうびは ぜんぶで\nコイン ${res.ec}・ポイント ${res.ep}……。` });
+      lines.push({ t: 'つぎは 「おばけ」の ほうも やってみてね……ふふふ。' });
+    } else {
+      lines.push({ t: 'おかえり……。かお、まっさおだよ……？' });
+      lines.push({ t: 'だいじょうぶ、みんな 最初は 負けるんだ……。\nまた チャレンジしに おいで。' });
+    }
+    say(lines, () => { if (res.ec || res.ep) rewardToast(res.ec, res.ep); });
     setTimeout(() => $('#fade').classList.remove('on'), 60);
   }, 380);
 }

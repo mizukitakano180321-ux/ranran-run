@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>らんらんRUN</title>
-<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。へや番号を教えあえば、友だちと最大4人でオンライン対戦もできる。ランニングゲーム、足ぶみゲーム、3Dアクション。">
+<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。へや番号を教えあえば、友だちと最大4人でオンライン対戦もできる。講義棟の中では、夜のろうかでお化けから逃げる一人称の「おばけ迷路」も遊べる（ひとりでも2人オンラインでも）。ランニングゲーム、足ぶみゲーム、3Dアクション、迷路、おにごっこ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -194,6 +194,28 @@ body.touch .kidTag kbd{display:none}
 .rRank li span::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--c,#2a6fd6)}
 .rRank li i{font-style:normal;font-variant-numeric:tabular-nums;color:#4b5670}
 #race.net #rEndSay{font-size:14px;color:#4b5670}
+#ghost{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.gBar{display:flex;gap:8px;align-items:center}.gTitle{position:relative;padding:5px 14px;background:#1a1d24;color:#e6e2d6;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+.gTitle small{display:block;font-size:11px;color:#9aa3ab}.gTitle span{font:400 18px/1.2 "Dela Gothic One",sans-serif;color:#e04848}
+#gStage{position:relative;flex:1;min-height:0;display:grid;place-items:center}
+#gC{display:block;background:#000;border-radius:10px}
+#gMenu{position:absolute;inset:0;display:grid;place-items:center;padding:10px;background:rgba(0,0,0,.72);overflow:auto}
+.gCard{background:#14161c;color:#e6e2d6;border-radius:20px;box-shadow:0 0 0 3px #3a2a2a,0 16px 40px rgba(0,0,0,.6);padding:20px clamp(16px,4vw,30px);width:min(600px,100%);text-align:center;max-height:100%;overflow:auto}
+.gCard h2{margin:2px 0 10px;font:400 clamp(30px,5vw,42px)/1.1 "Dela Gothic One",sans-serif;color:#e04848;letter-spacing:.04em}
+.gCard p{margin:8px 0;line-height:1.65;font-weight:700}.gSub{color:#9aa3ab;font-weight:800}
+.gKeys{font-size:14px;color:#c9c4b6}.gWarn{color:#ffb020;font-size:14px}.gNote{font-size:13px;color:#9aa3ab}
+.gRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px}
+.gTog{border:0;border-radius:999px;min-height:44px;padding:0 18px;font:800 15px "M PLUS Rounded 1c",sans-serif;background:#2a2e38;color:#e6e2d6;cursor:pointer;box-shadow:inset 0 0 0 2px #4a505c}
+.gTog.on{background:#2f9d5c;box-shadow:none;color:#fff}.gTog:focus-visible,#gCode:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+.gJoin{display:flex;gap:8px}#gCode{width:7.5em;text-align:center;letter-spacing:.2em;font:800 17px "M PLUS Rounded 1c",sans-serif;min-height:46px;border-radius:12px;border:2px solid #4a505c;background:#0c0e12;color:#fff;box-sizing:border-box}
+.gCode{display:inline-flex;align-items:baseline;gap:10px}.gCode small{color:#9aa3ab;font-weight:800}.gCode b{font:400 38px/1 "Dela Gothic One",sans-serif;letter-spacing:.12em;color:#fff}
+.gMsg{min-height:1.3em;color:#e6e2d6;font-weight:800}.gMsg.bad{color:#ff6b6b}
+#gEnd{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#gNext:disabled{filter:grayscale(.8);opacity:.7}#gAway a{color:#ffb020;font-weight:800}
+.gPads{display:flex;gap:10px}.gPads .rFoot{min-height:76px;background:#1e222b;color:#e6e2d6;box-shadow:0 5px 0 rgba(0,0,0,.6)}
+.gPads .gT{flex:.7;font-size:26px}.gPads .rFoot.hit{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.6);background:#2b3240}
+@media (max-height:540px){.gPads .rFoot{min-height:56px}.gCard p{margin:4px 0}.gCard h2{font-size:26px}}
+@media (max-width:520px){.gCard{padding:14px 12px}.gCard p{margin:5px 0;line-height:1.5}.gCard h2{font-size:28px;margin-bottom:6px}.gKeys{font-size:13px}.gRow{margin-top:8px}.gPads{gap:8px}}
 @media (max-width:600px){#onlineBtn span{display:none}#onlineBtn{padding:4px 6px}.olF>span{min-width:0;width:100%}.olCh{width:44px;height:44px}}
 #rankChip.up{animation:pop2 .6s ease-out}
 /* えらぶ画面（旅行チケット・食券） */
@@ -609,6 +631,39 @@ body.touch .kidTag kbd{display:none}
       <div class="row"><button id="olStart" class="btn main">スタート！</button><button id="olLeave" class="btn sub">へやを 出る</button></div>
     </div>
     <div class="row"><button id="olClose" class="btn sub">とじる</button></div>
+  </div>
+</div>
+
+<div id="ghost" class="hide" role="dialog" aria-label="おばけ迷路">
+  <div class="gBar"><div class="chip gTitle"><small>共通講義棟B　B102</small><span>おばけ迷路</span></div>
+    <div class="rBtns"><button id="gMute" class="rIcon" aria-label="音の オン・オフ" aria-pressed="false"><svg class="x1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="gQuit" class="rIcon" aria-label="やめる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div></div>
+  <div id="gStage"><canvas id="gC" width="800" height="600" aria-label="夜の 共通講義棟B の 迷路"></canvas><video id="gV" playsinline muted hidden></video>
+    <div id="gEnd" class="hide"><button id="gNext" class="btn main">もう一回</button><button id="gToMenu" class="btn sub">メニューへ</button></div>
+    <div id="gMenu" class="hide">
+      <div class="gCard">
+        <small class="gSub">共通講義棟B　B102　肝だめしサークル</small>
+        <h2>おばけ迷路</h2>
+        <p>夜の 共通講義棟B から にげだそう。緑に 光る「非常口」まで 行けば 勝ち。お化けに つかまったら 負け。3分 にげきっても 勝ち！</p>
+        <p class="gKeys"><span class="pcOnly">← → で 曲がる／Space 連打か ↑ で 進む</span><span class="spOnly">下の ◀ ▶ で 曲がる／「左足」「右足」を こうごに タップで 進む</span><br>カメラ：その場で 足ぶみ・うでふりで 進む。かた方の うでだけ ふると その方へ 曲がる</p>
+        <p class="gWarn">暗くて こわい 演出と、大きな 音が あります</p>
+        <div class="gRow"><button id="gCamT" class="gTog" aria-pressed="false">カメラで うごく：オフ</button></div>
+        <div class="gRow"><button id="gSolo" class="btn main">ひとりで あそぶ</button></div>
+        <p class="gNote">ひとりの ときは お化けは コンピューター。にげきると コイン30・ポイント15</p>
+        <div id="gOnWrap">
+          <div id="gOn" class="gRow"><button id="gMake" class="btn sub">2人で：へやを つくる</button><span class="gJoin"><input id="gCode" inputmode="numeric" maxlength="4" placeholder="へや番号" aria-label="へや番号（4けた）" autocomplete="off"><button id="gJoin" class="btn sub">へやに 入る</button></span></div>
+          <div id="gWait" class="gRow hide"><span class="gCode"><small>へや番号</small><b id="gCodeV">----</b></span><button id="gCancel" class="btn sub">やめる</button></div>
+          <p id="gAway" class="gNote hide">2人で あそぶ（オンライン）は、Claude の ページの 中では つかえません。<a id="gAwayA" href="https://mizukitakano180321-ux.github.io/ranran-run/" target="_blank" rel="noopener">GitHub Pages 版</a>で あそんでね。</p>
+        </div>
+        <p id="gMsg" class="gMsg" role="status"></p>
+        <div class="gRow"><button id="gBack" class="btn sub">講義室に もどる</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="gPads">
+    <button id="gTL" class="rFoot gT" aria-label="左に 曲がる">◀<kbd class="pcOnly">←</kbd></button>
+    <button id="gSL" class="rFoot" aria-label="左足">左足</button>
+    <button id="gSR" class="rFoot" aria-label="右足">右足<kbd class="pcOnly">Space</kbd></button>
+    <button id="gTR" class="rFoot gT" aria-label="右に 曲がる"><kbd class="pcOnly">→</kbd>▶</button>
   </div>
 </div>
 

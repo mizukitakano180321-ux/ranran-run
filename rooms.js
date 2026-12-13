@@ -1226,6 +1226,33 @@ export function buildRooms(ctx) {
       }, 110);
       nb.rotation.y = Math.PI / 2; nb.position.set(-hx + .08, 1.85, BZ); R.left.add(nb);
       const s = tag(1.4, .36, '#3d5a80', '#fff', 'けいじ板', 30); s.rotation.y = Math.PI / 2; s.position.set(-hx + .05, 2.75, BZ); R.left.add(s); }
+    // ---- 左の かべ：B102「おばけ迷路」の 入口（肝だめしサークル）
+    const GZ = -1.3, gpap = [];
+    { const L = R.left;
+      R.box(-hx, GZ - .86, -hx + .1, GZ + .86, 2.52, '#3a3f47', { parent: L }); // ドアの わく
+      R.box(-hx, GZ - .74, -hx + .13, GZ + .74, 2.4, '#0b0b10', { parent: L }); // 黒い 暗幕
+      for (let k = 0; k < 8; k++) { const z = GZ - .64 + k * .183; R.box(-hx + .13, z - .035, -hx + .17, z + .035, 2.34, k % 2 ? '#14141b' : '#22222c', { parent: L, shadow: false, y0: .03 }); } // 暗幕の ひだ
+      const s = tag(1.9, .42, '#1d1626', '#ff7a7a', 'B102　おばけ迷路', 30); s.rotation.y = Math.PI / 2; s.position.set(-hx + .07, 2.85, GZ); L.add(s);
+      // よこの ポスター
+      const ps = sign(.86, 1.16, (g, w, h) => {
+        g.fillStyle = '#231a33'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b2b55'; for (let k = 0; k < 9; k++) g.fillRect(0, h * .55 + k * 9, w, 3);
+        g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(w * .78, h * .14, 16, 0, 7); g.fill(); // 月
+        const gx = w / 2, gy = h * .42; g.fillStyle = '#f4f1ff'; g.beginPath(); g.arc(gx, gy - 10, 30, Math.PI, 0); g.lineTo(gx + 30, gy + 34); for (let k = 0; k < 4; k++) g.quadraticCurveTo(gx + 30 - k * 15 - 7.5, gy + (k % 2 ? 26 : 44), gx + 30 - (k + 1) * 15, gy + 34); g.closePath(); g.fill();
+        g.fillStyle = '#231a33'; g.beginPath(); g.ellipse(gx - 11, gy - 12, 5, 8, 0, 0, 7); g.ellipse(gx + 11, gy - 12, 5, 8, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(gx, gy + 8, 7, 9, 0, 0, 7); g.fill();
+        g.textAlign = 'center'; g.fillStyle = '#ff7a7a'; fit(g, 'おばけ迷路', w * .9, 22, 800); g.fillText('おばけ迷路', w / 2, h * .74);
+        g.fillStyle = '#f4f1ff'; fit(g, 'にげきれるか！？', w * .9, 14, 700); g.fillText('にげきれるか！？', w / 2, h * .83); fit(g, '肝だめしサークル', w * .9, 12, 700); g.fillText('肝だめしサークル', w / 2, h * .93);
+      }, 128);
+      ps.rotation.y = Math.PI / 2; ps.position.set(-hx + .05, 1.55, GZ + 1.55); L.add(ps);
+      // 紙の おばけ（ドアの 上から つるしてある）
+      for (const dz of [-.95, .95]) { const p = sign(.34, .4, (g, w, h) => { g.fillStyle = '#f7f5ff'; g.beginPath(); g.arc(w / 2, h * .4, w * .4, Math.PI, 0); g.lineTo(w * .9, h * .95); for (let k = 0; k < 3; k++) g.lineTo(w * .9 - (k + .5) * w * .8 / 3, k % 2 ? h * .95 : h * .8), g.lineTo(w * .9 - (k + 1) * w * .8 / 3, h * .95); g.closePath(); g.fill(); g.fillStyle = '#2b2b35'; g.beginPath(); g.arc(w * .38, h * .4, 3, 0, 7); g.arc(w * .62, h * .4, 3, 0, 7); g.fill(); }, 128);
+        p.rotation.y = Math.PI / 2; p.position.set(-hx + .2, 2.38, GZ + dz); L.add(p); gpap.push(p);
+        R.box(-hx + .19, GZ + dz - .004, -hx + .2, GZ + dz + .004, .2, '#d9d9d9', { parent: L, y0: 2.56, shadow: false }); } // ひも
+    }
+    // 肝だめしサークルの 学生（入口の まえ）
+    const kimo = makeChar({ hair: '#1b1b1b', shirt: '#2b2735', sleeve: '#2b2735', collar: '#7a4bb5', stripe: '#2b2735', pants: '#1c1b24', longPants: true, longSleeve: true, long: true, shoe: '#3a3545', outline: true });
+    kimo.root.position.set(-11.25, 0, GZ - 1.7); kimo.root.rotation.y = Math.PI / 2; R.add(kimo.root); R.circles.push([-11.25, GZ - 1.7, .42]);
+    { const lt = new THREE.Mesh(new THREE.CylinderGeometry(.028, .022, .2, 10), lam({ color: '#3b3f46' })); lt.rotation.x = Math.PI / 2; lt.position.set(0, -.27, .08); kimo.R.el.add(lt); // かい中電灯
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(.028, 12), new THREE.MeshBasicMaterial({ color: '#fff3a8' })); lens.position.set(0, -.27, .181); kimo.R.el.add(lens); }
     // 観葉植物・ごみ箱
     for (const [x, z] of [[-hx + .6, -hz + .6], [hx - .6, -hz + .6]]) { R.box(x - .25, z - .25, x + .25, z + .25, .5, '#b5643c', { solid: true }); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 1), lam({ color: '#3f8f4a', flatShading: true })); b.position.set(x, 1.0, z); b.castShadow = true; R.add(b); }
     for (const [x, c] of [[-.6, '#2f7fd6'], [0, '#e5484d'], [.6, '#2f9d5c']]) { put(x, 0, hz - .45, .45, .65, .4, c); }
@@ -1267,6 +1294,7 @@ export function buildRooms(ctx) {
         lines: ['……Zzz……\n……むにゃ……あと 5分……', '（きのう 夜おそくまで 走りこみを していたらしい。\n　そっとして おこう……）'] },
       { fl: 0, x: -hx + .3, z: BZ, tx: -hx + 1.3, tz: BZ, r: 1.3, name: 'けいじ板', sub: '共通講義棟B 1F', col: '#3d5a80', act: '見る', icon: '掲',
         lines: ['【休講】スポーツ科学　12/12（金）は 休講です。', '【陸上部】部員 ぼしゅう中！　いっしょに 走ろう！\n練習：毎週 火・木　陸上競技場', '【おしらせ】レポートの しめきりは 来週 月曜 17時。\n落としものは 学務チームで あずかって います。'] },
+      { fl: 0, id: 'ghost', c: kimo, x: -11.25, z: GZ - 1.7, tx: -10.2, tz: GZ - .9, r: 1.35, name: '肝だめしサークルの 学生', sub: 'B102 おばけ迷路', col: '#7a4bb5', act: 'おばけ迷路', icon: 'お' },
     ];
     R.anim.push((dt, t, player) => {
       // 先生：近くに 来たら こっちを 向く。ときどき 黒板を さす
@@ -1277,6 +1305,11 @@ export function buildRooms(ctx) {
       // 学生：書く 手が うごく
       for (const c2 of studs) { const k = c2.root.position.x * 3 + c2.root.position.z; c2.R.sh.rotation.x = -.85 + Math.max(0, Math.sin(t * 2.4 + k)) * .25; c2.head.rotation.x = .2 + Math.sin(t * .8 + k) * .08; }
       raise.R.sh.rotation.set(-2.9 + Math.sin(t * 3) * .08, 0, .15); raise.R.el.rotation.x = -.1;
+      // 肝だめしサークルの 学生：近くに 来たら こっちを 向いて、かい中電灯を ゆらす
+      { const ex = player.x - kimo.root.position.x, ez = player.z - kimo.root.position.z, nr = Math.hypot(ex, ez) < 5;
+        const want = nr ? Math.atan2(ex, ez) : Math.PI / 2 + Math.sin(t * .4) * .35; let da = want - kimo.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); kimo.root.rotation.y += da * Math.min(1, dt * 4);
+        kimo.R.sh.rotation.x = -.55 + Math.sin(t * 1.7) * .08; kimo.R.el.rotation.x = -.9; kimo.L.sh.rotation.x = Math.sin(t * 1.1) * .05; kimo.head.rotation.z = Math.sin(t * .9) * .06; }
+      gpap.forEach((p, i) => { p.rotation.x = Math.sin(t * 1.3 + i * 2) * .12; p.position.y = 2.38 + Math.sin(t * 1.9 + i) * .02; });
       nap.head.rotation.x = .45 + Math.sin(t * 1.4) * .05; zzz.position.y = 1.75 + Math.sin(t * 1.4) * .06; zzz.material.opacity = .65 + Math.sin(t * 1.4) * .3;
     });
     R.spawn = R.doorSpawn(0);

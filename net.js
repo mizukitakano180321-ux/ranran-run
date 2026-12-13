@@ -4,7 +4,7 @@
 // 送るのは ゲームの 名前・見た目・走った きょり だけ。へや番号を 知っている 人には 見えるので、個人の 情報は 送らない。
 
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const PREFIX = 'ranranrun/v1/r/';
+const PREFIX = 'ranranrun/v1/'; // + しゅるい（r：かけっこ／g：おばけ迷路）+ '/' + へや番号
 // テスト用：?mqtt=ws://127.0.0.1:8883 で 手もとの サーバーに つなぐ（この 端末の 中だけ）
 function brokerList() {
   try {
@@ -94,9 +94,10 @@ export const MAXP = 4;
 const LOBBY_MS = 1500, RACE_MS = 200, GONE_MS = 9000;
 
 export class Room {
-  // me: { n: 名前, lk: 見た目 }。okD(id): 使ってよい キャラか
-  constructor(me, okD) {
+  // me: { n: 名前, lk: 見た目 }。okD(id): 使ってよい キャラか。opt: { kind: へやの しゅるい, max: 何人まで }
+  constructor(me, okD, opt = {}) {
     this.id = Math.random().toString(36).slice(2, 10); this.q = 0; this.me = me; this.okD = okD;
+    this.kind = /^[a-z]$/.test(opt.kind || '') ? opt.kind : 'r'; this.max = opt.max || MAXP;
     this.code = ''; this.j = Date.now(); this.peers = new Map(); this.seen = new Set(); this.seenQ = [];
     this.g = 100; this.eq = false; this.r = 0; this.ph = 'lobby'; this.race = null; this.ls = new Set();
     this.conns = brokerList().map(u => new Conn(u, (t, s) => this.recv(t, s), () => this.emit('net')));
@@ -106,7 +107,7 @@ export class Room {
   emit(what, x) { for (const f of this.ls) { try { f(what, x); } catch (e) { console.error(e); } } }
   get online() { return this.conns.some(c => c.ok); }
   connect() { for (const c of this.conns) c.open(); }
-  topic() { return PREFIX + this.code; }
+  topic() { return PREFIX + this.kind + '/' + this.code; }
   enter(code) {
     if (this.code) this.leave(true);
     this.code = code; this.j = Date.now(); this.peers.clear(); this.r = 0; this.ph = 'lobby'; this.race = null;
@@ -126,7 +127,7 @@ export class Room {
     a.sort((x, y) => x.j - y.j || (x.id < y.id ? -1 : 1));
     return a;
   }
-  seats() { return this.list().slice(0, MAXP); }
+  seats() { return this.list().slice(0, this.max); }
   full() { return !this.seats().some(s => s.me); }
   host() { const s = this.seats()[0]; return s ? s.id : this.id; }
   isHost() { return this.host() === this.id; }
@@ -180,6 +181,8 @@ export class Room {
     this.send({ k: 'p' });
     this.emit('go', this.race);
   }
+  // ゲームごとの メッセージ（e：しゅるい、d：中身）。受けとった 側は 'x' で 知る（中身は かならず たしかめて 使う）
+  cast(e, d) { return this.send({ k: 'x', e, d }); }
   endRace() { this.race = null; this.ph = 'lobby'; this.send({ k: 'p' }); this.emit('room'); }
   // ---- 受けとる
   seenAdd(k) { this.seen.add(k); this.seenQ.push(k); if (this.seenQ.length > 600) this.seen.delete(this.seenQ.shift()); }
@@ -195,6 +198,7 @@ export class Room {
       return;
     }
     if (m.i === this.id) return;
+    if (m.k === 'x') { if (typeof m.e === 'string' && m.e.length < 16 && m.d && typeof m.d === 'object' && !Array.isArray(m.d)) this.emit('x', { from: m.i, e: m.e, d: m.d }); return; }
     if (m.k === 'bye') { if (this.peers.delete(m.i)) this.emit('room'); if (this.race && this.race.opp.has(m.i)) { this.race.opp.get(m.i).out = true; this.emit('race'); } return; }
     if (m.k !== 'p') return;
     const old = this.peers.get(m.i), p = old || {};
