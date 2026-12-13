@@ -9,6 +9,7 @@ import { COURSES, makeLeg } from './trip.js';
 import { buildRooms, roomCollide, roomExit, roomGround, ANIMALS, makeBouquet } from './rooms.js';
 import { makeHi, setAniso } from './chars.js';
 import { designFor, portrait, DESIGNS } from './designs.js';
+import { openOnline } from './online.js';
 
 const $ = s => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -3513,6 +3514,18 @@ $('#wEcI').innerHTML = ICON.coin; $('#wEpI').innerHTML = ICON.pt;
 onChange(() => { updWallet(); updAbil(); updRank(); if (hero) makeHero(); });
 updAbil();
 $('#bagBtn').onclick = () => openBagMenu();
+// オンライン対戦（左上のボタン／ポーズ／タイトル／さそいリンク #r1234）
+function onlineMenu(code) {
+  if (state === 'pause') show('#pause', false); else if (state !== 'play') return;
+  state = 'menu'; menuNpc = null; freeze(); show('#touch', false);
+  openOnline({ code, icons: ICON, wear: wearLook, mods: () => raceMods(), reward,
+    race: (cfg, after) => { state = 'race'; fadeTo(() => { show('#hud', false); show('#touch', false); openRace(cfg, after); }); },
+    back: (hideRace, then) => { $('#fade').classList.add('on'); setTimeout(() => { hideRace(); show('#hud', true); keys.clear(); input.jump = false; state = 'menu'; then(); setTimeout(() => $('#fade').classList.remove('on'), 60); }, 380); },
+    done: menuDone });
+}
+$('#onlineBtn').onclick = () => onlineMenu();
+$('#pOnlineBtn').onclick = () => onlineMenu();
+const inviteCode = () => { const m = /^#r(\d{4})$/.exec(location.hash || ''); return m ? m[1] : ''; };
 
 // ---------------------------------------------------------------- input
 const keys = new Set(); const input = { mx: 0, mz: 0, dash: false, jump: false, camDX: 0, camDY: 0, zoom: 0 };
@@ -3645,7 +3658,8 @@ function resume() { state = 'play'; show('#pause', false); canvas.focus(); }
 function toTitle() { clearMeal(); show('#pause', false); show('#hud', false); show('#touch', false); show('#title', true); state = 'title'; resetPlayer(); }
 function toggleMap() { const m = $('#mapModal'); if (m.classList.contains('hide')) { drawBig(); show('#mapModal', true); state = 'map'; } else { show('#mapModal', false); state = 'play'; } }
 function resetPlayer() { player.x = START.x; player.z = START.z; player.ry = START.ry; player.vx = player.vz = player.vy = 0; player.y = 0; cam.yaw = START.ry + Math.PI; }
-$('#startBtn').onclick = startGame;
+$('#startBtn').onclick = () => { startGame(); const c = inviteCode(); if (c) setTimeout(() => onlineMenu(c), 700); };
+$('#olTitleBtn').onclick = () => { startGame(); setTimeout(() => onlineMenu(inviteCode()), 500); };
 $('#howBtn').onclick = () => show('#howto', true);
 $('#pBagBtn').onclick = () => openBagMenu();
 $('#pHowBtn').onclick = () => { show('#pause', false); show('#howto', true); };
@@ -3839,6 +3853,7 @@ async function boot() {
     }
     resetPlayer(); hero.root.position.set(player.x, .1, player.z); hero.root.rotation.y = player.ry;
     state = 'title'; show('#loading', false); show('#title', true);
+    if (inviteCode()) $('#olTitleBtn').lastChild.textContent = `さそわれた へや（${inviteCode()}）に 入る`;
     window.RR = { colAt: (x, z) => { const p = { x, z }; collide(p, .38); return [+p.x.toFixed(2), +p.z.toFixed(2), solidAt(x, z), walkable(x, z), BLD.hit(x, z) && BLD.hit(x, z).n]; }, musDoors: () => MUSD, kogDoors: () => KOGD, openElev, startRide, roomTalk, newPaths: NEWPATHS, warpTo, special: SPECIAL, coopDoor: () => COOPD, cafeDoor: () => CAFED, warp: () => WARP, animalTalk, enterables, state: () => state, player, cam, start: startGame, scene, renderer, camera, named, trees, doors: DOORS, passages: PASSAGES, kid: KID, talk: talkStart, dlg, P, npcs, rooms: ROOMS, room: () => room, enterRoom, exitRoom, shopDoor: SHOPD, gymDoor: GYMD, mobTalk, act: () => ACT, openRoomMenu, startTrip, meal: () => MEAL, rivalFor, spawnNPCs, syncCafe, openPick, closePick, trip: () => TRIP, freeSeat, sitEat, openTicketPick, startChase };
     updWallet(); updRank(); connectCloud().then(ok => { if (ok) { updWallet(); makeHero(); } });
   } catch (e) { console.error(e); $('#ldText').innerHTML = ''; const d = document.createElement('div'); d.className = 'err'; d.textContent = '読み込みに失敗しました: ' + (e && e.message || e); $('#ldText').appendChild(d); }

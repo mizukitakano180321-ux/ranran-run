@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>らんらんRUN</title>
-<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。ランニングゲーム、足ぶみゲーム、3Dアクション。">
+<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。へや番号を教えあえば、友だちと最大4人でオンライン対戦もできる。ランニングゲーム、足ぶみゲーム、3Dアクション。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -154,6 +154,47 @@ body.touch .kidTag kbd{display:none}
 #rankChip{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;height:30px;box-sizing:border-box;font-size:14px;border:0;cursor:pointer;pointer-events:auto;font-family:inherit}
 #rankChip i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--rc,#8aa0b4);color:#fff;font-size:12px;font-weight:900}
 #rankChip b{color:var(--rc,#1b2847)}#rankChip small{font-size:11px;color:#6b7690;font-weight:800}
+#onlineBtn{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;height:32px;box-sizing:border-box;font-size:14px;border:0;cursor:pointer;pointer-events:auto;font-family:inherit}
+#onlineBtn svg{width:22px;height:22px}#olTitleBtn svg{width:22px;height:22px}
+.olCard{width:min(600px,100%);text-align:left}
+.olTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.olTop h2{margin:0}
+.olNet{font-size:13px;font-weight:800;color:#6b7690;display:inline-flex;align-items:center;gap:6px}.olNet::before{content:"";width:10px;height:10px;border-radius:50%;background:#f2b705}
+.olNet.ok::before{background:#22a565}.olNet.bad{color:#c0392b}.olNet.bad::before{background:#e5484d}.olNet:empty{display:none}
+.olLead{margin:12px 0 4px;font-weight:700;line-height:1.6}.olNote{margin:6px 0 0;font-size:13px;color:#6b7690;font-weight:700}
+.olF{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}.olF>span{font-weight:900;min-width:5.5em}
+.olF input,.olJoin input{font:800 17px "M PLUS Rounded 1c",sans-serif;color:var(--navy);background:#fff;border:2px solid #d9cdb4;border-radius:12px;padding:10px 12px;min-height:46px;box-sizing:border-box;width:min(260px,100%)}
+.olF input:focus-visible,.olJoin input:focus-visible{outline:3px solid var(--or);outline-offset:1px;border-color:var(--or)}
+.olChars{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.olCh{width:48px;height:48px;padding:0;border-radius:12px;border:3px solid transparent;background:#fff;box-shadow:0 2px 0 rgba(27,40,71,.25);cursor:pointer;overflow:hidden}
+.olCh img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}.olCh.on{border-color:var(--or);box-shadow:0 0 0 2px var(--navy)}
+.olCh:focus-visible,.seg button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.olGo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin-top:20px}
+.olJoin{display:flex;gap:8px;align-items:center}.olJoin input{width:8.5em;text-align:center;letter-spacing:.2em}
+.olMsg{margin:12px 0 0;text-align:center;font-weight:800;min-height:1.2em;overflow-wrap:anywhere}.olMsg.bad{color:#c0392b}
+.olCode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:inset 0 0 0 2px #eadfca}
+.olCode small{font-weight:900;color:#6b7690}.olCode b{font:400 40px/1 "Dela Gothic One",sans-serif;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.olCode .btn{min-height:42px;font-size:15px;padding:0 16px}
+.olList{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.olList li{background:#fff;border-radius:14px;padding:8px;display:grid;justify-items:center;gap:2px;text-align:center;box-shadow:inset 0 0 0 3px var(--c);min-height:118px;position:relative}
+.olList em{position:absolute;top:6px;left:6px;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:var(--navy);border-radius:999px;padding:2px 7px}
+.olList li.me{background:#fff4e2}.olList li.empty{color:#9aa0a8;font-weight:800;place-content:center;box-shadow:inset 0 0 0 2px #e4dccb;background:rgba(255,255,255,.5)}
+.olList img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#eef2f7}
+.olList b{font-size:15px;overflow-wrap:anywhere}.olList small{font-size:12px;font-weight:800;color:#6b7690}
+.olSet{margin-top:6px}
+.seg{display:inline-flex;background:#fff;border-radius:999px;padding:3px;box-shadow:inset 0 0 0 2px #d9cdb4;flex-wrap:wrap}
+.seg button{border:0;background:none;font:800 15px "M PLUS Rounded 1c",sans-serif;color:var(--navy);min-height:40px;padding:0 16px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--or);color:#fff}.seg button:disabled{cursor:default}.seg button:disabled:not(.on){opacity:.55}
+#olStart:disabled{filter:grayscale(.8);opacity:.6;cursor:default}
+#olAwayA{text-decoration:none}
+.rRank{display:none;list-style:none;margin:0;padding:0;text-align:left}
+#race.net .rRes{display:none}#race.net .rRank{display:grid;gap:6px}#race.net #rKid{display:none}
+.rRank li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px 12px;box-shadow:inset 0 0 0 2px #eadfca;font-weight:800}
+.rRank li.me{background:#fff4e2;box-shadow:inset 0 0 0 3px var(--or)}
+.rRank li b{font:400 20px/1 "Dela Gothic One",sans-serif}.rRank li span{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.rRank li span::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--c,#2a6fd6)}
+.rRank li i{font-style:normal;font-variant-numeric:tabular-nums;color:#4b5670}
+#race.net #rEndSay{font-size:14px;color:#4b5670}
+@media (max-width:600px){#onlineBtn span{display:none}#onlineBtn{padding:4px 6px}.olF>span{min-width:0;width:100%}.olCh{width:44px;height:44px}}
 #rankChip.up{animation:pop2 .6s ease-out}
 /* えらぶ画面（旅行チケット・食券） */
 #pick .mItem{cursor:default}#pick .mIc{font-size:26px}
@@ -429,6 +470,7 @@ body.touch .kidTag kbd{display:none}
   </div>
   <div class="stack">
     <button id="startBtn" class="btn main pulse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z" fill="#fff"/></svg>ゲームをはじめる</button>
+    <button id="olTitleBtn" class="btn sub"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3cc8ff" stroke="#1b2847" stroke-width="2"/><path d="M2.6 12h18.8M12 2.5c-3.2 3-3.2 16 0 19M12 2.5c3.2 3 3.2 16 0 19M4.4 7h15.2M4.4 17h15.2" fill="none" stroke="#1b2847" stroke-width="1.6"/></svg>オンライン対戦</button>
     <button id="howBtn" class="btn sub">あそびかた</button>
   </div>
   <div class="credit">建物の配置は愛媛大学公開の「城北キャンパスマップ」（2026年版）をもとに再現しています</div>
@@ -445,6 +487,7 @@ body.touch .kidTag kbd{display:none}
     <button id="bagBtn" class="chip" aria-label="もちもの・そうび"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="#1b2847" stroke-width="2.2"/><rect x="3.5" y="7" width="17" height="14" rx="4" fill="#f7931e" stroke="#1b2847" stroke-width="2"/><path d="M3.5 12.5h17" stroke="#1b2847" stroke-width="2"/><rect x="10" y="11" width="4" height="3.4" rx="1" fill="#fff" stroke="#1b2847" stroke-width="1.5"/></svg><span>もちもの</span><kbd class="pcOnly">B</kbd></button>
   </div>
   <button id="rankChip" class="chip" title="あなたの ランク（キャンパスに 出てくる 相手の レベルの はんい）"><i>1</i><b id="rankN">初心者</b><small id="rankR">相手 Lv1〜2</small></button>
+  <button id="onlineBtn" class="chip" aria-label="オンライン対戦"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3cc8ff" stroke="#1b2847" stroke-width="2"/><path d="M2.6 12h18.8M12 2.5c-3.2 3-3.2 16 0 19M12 2.5c3.2 3 3.2 16 0 19M4.4 7h15.2M4.4 17h15.2" fill="none" stroke="#1b2847" stroke-width="1.6"/></svg><span>オンライン対戦</span></button>
   </div>
   <div id="miniWrap" title="タップで全体マップ"><canvas id="mini"></canvas></div>
   <button id="pauseBtn" aria-label="ポーズ"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/></svg></button>
@@ -486,6 +529,7 @@ body.touch .kidTag kbd{display:none}
     <div class="row" style="flex-direction:column;align-items:center">
       <button id="resumeBtn" class="btn main" style="min-height:58px">つづける</button>
       <button id="pBagBtn" class="btn sub">もちもの・そうび</button>
+      <button id="pOnlineBtn" class="btn sub">オンライン対戦</button>
       <button id="pHowBtn" class="btn sub">あそびかた</button>
       <button id="toTitleBtn" class="btn sub">タイトルへもどる</button>
       <button id="resetBtn" class="btn sub" style="font-size:14px;min-height:38px;opacity:.8">記録をはじめから</button>
@@ -534,6 +578,40 @@ body.touch .kidTag kbd{display:none}
   </div></div>
 </div>
 
+<div id="online" class="layer modal hide">
+  <div class="card olCard" role="dialog" aria-labelledby="olH">
+    <div class="olTop"><h2 id="olH">オンライン対戦</h2><span id="olNet" class="olNet"></span></div>
+    <div id="olAway" class="hide">
+      <p class="olLead">オンライン対戦は、この Claude の ページの 中では つかえません（外の サーバーに つなげないため）。</p>
+      <p class="olLead">下の リンクの ページで あそんでね。友だちも 同じ リンクから 入れます。</p>
+      <p class="olNote">※ あちらの ページでは、コインや 能力の 記録は べつに なります。</p>
+      <div class="row"><a id="olAwayA" class="btn main" href="#" target="_blank" rel="noopener">対戦できる ページを ひらく</a></div>
+    </div>
+    <div id="olEntry">
+      <p class="olLead">同じ「へや番号」に 入った 友だちと、<b>最大4人</b>で かけっこ対戦！</p>
+      <label class="olF"><span>なまえ</span><input id="olName" maxlength="10" autocomplete="off" enterkeyhint="done"></label>
+      <div class="olF"><span>キャラ</span><div id="olChars" class="olChars"></div></div>
+      <div class="olGo">
+        <button id="olMake" class="btn main">へやを つくる</button>
+        <div class="olJoin"><input id="olCode" inputmode="numeric" maxlength="4" placeholder="へや番号" aria-label="へや番号（4けた）" autocomplete="off"><button id="olJoin" class="btn sub">へやに 入る</button></div>
+      </div>
+      <p id="olMsg" class="olMsg" role="status"></p>
+    </div>
+    <div id="olRoom" class="hide">
+      <div class="olCode"><small>へや番号</small><b id="olCodeV">----</b><button id="olCopy" class="btn sub">さそう リンクを コピー</button></div>
+      <ul id="olList" class="olList"></ul>
+      <div class="olSet">
+        <div class="olF"><span>きょり</span><div class="seg" id="olGoal"><button data-g="50">50m</button><button data-g="100">100m</button><button data-g="200">200m</button></div></div>
+        <div class="olF"><span>のうりょく</span><div class="seg" id="olEq"><button data-eq="0">そのまま</button><button data-eq="1">みんな同じ</button></div></div>
+        <p id="olSetNote" class="olNote"></p>
+      </div>
+      <p id="olWait" class="olMsg" role="status"></p>
+      <div class="row"><button id="olStart" class="btn main">スタート！</button><button id="olLeave" class="btn sub">へやを 出る</button></div>
+    </div>
+    <div class="row"><button id="olClose" class="btn sub">とじる</button></div>
+  </div>
+</div>
+
 <div id="race" class="hide" role="dialog" aria-label="かけっこ">
   <div class="rTop">
     <div class="chip rTitle"><small id="rSub">チュートリアル</small><span id="rName">ハルトと かけっこ</span> <b id="rGoal">100m</b></div>
@@ -574,6 +652,7 @@ body.touch .kidTag kbd{display:none}
       <div class="rRes">
         <div>あなた<b id="rResTime"></b></div><div><span id="rResKidL">ハルト</span><b id="rResKid"></b></div><div>歩数<b id="rResSteps"></b></div><div>最高時速<b id="rResMax"></b></div><div>こうごにふめた<b id="rResAlt"></b></div>
       </div>
+      <ol id="rRank" class="rRank"></ol>
       <div id="rReward" class="rReward hide"></div>
       <p id="rEndSay"></p>
       <div class="row"><button id="rAgain" class="btn main">もう一回</button><button id="rHome" class="btn sub">キャンパスにもどる</button></div>

@@ -2,6 +2,7 @@
 // 描画とスピードの計算は「STEP DASH!」の競技場ステージをもとにしている。
 // openRace(cfg, onExit) で開き、終わると onExit({ played, won, time }) を呼ぶ。
 // cfg: goal, kidKmh, name（相手の名前）, sub（上の小さい文字）, look（相手の服の色）, mods（自分の強さ・save.js の raceMods）,
+//      net（オンライン対戦。online.js が わたす：opps(), state(R), board(), lanes）
 //      items（使えるもちもの）, ready()（はじめから えらんでおく もちもの）, onPick(id, on), onStart(ids)（使ったもちものを減らす）, modsFor(ids)（使ったあとの強さ）, onResult(res)（1レースごと。ごほうびを返す）, reward, talk, say, me（自分の服）
 
 const TH = 540, HZ = 232, SL = 36, PXM = 16;
@@ -20,6 +21,7 @@ import { camAttach, camDetach } from './camera.js';
 import { drawTrip, drawItems, drawTripHud, segAt, fmtKm } from './trip.js';
 import { designOf } from './chars.js';
 import { portrait, buildOf } from './designs.js';
+import { oppAt } from './net.js';
 const $ = s => document.querySelector(s);
 let TW = 960, PX = TW * .34;
 let cv = null, tc = null, cfg = null, onExit = null, raf = 0, last = 0, acc = 0, wired = false;
@@ -55,7 +57,7 @@ const sfxFinish = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .2, 'tri
 function fresh() {
   return { phase: 'ready', t: 0, cd: 3, cdAcc: 0, steps: 0, alts: 0, same: 0, dist: 0, spd: 0, kmh: 0, maxKmh: 0, combo: 0, lastFoot: null, lastStepAt: 0, ivl: 200, stride: 0, preStep: 0,
     lF: 0, rF: 0, btL: 0, btR: 0, sparks: [], idle: 0, kid: { d: 0, prev: 0, spd: 0, stride: 0, fin: null, boostT: 0 }, said: {}, coachT: 0, lead: 0, endT: 0, M: { ...BASE_M, ...(cfg.mods || {}) }, boostT: 0, used: [],
-    tripB: 0, tripIcon: '', myGot: [], kidGot: [], seg: null };
+    tripB: 0, tripIcon: '', myGot: [], kidGot: [], seg: null, T: 0, opp: [] };
 }
 const comboMul = () => 1 + Math.min(st.M.cap, st.combo * st.M.per);
 const boostMul = () => (st.boostT > 0 ? 1.3 : 1) * (st.tripB > 0 ? 3 : 1); // 旅行レースの ご当地アイテムで 3倍
@@ -115,7 +117,7 @@ function tick() {
   if (st.coachT > 0) { st.coachT -= dt; if (st.coachT <= 0) $('#rCoach').classList.remove('on'); }
   if (st.phase === 'ready') { k.stride += .1; return; }
   if (st.phase === 'countdown') {
-    k.stride += .1; st.cdAcc += dt;
+    k.stride += .1; st.cdAcc += dt; for (const o of st.opp) o.stride += .1;
     if (st.cdAcc >= .85) {
       st.cdAcc = 0; st.cd--;
       if (st.cd > 0) { banner(String(st.cd), 750); tone(440, .13); }
@@ -125,9 +127,10 @@ function tick() {
   }
   if (st.phase === 'finish') { st.endT -= dt; if (st.endT <= 0) showResult(); }
   if (st.phase !== 'running' && st.phase !== 'finish') return;
-  // 相手は時速 cfg.kidKmh くらいで一定に走る（はじめの1秒で加速）
+  // 相手は時速 cfg.kidKmh くらいで一定に走る（はじめの1秒で加速）。オンライン対戦は 通信で 来た 走りを うつす
   k.prev = k.d;
-  if (k.d < cfg.goal) {
+  if (cfg.net) netOpp(dt);
+  else if (k.d < cfg.goal) {
     const v = ((cfg.kidKmh / 3.6) * Math.min(1, .45 + st.t * .7) + Math.sin(st.t * 1.7) * .12) * (k.boostT > 0 ? 3 : 1);
     k.d += v * dt; k.stride += v * .13 / (k.boostT > 0 ? 2 : 1);
     if (k.boostT > 0) k.boostT -= dt;
@@ -161,14 +164,28 @@ function tick() {
   if (rel < -8 && k.fin === null) coach(TALK.behind, 2.4, 'behind', 8);
   if (cfg.goal - st.dist < 20) coach(TALK.last, 1.8, 'last');
   st.lead = rel;
+  if (cfg.net && st.phase === 'running') cfg.net.state({ t: st.t, d: st.dist, v });
   if (st.dist >= cfg.goal) {
     st.dist = cfg.goal; st.phase = 'finish'; st.endT = 1.2; st.spd = 0; sfxFinish();
+    if (cfg.net) { st.won = false; cfg.net.state({ t: st.t, d: cfg.goal, v: 0, f: st.t }); banner('ゴール！ ' + fmtT(st.t), 1300); return; }
     const won = st.won = k.fin === null;
     banner(won ? 'ゴール！ 1着！' : 'ゴール！', 1100);
     if (won && k.fin === null) coach(TALK.lose, 2.4, 'lose');
   }
 }
 
+// オンライン対戦：相手の 走りを 自分の レース時間に あわせて 動かす（なめらかに）
+function netOpp(dt) {
+  if (st.phase === 'running') st.T = st.t; else st.T += dt;
+  let lead = 0;
+  for (const o of st.opp) {
+    const tg = oppAt(o.src, st.T, cfg.goal); o.prev = o.dd;
+    o.dd = o.src.out && o.src.f == null ? o.dd : Math.max(o.dd - .05, o.dd + (tg - o.dd) * .25);
+    o.spd = Math.max(0, (o.dd - o.prev) * 60); o.stride += o.spd * .13;
+    if (o.dd > lead) lead = o.dd;
+  }
+  st.kid.d = lead; st.kid.fin = null;
+}
 // ---------------------------------------------------------------- drawing (陸上競技場)
 const sxw = d => PX + (d - st.dist) * PXM;                         // 距離 → 画面のx（いちばん下の端）
 const sxl = (d, y) => sxw(d) + SL * (TH - y) / (TH - LN[0]);       // 同じ距離をレーン上で（線は奥にかたむく）
@@ -559,8 +576,22 @@ function drawTrack() {
     }
   }
 }
+function drawNetOpps(pre) {
+  for (const o of [...st.opp].sort((a, b) => a.lane - b.lane)) {
+    const ks = LS[o.lane] * .92, kf = LF[o.lane], rel = o.dd - st.dist, kx = sxl(o.dd, kf), run = pre || o.spd > .3;
+    const fin = o.src.f != null && o.dd >= cfg.goal - .01, nm = o.src.n + (fin ? ' ' + fmtT(o.src.f) : o.src.out ? ' リタイア' : '');
+    if (kx > TW + 30) tagAt(TW - 90, kf - 40 * ks, o.col, '▶ ' + nm + ' +' + fmtD(rel));
+    else if (kx < -30) tagAt(90, kf - 40 * ks, o.col, '◀ ' + nm + ' -' + fmtD(-rel));
+    else {
+      if (o.src.out && !fin) tc.globalAlpha = .45;
+      drawSideHuman(kx, kf, ks, o.stride * .18, o.lk, run && !(o.src.out && !fin)); tc.globalAlpha = 1;
+      tagAt(kx, kf - 215 * ks - 12, o.col, pre || fin ? nm : nm + ' ' + (rel >= 0 ? '+' : '-') + fmtD(Math.abs(rel)));
+    }
+  }
+}
 function drawRunners() {
   const pre = st.phase === 'ready' || st.phase === 'countdown', k = st.kid;
+  if (cfg.net) drawNetOpps(pre); else {
   const ks = LS[1] * .92, kf = LF[1], rel = k.d - st.dist, kx = sxl(k.d, kf), krun = pre || k.spd > .3;
   const nm = cfg.name;
   if (kx > TW + 30) tagAt(TW - 90, kf - 40 * ks, KIDL.tag, '▶ ' + nm + ' +' + fmtD(rel));
@@ -568,6 +599,7 @@ function drawRunners() {
   else {
     if (cfg.animal) drawSideAnimal(kx, kf, ks, k.stride * .18 * (ANIM_F[cfg.animal] || 1), cfg.animal, krun); else drawSideHuman(kx, kf, ks, k.stride * .18, KIDL, krun);
     tagAt(kx, kf - (cfg.animal ? ANIM_H[cfg.animal] || 120 : 215) * ks - 12, KIDL.tag, pre ? nm : nm + ' ' + (rel >= 0 ? '+' : '-') + fmtD(Math.abs(rel)));
+  }
   }
   const ps = LS[3], prun = st.phase === 'running' ? st.spd > .3 : performance.now() - st.preStep < 350, px = sxl(st.dist, LF[3]);
   if (st.tripB > 0) { // ご当地アイテムの 3倍速：金色に 光る
@@ -599,7 +631,7 @@ function render() {
     const ph = t * .5 + i * .7, msg = (ph % 3.5) < 1.6 ? (hot ? 'ナイス!' : MSG[Math.floor(ph / 3.5) % 4]) : '';
     drawDrone(d[0] + Math.sin(t * .9 + i) * 30, d[1] + Math.sin(t * 1.3 + i) * 8, .8, DRC[i], t, i * 1.7, msg, hot);
   });
-  const rel = st.kid.d - st.dist;
+  const rel = cfg.net ? st.opp.reduce((m, o) => o.dd < st.dist && o.dd - st.dist > m ? o.dd - st.dist : m, -99) : st.kid.d - st.dist;
   if (st.phase === 'running' && rel < -.5 && rel > -12) { // 後ろから追いつかれそう
     const urg = (12 + rel) / 12, pu = .5 + .5 * Math.sin(t * 14), rg = tc.createLinearGradient(0, 0, 150, 0);
     rg.addColorStop(0, `rgba(244,63,94,${(.35 * urg * (.6 + .4 * pu)).toFixed(3)})`); rg.addColorStop(1, 'rgba(244,63,94,0)');
@@ -646,7 +678,8 @@ function hud() {
   $('#rSteps').textContent = st.steps;
   $('#rKmh').textContent = (st.phase === 'running' ? st.kmh : 0).toFixed(1);
   $('#rMe').style.left = (st.dist / cfg.goal * 100) + '%';
-  $('#rKid').style.left = (st.kid.d / cfg.goal * 100) + '%';
+  if (cfg.net) { st.opp.forEach(o => { if (o.mk) o.mk.style.left = (o.dd / cfg.goal * 100) + '%'; }); if (st.phase === 'result') netResult(); }
+  else $('#rKid').style.left = (st.kid.d / cfg.goal * 100) + '%';
   const cb = $('#rCombo'), on = st.combo >= 4 && st.phase === 'running';
   cb.classList.toggle('hide', !on); if (on) cb.textContent = `🔥 ${st.combo}連続 ×${comboMul().toFixed(2)}`;
 }
@@ -692,10 +725,48 @@ function begin() {
   readyUI();
   $('#rEnd').classList.add('hide'); $('#rReady').classList.remove('hide'); $('#rBanner').classList.add('hide'); $('#rCoach').classList.remove('on');
   for (const id of ['#rL', '#rR']) { $(id).classList.remove('next', 'hit'); $(id).classList.add('both'); }
+  if (cfg.net) netSetup();
   resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  if (cfg.net) countdown(); // オンライン対戦は ホストの 合図で すぐ カウントダウン
+}
+const OPPC = ['#2a6fd6', '#22a565', '#e5484d'];
+function netSetup() {
+  const src = cfg.net.opps(), lanes = src.length === 1 ? [1] : src.length === 2 ? [1, 2] : [0, 1, 2], bar = $('.rBar');
+  bar.querySelectorAll('.rOpp').forEach(e => e.remove());
+  st.opp = src.slice(0, 3).map((o, i) => {
+    const mk = document.createElement('i'); mk.className = 'rOpp'; mk.style.background = OPPC[i]; bar.insertBefore(mk, $('#rMe'));
+    return { src: o, lane: lanes[i], col: OPPC[i], lk: { ...o.lk, wear: o.lk.wear ? { ...o.lk.wear } : undefined }, dd: 0, prev: 0, spd: 0, stride: i * 1.7, mk };
+  });
+  st.endSig = '';
+}
+// オンライン対戦の 結果（みんなが ゴールするまで 毎フレーム 書きかえる）
+function netResult() {
+  const b = cfg.net.board(), sig = JSON.stringify(b); if (sig === st.endSig) return; st.endSig = sig;
+  $('#rEndTitle').textContent = !b.done ? 'ゴール！ みんなを まっています…' : b.place === 1 ? '1着！ おめでとう！' : b.place ? b.place + '着！' : 'レース終了';
+  $('#rEndCard').classList.toggle('lose', b.done && b.place !== 1);
+  const box = $('#rRank'); box.textContent = '';
+  for (const r of b.rows) {
+    const li = document.createElement('li'); if (r.me) li.className = 'me';
+    const pl = document.createElement('b'); pl.textContent = r.place ? r.place + '着' : r.out ? '—' : '…';
+    const nm = document.createElement('span'); nm.textContent = r.me ? r.n + '（あなた）' : r.n; if (r.col) nm.style.setProperty('--c', r.col);
+    const tm = document.createElement('i'); tm.textContent = r.t != null ? fmtT(r.t) : r.out ? 'リタイア' : '走っています…';
+    li.append(pl, nm, tm); box.append(li);
+  }
+  const rw = $('#rReward'), g = b.got, ic = cfg.icons || {};
+  if (g && (g.ec || g.ep) && ic.coin) { rw.className = 'rReward'; rw.innerHTML = `<span class="rwL">ごほうび</span><span class="rwI">${ic.coin}<b>+${g.ec | 0}</b><small>エレクトロコイン</small></span><span class="rwI">${ic.pt}<b>+${g.ep | 0}</b><small>電気ポイント</small></span>`; }
+  else rw.className = 'rReward hide';
+  if (b.done && b.place) st.won = b.place === 1;
 }
 function showResult() {
   st.phase = 'result';
+  if (cfg.net) {
+    const altPct = st.steps > 1 ? Math.round(st.alts / (st.steps - 1) * 100) : 0;
+    $('#rEndBadge').textContent = 'オンライン対戦 ' + cfg.goal + 'm';
+    $('#rEndSay').textContent = `タイム ${fmtT(st.t)}・${st.steps}歩・最高時速 ${st.maxKmh.toFixed(1)}km・こうごに ${altPct}%`;
+    $('#rAgain').classList.remove('hide'); $('#rAgain').textContent = 'へやに もどる'; $('#rHome').textContent = 'キャンパスに もどる';
+    st.endSig = ''; netResult(); $('#rEnd').classList.remove('hide'); $('#rAgain').focus();
+    return;
+  }
   const k = st.kid, won = st.won, kidT = k.fin !== null ? k.fin : cfg.trip ? st.t + (cfg.goal - k.d) / (cfg.kidKmh / 3.6) : cfg.goal / (cfg.kidKmh / 3.6) + .5;
   const altPct = st.steps > 1 ? Math.round(st.alts / (st.steps - 1) * 100) : 0;
   const got = report();
@@ -718,7 +789,7 @@ function showResult() {
   $('#rHome').textContent = 'キャンパスにもどる';
   $('#rEnd').classList.remove('hide'); (ag.classList.contains('hide') ? $('#rHome') : ag).focus();
 }
-function again() { if (!cfg.trip) return begin(); if (cfg.next) nextLeg(); else close(); }
+function again() { if (cfg.net) return close('room'); if (!cfg.trip) return begin(); if (cfg.next) nextLeg(); else close(); }
 function nextLeg() { const n = typeof cfg.next === 'function' ? cfg.next() : cfg.next; cfg = { ...cfg, next: null, ...n }; if (cfg.trip) cfg.goal = cfg.trip.goal; st = null; applyCfg(); begin(); }
 // 1レースの結果を1回だけ知らせる（ごほうびはここで受けとる）
 function report() {
@@ -728,11 +799,13 @@ function report() {
   st.got = cfg.onResult ? cfg.onResult({ won: !!st.won, time: st.t, steps: st.steps, maxKmh: st.maxKmh, altPct }) : null;
   return st.got;
 }
-function close() {
+// how（オンライン対戦）：'room' へやに もどる／'home' キャンパスに もどる／'quit' とちゅうで やめる
+function close(how) {
   if (!st) return;
   const done = st.phase === 'result' || st.phase === 'finish';
-  if (done) report();
-  const res = { played: done || st.runs > 0, won: done ? !!st.won : false, wins: st.wins + (done && st.won ? 1 : 0), time: st.t };
+  if (cfg.net) { if (!done) cfg.net.state({ t: st.t, d: st.dist, v: 0, out: true }); st.opp.forEach(o => o.mk && o.mk.remove()); }
+  else if (done) report();
+  const res = { played: done || st.runs > 0, won: done ? !!st.won : false, wins: st.wins + (done && st.won ? 1 : 0), time: st.t, how: typeof how === 'string' ? how : 'quit' };
   st.phase = 'off'; cancelAnimationFrame(raf); camDetach();
   const hide = () => $('#race').classList.add('hide');
   const cb = onExit; onExit = null; if (cb) cb(res, hide); else hide(); // 呼び出し側が画面を切りかえてから消す
@@ -743,7 +816,7 @@ function wire() {
   cv = $('#rCv'); tc = cv.getContext('2d');
   const press = (id, foot) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); stepFoot(foot); });
   press('#rL', 'L'); press('#rR', 'R');
-  $('#rQuit').onclick = close; $('#rHome').onclick = close; $('#rAgain').onclick = again;
+  $('#rQuit').onclick = () => close('quit'); $('#rHome').onclick = () => close('home'); $('#rAgain').onclick = again;
   $('#rStartBtn').onclick = () => { if (st && st.phase === 'ready') countdown(); };
   $('#rMute').onclick = () => { muted = !muted; $('#rMute').classList.toggle('off', muted); $('#rMute').setAttribute('aria-pressed', String(muted)); };
   addEventListener('keydown', e => {
@@ -752,8 +825,8 @@ function wire() {
     if (e.repeat) return;
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') stepFoot('L');
     else if (e.code === 'KeyD' || e.code === 'ArrowRight') stepFoot('R');
-    else if (e.code === 'Escape') close();
-    else if ((e.code === 'Enter' || e.code === 'Space') && st.phase === 'result') { if (document.activeElement && document.activeElement.id === 'rHome') close(); else again(); }
+    else if (e.code === 'Escape') close('quit');
+    else if ((e.code === 'Enter' || e.code === 'Space') && st.phase === 'result') { if (document.activeElement && document.activeElement.id === 'rHome') close('home'); else again(); }
   }, true);
   addEventListener('resize', resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe($('#rStage'));
@@ -772,11 +845,15 @@ function readyUI() {
   box.querySelectorAll('.riB').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.id; if (picked.has(id)) picked.delete(id); else picked.add(id); b.classList.toggle('on', picked.has(id)); b.setAttribute('aria-pressed', String(picked.has(id))); if (cfg.onPick) cfg.onPick(id, picked.has(id)); });
 }
 
+let midHTML = '';
 function applyCfg() {
   KIDL = { ...KIDL0, ...(cfg.look || {}) }; MEL = { ...ME, ...(cfg.me || {}) }; TALK = { ...TALK0, ...(cfg.talk || {}) }; SAY = { ...SAY0, ...(cfg.say || {}) }; picked = new Set();
-  $('#rGoal').textContent = goalTxt(); $('#rKidKmh').textContent = cfg.kidKmh;
-  $('#rSub').textContent = cfg.sub; $('#rName').textContent = cfg.title || cfg.name + 'と かけっこ'; $('#rOppLg').textContent = cfg.name; $('#rOppMid').textContent = cfg.name; $('#rCoachName').textContent = cfg.name;
-  $('#race').classList.toggle('trip', !!cfg.trip);
+  const mid = $('.rMid'); if (!midHTML) midHTML = mid.innerHTML;
+  if (cfg.net) mid.textContent = `${cfg.net.opps().length + 1}人で 対戦`; else if (!$('#rKidKmh')) mid.innerHTML = midHTML;
+  $('#rGoal').textContent = goalTxt(); if (!cfg.net) { $('#rKidKmh').textContent = cfg.kidKmh; $('#rOppMid').textContent = cfg.name; }
+  $('#rSub').textContent = cfg.sub; $('#rName').textContent = cfg.title || cfg.name + 'と かけっこ'; $('#rOppLg').textContent = cfg.net ? 'ライバル' : cfg.name; $('#rCoachName').textContent = cfg.net ? 'ナビ' : cfg.name;
+  $('#race').classList.toggle('trip', !!cfg.trip); $('#race').classList.toggle('net', !!cfg.net);
+  document.querySelectorAll('.rBar .rOpp').forEach(e => e.remove());
 }
 // cfg.trip: 旅行レース（trip.js の makeLeg）。cfg.next があると ゴールのあと つぎの レースに すすめる
 export function openRace(c, exit) {
