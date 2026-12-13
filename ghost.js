@@ -537,7 +537,8 @@ function close() {
   const hide = () => $('#ghost').classList.add('hide');
   const cb = onExit; onExit = null; if (cb) cb(res, hide); else hide();
 }
-// テスト用：'exit' で 出口の 手前へ、'catch' で お化けを となりへ
+// テスト・動画用：'exit' 出口へ、'face' 長い ろうかを 向く、'near' お化けを 前の ろうかに 出す、'catch' お化けを となりへ
 export const ghostDebug = cmd => { if (st === 'play' && cmd === 'exit') { me.x = EX; me.y = EY; } if (st === 'play' && cmd === 'face') { const [x, y] = tile(me); let best = 0, bl = -1; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; let n = 0; while (M[y + Math.round(Math.sin(a)) * (n + 1)] && M[y + Math.round(Math.sin(a)) * (n + 1)][x + Math.round(Math.cos(a)) * (n + 1)] === 0) n++; if (n > bl) { bl = n; best = a; } } ang = best; }
+  if (st === 'play' && cmd === 'near') { const [x, y] = tile(me), sx = Math.round(Math.cos(ang)), sy = Math.round(Math.sin(ang)); let n = 0; while (n < 6 && M[y + sy * (n + 1)] && M[y + sy * (n + 1)][x + sx * (n + 1)] === 0) n++; if (n > 1) { op.x = op.tx = (x + sx * n) * T + T / 2; op.y = op.ty = (y + sy * n) * T + T / 2; t = Math.max(t, CFG.GRACE + .1); ai.mode = 'chase'; ai.lost = 0; ai.seen = { x: me.x, y: me.y }; ai.face = Math.atan2(-sy, -sx); } }
   if (st === 'play' && cmd === 'catch') { op.x = op.tx = me.x + 6; op.y = op.ty = me.y; } return ghostState(); };
 const ghostState = () => ({ st, role, net, isHost, t, seed, win, me, op, round, room: room && { code: room.code, seats: room.seats().length }, got });
