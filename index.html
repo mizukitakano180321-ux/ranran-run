@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>らんらんRUN</title>
-<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。へや番号を教えあえば、友だちと最大4人でオンライン対戦もできる。講義棟の中では、夜のろうかでお化けから逃げる一人称の「おばけ迷路」も遊べる（ひとりでも2人オンラインでも）。ランニングゲーム、足ぶみゲーム、3Dアクション、迷路、おにごっこ。">
+<meta name="claude:search" content="大学のキャンパスを歩きまわり、左右の足をこうごにふんで走るかけっこゲーム。キャラクターと話してチケットを買い、旅行レースや、3Dの町で武将から逃げる「松山城 脱出ラン」に挑戦できる。カメラを使うと、その場で足ぶみして走れる。図書館のラーニングコモンズでは、へや番号を教えあえば、友だちと最大4人でオンライン対戦もできる。講義棟の中では、夜のろうかでお化けから逃げる一人称の「おばけ迷路」も遊べる（ひとりでも2人オンラインでも）。ランニングゲーム、足ぶみゲーム、3Dアクション、迷路、おにごっこ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -154,8 +154,7 @@ body.touch .kidTag kbd{display:none}
 #rankChip{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;height:30px;box-sizing:border-box;font-size:14px;border:0;cursor:pointer;pointer-events:auto;font-family:inherit}
 #rankChip i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--rc,#8aa0b4);color:#fff;font-size:12px;font-weight:900}
 #rankChip b{color:var(--rc,#1b2847)}#rankChip small{font-size:11px;color:#6b7690;font-weight:800}
-#onlineBtn{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;height:32px;box-sizing:border-box;font-size:14px;border:0;cursor:pointer;pointer-events:auto;font-family:inherit}
-#onlineBtn svg{width:22px;height:22px}#olTitleBtn svg{width:22px;height:22px}
+#olTitleBtn svg{width:22px;height:22px}
 .olCard{width:min(600px,100%);text-align:left}
 .olTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.olTop h2{margin:0}
 .olNet{font-size:13px;font-weight:800;color:#6b7690;display:inline-flex;align-items:center;gap:6px}.olNet::before{content:"";width:10px;height:10px;border-radius:50%;background:#f2b705}
@@ -216,7 +215,7 @@ body.touch .kidTag kbd{display:none}
 .gPads .gT{flex:.7;font-size:26px}.gPads .rFoot.hit{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.6);background:#2b3240}
 @media (max-height:540px){.gPads .rFoot{min-height:56px}.gCard p{margin:4px 0}.gCard h2{font-size:26px}}
 @media (max-width:520px){.gCard{padding:14px 12px}.gCard p{margin:5px 0;line-height:1.5}.gCard h2{font-size:28px;margin-bottom:6px}.gKeys{font-size:13px}.gRow{margin-top:8px}.gPads{gap:8px}}
-@media (max-width:600px){#onlineBtn span{display:none}#onlineBtn{padding:4px 6px}.olF>span{min-width:0;width:100%}.olCh{width:44px;height:44px}}
+@media (max-width:600px){.olF>span{min-width:0;width:100%}.olCh{width:44px;height:44px}}
 #rankChip.up{animation:pop2 .6s ease-out}
 /* えらぶ画面（旅行チケット・食券） */
 #pick .mItem{cursor:default}#pick .mIc{font-size:26px}
@@ -509,7 +508,6 @@ body.touch .kidTag kbd{display:none}
     <button id="bagBtn" class="chip" aria-label="もちもの・そうび"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="#1b2847" stroke-width="2.2"/><rect x="3.5" y="7" width="17" height="14" rx="4" fill="#f7931e" stroke="#1b2847" stroke-width="2"/><path d="M3.5 12.5h17" stroke="#1b2847" stroke-width="2"/><rect x="10" y="11" width="4" height="3.4" rx="1" fill="#fff" stroke="#1b2847" stroke-width="1.5"/></svg><span>もちもの</span><kbd class="pcOnly">B</kbd></button>
   </div>
   <button id="rankChip" class="chip" title="あなたの ランク（キャンパスに 出てくる 相手の レベルの はんい）"><i>1</i><b id="rankN">初心者</b><small id="rankR">相手 Lv1〜2</small></button>
-  <button id="onlineBtn" class="chip" aria-label="オンライン対戦"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3cc8ff" stroke="#1b2847" stroke-width="2"/><path d="M2.6 12h18.8M12 2.5c-3.2 3-3.2 16 0 19M12 2.5c3.2 3 3.2 16 0 19M4.4 7h15.2M4.4 17h15.2" fill="none" stroke="#1b2847" stroke-width="1.6"/></svg><span>オンライン対戦</span></button>
   </div>
   <div id="miniWrap" title="タップで全体マップ"><canvas id="mini"></canvas></div>
   <button id="pauseBtn" aria-label="ポーズ"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/></svg></button>
@@ -551,7 +549,6 @@ body.touch .kidTag kbd{display:none}
     <div class="row" style="flex-direction:column;align-items:center">
       <button id="resumeBtn" class="btn main" style="min-height:58px">つづける</button>
       <button id="pBagBtn" class="btn sub">もちもの・そうび</button>
-      <button id="pOnlineBtn" class="btn sub">オンライン対戦</button>
       <button id="pHowBtn" class="btn sub">あそびかた</button>
       <button id="toTitleBtn" class="btn sub">タイトルへもどる</button>
       <button id="resetBtn" class="btn sub" style="font-size:14px;min-height:38px;opacity:.8">記録をはじめから</button>

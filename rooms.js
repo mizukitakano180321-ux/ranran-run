@@ -1316,7 +1316,176 @@ export function buildRooms(ctx) {
     return R;
   }
 
-  return { shop: shop(), gym: gym(), museum: museum(), kogaku: kogaku(), base: base(), coop: coop(), cafe: cafe(), kogi: kogi() };
+  // ---------------------------------------------------------------- 図書館 1F：本だな・読書席・ラーニングコモンズ（オンライン対戦コーナー）
+  function lib() {
+    const [fc, fg] = mk(256, 256); fg.fillStyle = '#9aa3ab'; fg.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { fg.fillStyle = (i + j) % 2 ? '#a2aab2' : '#959ea7'; fg.fillRect(i * 64 + 1, j * 64 + 1, 62, 62); } // タイルカーペット
+    for (let k = 0; k < 900; k++) { fg.fillStyle = `rgba(${k % 2 ? 255 : 0},${k % 2 ? 255 : 0},${k % 2 ? 255 : 0},${.03 + (k % 5) * .01})`; fg.fillRect((k * 73) % 256, (k * 151) % 256, 2, 2); }
+    const R = room({ hx: 13, hz: 9.5, H: 4.2, dw: 1.5, bg: '#1d2430', floor: tex(fc, 13, 9.5), wall: '#f2eee4', low: '#b9a27e', cap: '#8c7a5c', lowH: 1.0, matCol: '#5b8f3a',
+      doors: [{ side: 'front', c: 0, dw: 1.5 }] });
+    R.name = '図書館'; R.id = 'lib'; R.enterMsg = '図書館 1Fに 入った';
+    const { hx, hz } = R;
+    const M = new THREE.Matrix4(), C = new THREE.Color(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
+    const inst = new THREE.InstancedMesh(BOX, lam({ color: '#ffffff' }), 3600); let ni = 0;
+    const put = (x, y, z, w, h, d, c) => { if (ni >= 3600) return; M.compose(V.set(x, y, z), Q, S3.set(w, h, d)); inst.setMatrixAt(ni, M); inst.setColorAt(ni, C.set(c)); ni++; };
+    const tag = (w, h, bg, fgc, text, size = 34) => sign(w, h, (g, W, H) => { g.fillStyle = bg; rr(g, 0, 0, W, H, Math.min(W, H) * .25); g.fill(); g.fillStyle = fgc; fit(g, text, W * .88, size); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 2); });
+    const hang = (s, x, y, z) => { s.position.set(x, y, z); R.add(s); const b = s.clone(); b.rotation.y = Math.PI; b.position.z -= .01; R.add(b); for (const dx of [-.3, .3]) R.box(x + dx * s.geometry.parameters.width - .01, z - .01, x + dx * s.geometry.parameters.width + .01, z + .01, 4.2 - y - s.geometry.parameters.height / 2, '#9aa3ab', { y0: y + s.geometry.parameters.height / 2, shadow: false }); };
+    const BOOK = ['#b5443a', '#2f5f8a', '#3f7a4a', '#d9a441', '#7a4b8c', '#e8e1d0', '#2b3445', '#c96f3b', '#5c8fb8', '#8a6a4a', '#a83a5e', '#4f8f84'];
+    const bookRow = (x0, x1, y, z, dep, k0) => { let x = x0 + .04, k = k0; while (x < x1 - .06) { const w = .05 + Math.abs(Math.sin(k * 2.3)) * .05, h = .2 + Math.abs(Math.sin(k * 1.7)) * .12; put(x + w / 2, y, z, w, h, dep, BOOK[Math.floor(Math.abs(Math.sin(k * 3.7)) * 12)]); x += w + .008; k++; if (Math.sin(k * .9) > .97) x += .12; } };
+    // ---- 本だな（右おく）：両面の たな 3列 ＋ おくの かべの たな
+    const WOOD = '#b48b5e', WOODD = '#8a6a48';
+    const shelf = (x0, x1, z, two) => {
+      const d = two ? .62 : .34, z0 = two ? z - d / 2 : z, z1 = two ? z + d / 2 : z + d;
+      R.box(x0, z0, x1, z1, .08, WOODD, { solid: true });
+      R.box(x0, (z0 + z1) / 2 - .02, x1, (z0 + z1) / 2 + .02, 1.95, WOOD); // せいた
+      for (const xx of [x0, x1]) R.box(xx - .04, z0, xx + .04, z1, 2.0, WOODD);
+      for (let k = 0; k < 4; k++) { const y = .1 + k * .46; R.box(x0, z0, x1, z1, .03, WOOD, { y0: y, shadow: false });
+        bookRow(x0, x1, y + .03, two ? z - .16 : z + .18, two ? .26 : .26, k * 37 + x0 * 5);
+        if (two) bookRow(x0, x1, y + .03, z + .16, .26, k * 53 + x0 * 7 + 11); }
+      R.box(x0, z0, x1, z1, .05, WOODD, { y0: 1.95, shadow: false });
+    };
+    shelf(3.2, 12.6, -hz + .02, false);
+    for (const z of [-6.3, -3.9, -1.5]) shelf(3.4, 11.0, z, true);
+    // たなの はしの 番号（分類）
+    [['780', 'スポーツ・体育'], ['500', '技術・工学'], ['400', '自然科学']].forEach(([n, t], i) => {
+      const z = [-6.3, -3.9, -1.5][i], s = sign(.62, .9, (g, w, h) => { g.fillStyle = '#5b8f3a'; rr(g, 0, 0, w, h, 14); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = F(400, 40, DELA); g.fillText(n, w / 2, 48); fit(g, t, w - 10, 15, 800); g.fillText(t, w / 2, 86); });
+      s.rotation.y = -Math.PI / 2; s.position.set(3.33, 1.45, z); R.add(s); });
+    { const s = tag(2.6, .42, '#5b8f3a', '#fff', '900 文学 ／ 300 社会科学', 28); s.position.set(7.9, 2.35, -hz + .05); R.back.add(s); }
+    // ---- おくの かべの 看板
+    { const s = sign(5.6, .95, (g, w, h) => { g.fillStyle = '#5b8f3a'; rr(g, 0, 0, w, h, 30); g.fill(); g.fillStyle = '#fff'; g.font = F(400, 70, DELA); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('愛媛大学図書館', w * .45, h / 2 + 4); g.font = F(800, 26); g.fillText('LIBRARY', w * .88, h / 2 + 2); });
+      s.position.set(7.9, 3.35, -hz + .03); R.back.add(s); }
+    // ---- 入館ゲート（入口の すぐ 中）
+    const GZ = 5.4;
+    for (const x of [-3.3, -1.3, 1.3, 3.3]) { R.box(x - .14, GZ - .55, x + .14, GZ + .55, 1.0, '#d9dde2', { solid: true }); R.box(x - .15, GZ - .56, x + .15, GZ + .56, .04, '#5c6570', { y0: 1.0 });
+      put(x, 1.04, GZ - .4, .1, .02, .1, '#3fd06a'); }
+    const flapM = lam({ color: '#d7f0ff', transparent: true, opacity: .45 });
+    for (const [x, s] of [[-3.3, 1], [-1.3, -1], [1.3, 1], [3.3, -1]]) R.box(x + s * .14, GZ - .02, x + s * .55, GZ + .02, .55, null, { mat: flapM, y0: .4, shadow: false });
+    R.boxes.push([-3.85, GZ - .1, -1.15, GZ + .1], [1.15, GZ - .1, 3.85, GZ + .1]);
+    { const s = tag(2.4, .4, '#5c6570', '#fff', '入館ゲート　学生証を タッチ', 26); hang(s, 0, 2.95, GZ); }
+    // ---- カウンター（右手前）と 司書さん
+    R.box(4.6, 2.7, 10.4, 3.5, 1.0, '#c9a77a', { solid: true }); R.box(4.55, 2.65, 10.45, 3.55, .06, '#f3efe6', { y0: 1.0 });
+    R.box(10.4, 2.7, 11.2, 6.2, 1.0, '#c9a77a', { solid: true }); R.box(10.35, 2.65, 11.25, 6.25, .06, '#f3efe6', { y0: 1.0 });
+    put(6.0, 1.06, 2.95, .5, .32, .06, '#2b3445'); put(6.0, 1.22, 2.98, .44, .24, .01, '#8fd0ff'); put(6.0, 1.06, 3.05, .08, .16, .08, '#5c6570'); // パソコン
+    put(8.6, 1.06, 3.05, .38, .14, .26, '#e8e1d0'); put(8.62, 1.2, 3.05, .34, .1, .24, '#2f5f8a'); put(8.58, 1.3, 3.05, .36, .08, .25, '#b5443a'); // 返された 本
+    { const s = tag(2.2, .42, '#5b8f3a', '#fff', 'カウンター　貸出・返却', 28); hang(s, 7.5, 2.85, 3.1); }
+    const lib1 = makeChar({ hair: '#5a4a42', shirt: '#6f8f4e', sleeve: '#6f8f4e', collar: '#ffffff', stripe: '#6f8f4e', pants: '#2b2f3a', longPants: true, longSleeve: true, long: true, outline: true });
+    lib1.root.position.set(7.4, .02, 1.95); R.add(lib1.root); R.circles.push([7.4, 1.95, .42]);
+    { const gm = lam({ color: '#5a4636' }); for (const s of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.045, .009, 6, 16), gm); ring.position.set(s * .062, .165, .148); lib1.head.add(ring); } }
+    // 返却ポスト（入口の 右）
+    R.box(4.2, 7.6, 4.9, 8.2, .95, '#5b8f3a', { solid: true }); put(4.55, .8, 7.59, .5, .06, .02, '#2b3445');
+    { const s = tag(.9, .28, '#ffffff', '#5b8f3a', '返却ポスト', 26); s.position.set(4.55, 1.12, 7.58); R.add(s); }
+    // ---- 新着図書（入口の 左）
+    R.box(-6.2, 6.6, -3.8, 7.3, .7, WOOD, { solid: true });
+    for (let i = 0; i < 6; i++) { const x = -5.95 + i * .4; put(x, .7, 6.95, .28, .38, .05, BOOK[(i * 5) % 12]); put(x, .7, 7.0, .3, .02, .14, '#f3efe6'); }
+    { const s = tag(1.6, .4, '#d9a441', '#fff', '新着図書', 30); s.position.set(-5.0, 1.45, 7.0); R.add(s); }
+    // ---- 読書席（左手前）：長いつくえ 2つ・スタンド
+    const seats = [];
+    for (const z of [1.7, 4.1]) {
+      R.box(-11.6, z - .45, -5.8, z + .45, .05, '#d8c09a', { y0: .72 }); for (const x of [-11.5, -5.9]) R.box(x - .04, z - .4, x + .04, z + .4, .72, '#8a6a48', { shadow: false });
+      R.box(-11.6, z - .02, -5.8, z + .02, .32, '#c9b28a', { y0: .77, shadow: false }); // まん中の ついたて
+      R.boxes.push([-11.7, z - .95, -5.7, z + .95]);
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const x = -10.9 + i * 1.5, cz = z + s * .78; put(x, .44, cz, .42, .05, .4, '#5b8f3a'); put(x, .5, cz + s * .2, .42, .42, .05, '#5b8f3a'); put(x, 0, cz, .05, .44, .05, '#6b7178'); seats.push([x, z, s]);
+        if (s > 0) { put(x + .3, .77, z - .3, .04, .32, .04, '#3b3f46'); put(x + .3, 1.08, z - .25, .2, .04, .12, '#f3efe6'); } } // スタンド
+    }
+    const lampM = new THREE.MeshBasicMaterial({ color: '#fff4c8' });
+    for (const z of [1.7, 4.1]) for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.18, .01, .1), lampM); l.position.set(-10.6 + i * 1.5, 1.055, z - .25); R.add(l); }
+    { const s = tag(1.5, .5, '#ffffff', '#5b8f3a', '🤫 しずかに', 34); s.rotation.y = Math.PI / 2; s.position.set(-hx + .05, 2.3, 2.9); R.left.add(s); }
+    // まど（左の かべ）
+    { const glassM = lam({ color: '#cfe9ff', emissive: '#9fd0f5', emissiveIntensity: .55 });
+      for (const z of [.9, 4.9]) { R.box(-hx, z - 1.6, -hx + .03, z + 1.6, 1.8, null, { mat: glassM, parent: R.left, y0: 1.1, shadow: false });
+        R.box(-hx, z - .04, -hx + .06, z + .04, 1.8, '#a8b0b8', { parent: R.left, y0: 1.1, shadow: false }); R.box(-hx, z - 1.65, -hx + .08, z + 1.65, .06, '#a8b0b8', { parent: R.left, y0: 1.07, shadow: false }); } }
+    // ---- ラーニングコモンズ（左おく）＝ オンライン対戦コーナー
+    const CX0 = -hx, CX1 = -1.2, CZ0 = -hz, CZ1 = -1.0;
+    { const cp = sign(CX1 - CX0, CZ1 - CZ0, (g, w, h) => { g.fillStyle = '#7cc3dd'; g.fillRect(0, 0, w, h); g.fillStyle = '#8fd0e6'; for (let i = 0; i < w; i += 64) for (let j = 0; j < h; j += 64) if ((i + j) / 64 % 2) g.fillRect(i, j, 64, 64);
+        g.strokeStyle = '#2f8fb8'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); }, 64);
+      cp.rotation.x = -Math.PI / 2; cp.position.set((CX0 + CX1) / 2, .006, (CZ0 + CZ1) / 2); R.add(cp); }
+    // おくの かべの 大きい 画面（へや番号と 4人）
+    const SCX = -7.2;
+    R.box(SCX - 2.05, -hz, SCX + 2.05, -hz + .1, 2.3, '#2b2f36', { parent: R.back, y0: 1.15 });
+    const scr = sign(3.9, 2.1, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b2847'); gr.addColorStop(1, '#2f5f8a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#3cc8ff'; g.beginPath(); g.arc(70, 64, 34, 0, 7); g.fill(); g.strokeStyle = '#1b2847'; g.lineWidth = 5; g.beginPath(); g.moveTo(36, 64); g.lineTo(104, 64); g.moveTo(70, 30); g.bezierCurveTo(46, 50, 46, 78, 70, 98); g.moveTo(70, 30); g.bezierCurveTo(94, 50, 94, 78, 70, 98); g.stroke();
+      g.fillStyle = '#fff'; g.font = F(400, 54, DELA); g.fillText('オンライン対戦', 124, 84);
+      g.fillStyle = '#ffd23f'; g.font = F(800, 30); g.fillText('へや番号', 40, 160); g.font = F(400, 64, DELA); g.fillText('1 2 3 4', 190, 168);
+      const P4 = [['あおい', '#e5484d'], ['ハルト', '#2f7fd6'], ['さくら', '#ff8fab'], ['たろう', '#2f9d5c']];
+      P4.forEach(([n, c], i) => { const x = 36 + i * 116; g.fillStyle = 'rgba(255,255,255,.14)'; rr(g, x, 196, 104, 54, 12); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x + 22, 223, 13, 0, 7); g.fill(); g.fillStyle = '#fff'; fit(g, n, 62, 20, 800); g.fillText(n, x + 40, 230); });
+      g.fillStyle = '#9fe6b4'; g.font = F(800, 22); g.fillText('最大 4人・はなれた 場所からでも いっしょに スタート！', 36, h - 14);
+    }, 128);
+    scr.material = new THREE.MeshBasicMaterial({ map: scr.material.map }); scr.position.set(SCX, 2.3, -hz + .12); R.back.add(scr);
+    { const s = tag(3.4, .46, '#1e88c8', '#fff', 'ラーニングコモンズ　話しても OK', 28); s.position.set(-7.2, 3.75, -hz + .05); R.back.add(s); }
+    { const s = tag(2.8, .44, '#1e88c8', '#fff', '🌐 オンライン対戦コーナー', 30); hang(s, -7.2, 3.0, -1.6); }
+    // 受付の パソコン台と 学生スタッフ
+    const KX = -7.2, KZ = -7.2;
+    R.box(KX - 1.1, KZ - .35, KX + 1.1, KZ + .35, 1.0, '#e9ecef', { solid: true }); R.box(KX - 1.15, KZ - .4, KX + 1.15, KZ + .4, .05, '#1e88c8', { y0: 1.0 });
+    put(KX + .55, 1.05, KZ, .5, .34, .05, '#2b3445'); put(KX + .55, 1.22, KZ + .03, .44, .26, .01, '#3cc8ff');
+    const staff = makeChar({ hair: '#3b2a22', shirt: '#1e88c8', sleeve: '#1e88c8', collar: '#ffffff', stripe: '#1e88c8', pants: '#2b2f3a', longPants: true, long: true, outline: true });
+    const STX = KX - .2, STZ = KZ + .85; staff.root.position.set(STX, .02, STZ); R.add(staff.root); R.circles.push([STX, STZ, .42]);
+    { const ly = new THREE.Mesh(new THREE.BoxGeometry(.03, .3, .02), lam({ color: '#5b8f3a' })); ly.position.set(0, .02, .15); staff.torso.add(ly); const card = new THREE.Mesh(new THREE.BoxGeometry(.1, .13, .01), lam({ color: '#ffffff' })); card.position.set(0, -.15, .16); staff.torso.add(card); }
+    // まるい つくえ 2つ（ノートパソコン・まるいす）と 対戦中の 学生
+    const screens = [], players = [];
+    const roundT = (x, z, who) => {
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(.85, .85, .05, 28), lam({ color: '#f3efe6' })); top.position.set(x, .74, z); top.castShadow = top.receiveShadow = true; R.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .72, 10), lam({ color: '#6b7178' })); leg.position.set(x, .36, z); R.add(leg); R.circles.push([x, z, .95]);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, sx = x + Math.sin(a) * 1.15, sz = z + Math.cos(a) * 1.15;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .45, 14), lam({ color: ['#ffd23f', '#e5484d', '#2f9d5c', '#2f7fd6'][i] })); st.position.set(sx, .225, sz); st.castShadow = true; R.add(st); R.circles.push([sx, sz, .26]);
+        const lx = x + Math.sin(a) * .5, lz = z + Math.cos(a) * .5;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(.34, .02, .24), lam({ color: '#c9ced6' })); base.position.set(lx, .78, lz); base.rotation.y = a; R.add(base);
+        const sc = new THREE.Mesh(new THREE.BoxGeometry(.34, .22, .015), new THREE.MeshBasicMaterial({ color: '#3cc8ff' })); sc.position.set(x + Math.sin(a) * .38, .9, z + Math.cos(a) * .38); sc.rotation.y = a; sc.rotation.x = -.25; R.add(sc); screens.push(sc);
+        if (who[i]) { const c = makeChar({ outline: true, ...who[i] }); c.root.position.set(sx, -.36, sz); c.root.rotation.y = a + Math.PI; R.add(c.root);
+          for (const l of [c.L, c.R]) { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.5; l.sh.rotation.x = -.8; l.el.rotation.x = -.7; } players.push(c); } }
+    };
+    roundT(-10.6, -3.7, [{ hair: '#1b1b1b', shirt: '#e8742a', sleeve: '#e8742a', collar: '#fff', stripe: '#e8742a', pants: '#24345a' }, null, { hair: '#6b3a22', shirt: '#9b5de5', sleeve: '#9b5de5', collar: '#fff', stripe: '#9b5de5', pants: '#2b2f3a', long: true }, null]);
+    roundT(-3.6, -3.7, [null, { hair: '#2a2422', shirt: '#2f9d5c', sleeve: '#2f9d5c', collar: '#fff', stripe: '#2f9d5c', pants: '#24345a', pack: '#2b3a5e' }, null, null]);
+    // ソファ（左の かべ）と ホワイトボード
+    R.box(-hx, -8.6, -hx + .9, -5.4, .42, '#2f8fb8', { solid: true }); R.box(-hx, -8.6, -hx + .25, -5.4, .9, '#2f8fb8', { parent: R.left });
+    { const wb = sign(2.6, 1.3, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#9aa3ab'; g.lineWidth = 10; g.strokeRect(0, 0, w, h);
+        g.strokeStyle = '#2f7fd6'; g.lineWidth = 6; g.beginPath(); g.ellipse(w * .3, h * .5, w * .2, h * .28, 0, 0, 7); g.stroke(); g.fillStyle = '#e5484d'; g.font = F(800, 28); g.fillText('スタート →', w * .1, h * .2);
+        g.fillStyle = '#2b3445'; g.font = F(800, 26); ['① へやを つくる', '② 番号を 教える', '③ みんな そろったら', '　 スタート！'].forEach((t, i) => g.fillText(t, w * .56, h * .22 + i * 36)); }, 110);
+      wb.rotation.y = Math.PI / 2; wb.position.set(-hx + .05, 1.8, -2.6); R.left.add(wb); }
+    // 観葉植物
+    for (const [x, z] of [[-1.6, -hz + .6], [12.3, 7.4], [-12.4, 7.4], [-2.7, 8.7]]) { R.box(x - .25, z - .25, x + .25, z + .25, .5, '#b5643c', { solid: true }); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 1), lam({ color: '#3f8f4a', flatShading: true })); b.position.set(x, 1.0, z); b.castShadow = true; R.add(b); }
+    inst.count = ni; inst.castShadow = true; R.add(inst);
+    // ---- 読書中の 学生
+    const LOOKS = [
+      { hair: '#1b1b1b', shirt: '#2f7fd6', sleeve: '#2f7fd6', collar: '#fff', stripe: '#2f7fd6', pants: '#24345a' },
+      { hair: '#6b3a22', shirt: '#f4f1ea', sleeve: '#f4f1ea', collar: '#d9a441', stripe: '#f4f1ea', pants: '#2b2f3a', long: true },
+      { hair: '#3b2a22', shirt: '#a83a5e', sleeve: '#a83a5e', collar: '#fff', stripe: '#a83a5e', pants: '#24345a', long: true, longSleeve: true },
+    ];
+    const readers = [[0, 0], [5, 1], [11, 2]].map(([si, li]) => { const [x, z, s] = seats[si]; const c = makeChar({ outline: true, ...LOOKS[li] }); c.root.position.set(x, -.36, z + s * .78); c.root.rotation.y = s > 0 ? Math.PI : 0; R.add(c.root);
+      for (const l of [c.L, c.R]) { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.5; l.sh.rotation.x = -.95; l.el.rotation.x = -.9; }
+      put(x, .77, z + s * .3, .3, .02, .22, '#f7f7f2'); return c; });
+    inst.count = ni;
+    R.npc = { c: staff, x: STX, z: STZ, ry: 0, name: 'ユイさん' };
+    R.olSpot = { x: STX, z: STZ + 1.9, ry: Math.PI };
+    const [r0x, r0z, r0s] = seats[0];
+    R.talks = [
+      { fl: 0, id: 'online', c: staff, x: STX, z: STZ, tx: STX, tz: STZ + 1.6, r: 1.5, name: 'ユイさん', sub: 'ラーニングコモンズの 学生スタッフ', col: '#1e88c8', act: 'オンライン対戦', icon: '対' },
+      { fl: 0, c: lib1, x: 7.4, z: 1.95, tx: 7.4, tz: 4.3, r: 1.6, name: 'モリさん', sub: '図書館の 司書さん', col: '#5b8f3a', act: '話しかける', icon: '!',
+        lines: ['いらっしゃいませ。ここは 愛媛大学図書館です。', '本を さがすときは、たなの はしの 番号を 見てね。\nスポーツの 本は 「780」の たなに あるよ。', 'オンライン対戦が したいなら、左おくの ラーニングコモンズへ どうぞ。\nあそこは 話しても だいじょうぶな エリアなの。'] },
+      { fl: 0, c: readers[0], x: r0x, z: r0z + r0s * .78, tx: r0x + 1.3, tz: r0z + r0s * 1.4, r: 1.2, name: '本を 読んでいる 学生', sub: '理学部 3年', col: '#2f7fd6', act: '話しかける', icon: '!', look: false,
+        lines: ['（しーっ。本に 集中しているみたいだ）', '……この 「はやく 走るための からだの 使いかた」って 本、\nけっこう おもしろいよ。……あ、ここでは 小さい 声でね。'] },
+      { fl: 0, c: players[0], x: players[0].root.position.x, z: players[0].root.position.z, tx: -10.6, tz: -1.7, r: 1.3, name: '対戦中の 学生', sub: '工学部 2年', col: '#e8742a', act: '話しかける', icon: '!', look: false,
+        lines: ['よっしゃー、1位！\n……あっ、ここは 話しても いい エリアだから セーフ！', 'へや番号を 教えたら、となりの 町の 友だちとも\nいっしょに 走れるんだよ。'] },
+      { fl: 0, x: -5.0, z: 7.0, tx: -5.0, tz: 7.9, r: 1.2, name: '新着図書', sub: '図書館 1F', col: '#d9a441', act: '見る', icon: '本',
+        lines: ['今月の 新着図書：\n『キャンパス さんぽ ガイド』『松山城 たんけん ブック』', '『ランニング 科学 入門』『世界の マラソン コース』\n……走る 本が 多いみたいだ。'] },
+    ];
+    R.anim.push((dt, t, player) => {
+      const face = (c, want0, rng = 6) => { const ex = player.x - c.root.position.x, ez = player.z - c.root.position.z, nr = Math.hypot(ex, ez) < rng;
+        const want = nr ? Math.atan2(ex, ez) : want0; let da = want - c.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); c.root.rotation.y += da * Math.min(1, dt * 4); return nr; };
+      // 学生スタッフ：近くに 来たら こっちを 向いて 手を ふる
+      const nr = face(staff, Math.sin(t * .4) * .3);
+      staff.R.sh.rotation.set(nr ? -.2 : -.1, 0, nr ? -2.5 + Math.sin(t * 8) * .3 : 0); staff.R.el.rotation.x = nr ? -.2 : -.4; staff.head.rotation.z = Math.sin(t * .9) * .05;
+      face(lib1, 0, 5); lib1.R.sh.rotation.x = -.5 + Math.sin(t * 1.6) * .1; lib1.R.el.rotation.x = -1.1;
+      for (const c of readers) { const k = c.root.position.x * 3 + c.root.position.z; c.head.rotation.x = .3 + Math.sin(t * .6 + k) * .05; c.R.sh.rotation.x = -.95 + Math.max(0, Math.sin(t * .5 + k)) * .2; }
+      players.forEach((c, i) => { if (i === 0 && Math.sin(t * .7) > .6) { c.R.sh.rotation.set(-2.9, 0, .2); c.L.sh.rotation.set(-2.9, 0, -.2); c.R.el.rotation.x = c.L.el.rotation.x = -.1; } // ばんざい！
+        else { c.R.sh.rotation.set(-.8 + Math.sin(t * 9 + i) * .06, 0, 0); c.L.sh.rotation.set(-.8 + Math.sin(t * 9 + i + 1) * .06, 0, 0); c.R.el.rotation.x = c.L.el.rotation.x = -.7; } });
+      screens.forEach((s, i) => s.material.color.setHSL(.55 + Math.sin(t * 2 + i) * .04, .8, .6 + Math.sin(t * 3.1 + i * 1.7) * .08));
+    });
+    R.spawn = R.doorSpawn(0);
+    return R;
+  }
+
+  return { shop: shop(), gym: gym(), museum: museum(), kogaku: kogaku(), base: base(), coop: coop(), cafe: cafe(), kogi: kogi(), lib: lib() };
 }
 
 // 愛大ミュージアムの どうぶつ（かけっこの 相手）

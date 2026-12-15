@@ -2974,6 +2974,7 @@ const SPECIAL = {
   rankBoard: { far: 6, act: () => '見る', go: boardTalk },
   lecture: { far: 10, act: () => '授業を受ける', go: lectureTalk },
   ghost: { far: 9, act: () => 'おばけ迷路', go: ghostTalk },
+  online: { far: 9, act: () => 'オンライン対戦', go: onlineTalk },
   rival: { far: 9, act: () => 'ランクアップ戦', go: rivalTalk, hide: () => !rivalFor(), name: () => { const r = rivalFor(); return r ? r.name : ''; } },
 };
 const chime = () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .2, i * .08));
@@ -3462,8 +3463,8 @@ function syncHeroProps() {
 }
 
 // ---------------------------------------------------------------- 建物の中：愛大ショップ・第1体育館（トレーニング）・愛大ミュージアム・工学部本館
-let room = null, ROOMS = null, roomFrom = null, SHOPD = null, GYMD = null, COOPD = null, CAFED = null, KOGID = null, MUSD = [], KOGD = [];
-const enterables = () => [SHOPD, GYMD, COOPD, CAFED, KOGID, ...MUSD, ...KOGD].filter(Boolean);
+let room = null, ROOMS = null, roomFrom = null, SHOPD = null, GYMD = null, COOPD = null, CAFED = null, KOGID = null, LIBD = null, MUSD = [], KOGD = [];
+const enterables = () => [SHOPD, GYMD, COOPD, CAFED, KOGID, LIBD, ...MUSD, ...KOGD].filter(Boolean);
 function setupDoors() {
   const f = n => DOORS.find(d => d.b && d.b.n === n);
   const s = f('愛大ショップ'), g = f('第1体育館');
@@ -3475,6 +3476,8 @@ function setupDoors() {
   if (cw) CAFED = { ...cw, label: '生協食堂', icon: '食', room: 'cafe', col: '#cc4b37', text: '生協食堂', sub: '定食・カレー・うどん', mapLabel: '生協食堂' };
   const kb = f('共通講義棟B');
   if (kb) KOGID = { ...kb, label: '共通講義棟B', icon: '講', room: 'kogi', col: '#3d5a80', text: '共通講義棟B', sub: '大講義室・授業を 受けよう', mapLabel: '共通講義棟B（授業）' };
+  const lb = f('図書館');
+  if (lb) LIBD = { ...lb, label: '図書館', icon: '図', room: 'lib', col: '#5b8f3a', text: '図書館', sub: 'オンライン対戦コーナー', mapLabel: '図書館（オンライン対戦）' };
   const mus = { label: '愛大ミュージアム', icon: '館', room: 'museum', col: '#5b4a9a', text: '愛大ミュージアム', sub: 'どうぶつと かけっこ！' };
   const mS = DOORS.find(d => d.b && d.b.n === '愛大ミューズ' && Math.hypot(d.x + 81.52, d.z + 11.36) < 1.5), mE = DOORS.find(d => d.extra === 'museumE');
   MUSD = [];
@@ -3496,17 +3499,18 @@ function setupDoors() {
     animated.push(t => { const k = (t * .8) % 1; ring.scale.setScalar(.7 + k * .5); ring.material.opacity = .75 * (1 - k); });
   }
 }
-function enterRoom(d) {
+function enterRoom(d, spot, then) {
   if (state !== 'play' || !ROOMS) return;
   state = 'fade'; freeze();
   fadeTo(() => {
     room = ROOMS[d.room]; roomFrom = d; room.scene.add(hero.root); player.gy = 0; if (room.setFloor) room.setFloor(0);
-    const sp = room.doorSpawn(d.rdoor || 0); player.x = sp.x; player.z = sp.z; player.ry = sp.ry; player.vx = player.vz = player.vy = 0; player.y = 0; player.air = false;
+    const sp = spot || room.doorSpawn(d.rdoor || 0); player.x = sp.x; player.z = sp.z; player.ry = sp.ry; player.vx = player.vz = player.vy = 0; player.y = 0; player.air = false;
     cam.yaw = 0; cam.tx = player.x; cam.tz = player.z; cam.ty = 1.25; cam.cur = cam.distT; cam.pk = 0; camAnim = null;
     hero.root.position.set(player.x, .1, player.z); hero.root.rotation.y = player.ry;
     if (room.id === 'cafe') syncCafe();
     $('#hud').classList.add('indoor'); locate(); state = 'play'; canvas.focus();
     toast(room.enterMsg || (room.id === 'shop' ? '愛大ショップに 入った' : 'トレーニングルームに 入った'));
+    if (then) setTimeout(then, 450);
   });
 }
 function exitRoom(i = 0) {
@@ -3558,7 +3562,25 @@ $('#wEcI').innerHTML = ICON.coin; $('#wEpI').innerHTML = ICON.pt;
 onChange(() => { updWallet(); updAbil(); updRank(); if (hero) makeHero(); });
 updAbil();
 $('#bagBtn').onclick = () => openBagMenu();
-// オンライン対戦（左上のボタン／ポーズ／タイトル／さそいリンク #r1234）
+// 図書館 1F：ラーニングコモンズの オンライン対戦コーナー（学生スタッフの ユイさん）
+let olSeen = false;
+function onlineTalk(q) {
+  if (!talkTo({ ...q, ...facePos(q) })) return;
+  const ask = { t: 'オンライン対戦を はじめる？', ask: true, yes: 'はじめる', no: 'やめておく' };
+  say(olSeen ? [{ t: 'また 来てくれたんだね！\nきょうも だれかと 走る？' }, ask]
+    : [{ t: 'ようこそ、ラーニングコモンズへ！\nここの パソコンで オンライン対戦が できるよ。' },
+      { t: '「へやを つくる」と 4けたの へや番号が 出るから、\n友だちに 教えてね。はなれた 場所からでも 同じ レースに 入れるよ。' },
+      { t: '最大 4人まで いっしょに 走れるよ。\nみんな そろったら、へやを つくった 人が スタート！' }, ask]);
+  olSeen = true;
+  dlg.onYes = ans(() => { endTalk(); onlineMenu(); });
+  dlg.onNo = () => say([{ t: 'いつでも 来てね。\n友だちと いっしょに 来るのも おすすめだよ！' }]);
+}
+// タイトルの「オンライン対戦」・さそいリンク（#r1234）：図書館の オンライン対戦コーナーから はじめる
+function goLibOnline(code) {
+  if (!LIBD || !ROOMS || !ROOMS.lib) { onlineMenu(code); return; }
+  enterRoom(LIBD, ROOMS.lib.olSpot, () => onlineMenu(code));
+}
+// オンライン対戦（図書館の ユイさん／タイトル／さそいリンク #r1234）
 function onlineMenu(code) {
   if (state === 'pause') show('#pause', false); else if (state !== 'play') return;
   state = 'menu'; menuNpc = null; freeze(); show('#touch', false);
@@ -3567,8 +3589,6 @@ function onlineMenu(code) {
     back: (hideRace, then) => { $('#fade').classList.add('on'); setTimeout(() => { hideRace(); show('#hud', true); keys.clear(); input.jump = false; state = 'menu'; then(); setTimeout(() => $('#fade').classList.remove('on'), 60); }, 380); },
     done: menuDone });
 }
-$('#onlineBtn').onclick = () => onlineMenu();
-$('#pOnlineBtn').onclick = () => onlineMenu();
 const inviteCode = () => { const m = /^#r(\d{4})$/.exec(location.hash || ''); return m ? m[1] : ''; };
 
 // ---------------------------------------------------------------- input
@@ -3687,13 +3707,13 @@ function puff(x, z) { let d = dust.find(d => d.life <= 0); if (!d) { if (dust.le
 // ---------------------------------------------------------------- state machine
 let state = 'loading'; let camAnim = null;
 const show = (id, on) => $(id).classList.toggle('hide', !on);
-function startGame() {
+function startGame(inLib) {
   show('#title', false); show('#hud', true); if (isTouch) show('#touch', true);
   state = 'play'; camAnim = { t: 0, from: camera.position.clone(), fromQ: camera.quaternion.clone() };
   player.time = 0; player.dist = 0;
   document.body.classList.toggle('touch', isTouch);
   hint(isTouch ? '左側をなぞって走る／右側をなぞってカメラ' : 'WASD / 矢印キーで走る　Shiftでダッシュ　Spaceでジャンプ　ドラッグでカメラ', 7);
-  setTimeout(() => toast('正門からスタート！'), 900);
+  if (!inLib) setTimeout(() => toast('正門からスタート！'), 900);
   setTimeout(() => { if (state === 'play' && !P.tut) toast('ハルトに 話しかけてみよう！'); }, 3600);
   canvas.focus();
 }
@@ -3702,8 +3722,8 @@ function resume() { state = 'play'; show('#pause', false); canvas.focus(); }
 function toTitle() { clearMeal(); show('#pause', false); show('#hud', false); show('#touch', false); show('#title', true); state = 'title'; resetPlayer(); }
 function toggleMap() { const m = $('#mapModal'); if (m.classList.contains('hide')) { drawBig(); show('#mapModal', true); state = 'map'; } else { show('#mapModal', false); state = 'play'; } }
 function resetPlayer() { player.x = START.x; player.z = START.z; player.ry = START.ry; player.vx = player.vz = player.vy = 0; player.y = 0; cam.yaw = START.ry + Math.PI; }
-$('#startBtn').onclick = () => { startGame(); const c = inviteCode(); if (c) setTimeout(() => onlineMenu(c), 700); };
-$('#olTitleBtn').onclick = () => { startGame(); setTimeout(() => onlineMenu(inviteCode()), 500); };
+$('#startBtn').onclick = () => { const c = inviteCode(); startGame(!!c); if (c) goLibOnline(c); };
+$('#olTitleBtn').onclick = () => { startGame(true); goLibOnline(inviteCode()); };
 $('#howBtn').onclick = () => show('#howto', true);
 $('#pBagBtn').onclick = () => openBagMenu();
 $('#pHowBtn').onclick = () => { show('#pause', false); show('#howto', true); };
