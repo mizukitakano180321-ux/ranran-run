@@ -2,14 +2,13 @@
 // 正門 → 南加記念ホール（晴水モニュメント）→ ローズガーデン → 図書館（せせらぎ）→ 愛大ミューズ（歴史を学ぶ庭）→ グリーンプラザ → 工学部
 // 絵の しくみは 旅行レース（trip.js / tripart.js）と 同じ。ここでは 名所（MID）・街なみ（ROW）・道ばた（NEAR）を 足すだけ。
 // たてものの 色や 形は 3Dの キャンパス（game.js：写真から 作った もの）に あわせている。
-import { c, TAU, hsh, R, E, Pg, L, RR, sh, put, MID, NEAR, ROW, MW, tree, TF, pk } from './tripart.js';
+import { c, TAU, hsh, R, E, Pg, L, RR, sh, put, MID, NEAR, ROW, MW, TF, pk } from './tripart.js';
 import { makeLeg } from './trip.js';
 
 // ---------------------------------------------------------------- 小さな 道具
 const FR = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif';
 function grid(x0, y0, x1, y1, ww, wh, gx, gy, col, fr) { for (let y = y0; y + wh <= y1 + .01; y += gy) for (let x = x0; x + ww <= x1 + .01; x += gx) { if (fr) R(fr, x - 1.5, y - 1.5, ww + 3, wh + 3); R(col, x, y, ww, wh); } }
 function vtxt(txt, x, y, size, col) { [...txt].forEach((ch, k) => TF(ch, x, y + k * size * 1.08, size, col, FR, 900)); }
-function shade(x, y, w, h, a = .1) { c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(x, y, w, h); }
 // クスノキ（まるく こんもり）
 const kusu = (x, y, s = 1, seed = 0) => put(x, y, s, () => {
   L('#5d4636', 8, [0, 0, -2, -34]); L('#5d4636', 4, [-1, -26, -16, -42]); L('#5d4636', 4, [0, -30, 15, -46]);
