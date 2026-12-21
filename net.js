@@ -98,11 +98,13 @@ export class Room {
   constructor(me, okD, opt = {}) {
     this.id = Math.random().toString(36).slice(2, 10); this.q = 0; this.me = me; this.okD = okD;
     this.kind = /^[a-z]$/.test(opt.kind || '') ? opt.kind : 'r'; this.max = opt.max || MAXP;
+    this.goals = Array.isArray(opt.goals) && opt.goals.length ? opt.goals.slice() : GOALS; // えらべる きょり（体験版は コースも）
     this.code = ''; this.j = Date.now(); this.peers = new Map(); this.seen = new Set(); this.seenQ = [];
     this.g = 100; this.eq = false; this.r = 0; this.ph = 'lobby'; this.race = null; this.ls = new Set();
     this.conns = brokerList().map(u => new Conn(u, (t, s) => this.recv(t, s), () => this.emit('net')));
     this.tick = setInterval(() => this.beat(), 500); this.lastP = 0;
   }
+  goal0() { return this.goals.includes(100) ? 100 : this.goals[0]; }
   on(f) { this.ls.add(f); return () => this.ls.delete(f); }
   emit(what, x) { for (const f of this.ls) { try { f(what, x); } catch (e) { console.error(e); } } }
   get online() { return this.conns.some(c => c.ok); }
@@ -132,7 +134,7 @@ export class Room {
   host() { const s = this.seats()[0]; return s ? s.id : this.id; }
   isHost() { return this.host() === this.id; }
   hostCfg() { const h = this.host(); if (h === this.id) return { g: this.g, eq: this.eq }; const p = this.peers.get(h); return p ? { g: p.g, eq: p.eq } : { g: this.g, eq: this.eq }; }
-  setCfg(g, eq) { if (GOALS.includes(g)) this.g = g; this.eq = !!eq; this.send({ k: 'p' }); this.emit('room'); }
+  setCfg(g, eq) { if (this.goals.includes(g)) this.g = g; this.eq = !!eq; this.send({ k: 'p' }); this.emit('room'); }
   // ---- 送る
   send(m) {
     if (!this.code) return;
@@ -194,7 +196,7 @@ export class Room {
     if (m.k === 'go') { // ホストの スタート（自分が ホストなら、もどってきた 自分の メッセージで はじめる）
       const r = m.r | 0, ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string').slice(0, MAXP) : [];
       if (r <= this.r || !ids.includes(this.id) || (m.i !== this.id && m.i !== this.host())) return;
-      this.begin({ r, g: GOALS.includes(+m.g) ? +m.g : 100, eq: !!m.eq, ids });
+      this.begin({ r, g: this.goals.includes(+m.g) ? +m.g : this.goal0(), eq: !!m.eq, ids });
       return;
     }
     if (m.i === this.id) return;
@@ -204,7 +206,7 @@ export class Room {
     const old = this.peers.get(m.i), p = old || {};
     const nw = !old;
     p.n = clean(m.n, 10) || 'だれか'; p.lk = cleanLook(m.lk, this.okD); p.j = num(m.j, 0, 9e15, Date.now()); p.ph = ['lobby', 'race'].includes(m.ph) ? m.ph : 'lobby'; p.r = num(m.r, 0, 1e6) | 0; p.at = Date.now();
-    if (m.g !== undefined) { p.g = GOALS.includes(+m.g) ? +m.g : 100; p.eq = !!m.eq; }
+    if (m.g !== undefined) { p.g = this.goals.includes(+m.g) ? +m.g : this.goal0(); p.eq = !!m.eq; }
     this.peers.set(m.i, p);
     // レース中の 相手の 走り
     const R = this.race, o = R && R.opp.get(m.i);

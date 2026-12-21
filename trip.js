@@ -148,7 +148,7 @@ export function makeLeg(co) {
   const segs = co.segs.map((s, i) => ({ ...s, a: goal * i / n, b: goal * (i + 1) / n }));
   const items = co.items.filter(it => it.km < km).map(it => ({ ...it, pos: it.km * 1000 / K }));
   const f = Math.max(.22, Math.min(.5, 100 / (goal / n)));
-  return { K, km, goal, segs, items, f, goalName: co.goalName, course: co };
+  return { K, km, goal, segs, items, f, goalName: co.goalName, course: co, boost: co.boost || { sec: 30, mul: 3 } };
 }
 export const fmtKm = m => (m * K / 1000).toFixed(m * K < 10000 ? 2 : 1) + 'km';
 export function segAt(leg, d) { for (const s of leg.segs) if (d < s.b) return s; return leg.segs[leg.segs.length - 1]; }
@@ -411,8 +411,8 @@ export function drawTripHud(ctx, leg, V, boostT, icon) {
   const km = (V.dist * K / 1000).toFixed(2), tx = `${km} / ${leg.km}km`; c.font = '900 13px "M PLUS Rounded 1c",sans-serif'; const w2 = c.measureText(tx).width + 22;
   RR('rgba(27,40,71,.82)', 18 + w, 15, w2, 24, 12); c.fillStyle = '#fff'; c.fillText(tx, 29 + w, 28);
   if (boostT > 0) {
-    const bw = 210, p = Math.min(1, boostT / 30); RR('rgba(255,247,214,.95)', 12, 48, bw, 34, 17); RR('#f2b705', 16, 74, (bw - 8) * p, 5, 3);
-    c.fillStyle = '#7a4a00'; c.font = '900 15px "M PLUS Rounded 1c",sans-serif'; c.fillText(`${icon || '⚡'} 3倍速！ あと ${Math.ceil(boostT)}秒`, 26, 63);
+    const B = leg.boost || { sec: 30, mul: 3 }, bw = 210, p = Math.min(1, boostT / B.sec); RR('rgba(255,247,214,.95)', 12, 48, bw, 34, 17); RR('#f2b705', 16, 74, (bw - 8) * p, 5, 3);
+    c.fillStyle = '#7a4a00'; c.font = '900 15px "M PLUS Rounded 1c",sans-serif'; c.fillText(`${icon || '⚡'} ${B.mul}倍速！ あと ${Math.ceil(boostT)}秒`, 26, 63);
   }
   c.restore();
 }

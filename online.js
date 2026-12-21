@@ -25,13 +25,14 @@ const show = (s, on) => $(s).classList.toggle('hide', !on);
 const msg = (t, bad) => { const m = $('#olMsg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
 
 // opts: { code, icons, wear(), mods(), reward(ec, ep), race(cfg, after), back(hideRace, then), done() }
+//       体験版など：kind（へやの しゅるい）、goals（えらべる きょり）、raceCfg(g)（きょりごとの レース設定）、pages（外で ひらく ページ）、homeTxt
 export function openOnline(opts) {
   O = opts; wire();
   show('#online', true); msg('');
   $('#olName').value = pref.n; drawChars();
   if (!NET_OK || inArtifact()) { show('#olAway', true); show('#olEntry', false); show('#olRoom', false); $('#olNet').textContent = ''; $('#olClose').focus(); return; }
   show('#olAway', false);
-  if (!room) { room = new Room({ n: pref.n, lk: myLook() }, okD); room.on(onRoom); room.connect(); }
+  if (!room) { room = new Room({ n: pref.n, lk: myLook() }, okD, { kind: opts.kind, goals: opts.goals }); if (!room.goals.includes(room.g)) room.g = room.goal0(); room.on(onRoom); room.connect(); }
   room.me.lk = myLook();
   netStatus(); clearTimeout(netT); netT = setTimeout(netStatus, 9000);
   if (room.code) toRoom(); else toEntry();
@@ -50,7 +51,7 @@ function wire() {
   $('#olLeave').onclick = () => { if (room) room.leave(); toEntry(); };
   $('#olClose').onclick = closeAll;
   $('#olCopy').onclick = copyLink;
-  $('#olAwayA').href = PAGES;
+  $('#olAwayA').href = (O && O.pages) || PAGES;
   document.querySelectorAll('#olGoal button').forEach(b => b.onclick = () => room && room.isHost() && room.setCfg(+b.dataset.g, room.eq));
   document.querySelectorAll('#olEq button').forEach(b => b.onclick = () => room && room.isHost() && room.setCfg(room.g, b.dataset.eq === '1'));
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#online').classList.contains('hide')) { e.preventDefault(); closeAll(); } });
@@ -146,6 +147,8 @@ function goRace() {
     mods: R.eq ? {} : (O.mods ? O.mods() : {}), talk: NET_TALK,
     net: { opps: () => [...R.opp.values()], state: x => room && room.race === R && room.state(x), board: () => board(R) },
   };
+  if (O.raceCfg) { const x = O.raceCfg(R.g) || {}; delete x.net; Object.assign(cfg, x); }
+  if (O.homeTxt) cfg.homeTxt = O.homeTxt;
   O.race(cfg, (res, hideRace) => afterRace(R, res, hideRace));
 }
 // 順位：ゴールした 人を タイム順に。みんな ゴールするか、やめるか、切れたら 決まり

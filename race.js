@@ -60,7 +60,9 @@ function fresh() {
     tripB: 0, tripIcon: '', myGot: [], kidGot: [], seg: null, T: 0, opp: [] };
 }
 const comboMul = () => 1 + Math.min(st.M.cap, st.combo * st.M.per);
-const boostMul = () => (st.boostT > 0 ? 1.3 : 1) * (st.tripB > 0 ? 3 : 1); // 旅行レースの ご当地アイテムで 3倍
+// 旅行レースの ご当地アイテム：ふつうは 30秒 3倍。コースごとに かえられる（cfg.trip.boost）
+const TB = () => (cfg && cfg.trip && cfg.trip.boost) || { sec: 30, mul: 3 };
+const boostMul = () => (st.boostT > 0 ? 1.3 : 1) * (st.tripB > 0 ? TB().mul : 1);
 
 // src: 'key'（キー・ボタン）か 'cam'（カメラ）。STEP DASH! と同じく、手で押す一歩は連打よけをして加速を9割にする
 function stepFoot(foot, src = 'key') {
@@ -131,10 +133,10 @@ function tick() {
   k.prev = k.d;
   if (cfg.net) netOpp(dt);
   else if (k.d < cfg.goal) {
-    const v = ((cfg.kidKmh / 3.6) * Math.min(1, .45 + st.t * .7) + Math.sin(st.t * 1.7) * .12) * (k.boostT > 0 ? 3 : 1);
+    const v = ((cfg.kidKmh / 3.6) * Math.min(1, .45 + st.t * .7) + Math.sin(st.t * 1.7) * .12) * (k.boostT > 0 ? TB().mul : 1);
     k.d += v * dt; k.stride += v * .13 / (k.boostT > 0 ? 2 : 1);
     if (k.boostT > 0) k.boostT -= dt;
-    if (cfg.trip) cfg.trip.items.forEach((it, i) => { if (!st.kidGot[i] && k.d >= it.pos) { st.kidGot[i] = true; k.boostT = 30; if (st.phase === 'running') coach(`${it.icon} ${it.name}、いただき！`, 2, 'kidItem' + i); } });
+    if (cfg.trip) cfg.trip.items.forEach((it, i) => { if (!st.kidGot[i] && k.d >= it.pos) { st.kidGot[i] = true; k.boostT = TB().sec; if (st.phase === 'running') coach(`${it.icon} ${it.name}、いただき！`, 2, 'kidItem' + i); } });
     if (k.d >= cfg.goal) { k.d = cfg.goal; if (k.fin === null && st.phase === 'running') { k.fin = st.t; coach(TALK.kidfin, 2.6, 'kidfin'); } }
   }
   k.spd = (k.d - k.prev) * 60;
@@ -148,7 +150,7 @@ function tick() {
   if (st.boostT > 0) st.boostT -= dt;
   if (st.tripB > 0) st.tripB -= dt;
   if (cfg.trip) {
-    cfg.trip.items.forEach((it, i) => { if (!st.myGot[i] && st.dist >= it.pos) { st.myGot[i] = true; st.tripB = 30; st.tripIcon = it.icon; banner(`${it.icon} ${it.name}！ 30秒 3倍速！`, 1500); [660, 880, 1175, 1568].forEach((f, j) => tone(f, .16, 'triangle', .1, 0, j * .06)); } });
+    cfg.trip.items.forEach((it, i) => { if (!st.myGot[i] && st.dist >= it.pos) { st.myGot[i] = true; st.tripB = TB().sec; st.tripIcon = it.icon; banner(`${it.icon} ${it.name}！ ${TB().sec}秒 ${TB().mul}倍速！`, 1500); [660, 880, 1175, 1568].forEach((f, j) => tone(f, .16, 'triangle', .1, 0, j * .06)); } });
     const sg = segAt(cfg.trip, st.dist); if (sg !== st.seg) { if (st.seg) banner('📍 ' + sg.name, 1300); st.seg = sg; }
   }
   const v = st.spd * comboMul() * boostMul();
@@ -591,8 +593,8 @@ function drawNetOpps(pre) {
 }
 function drawRunners() {
   const pre = st.phase === 'ready' || st.phase === 'countdown', k = st.kid;
-  if (cfg.net) drawNetOpps(pre); else {
   const ks = LS[1] * .92, kf = LF[1], rel = k.d - st.dist, kx = sxl(k.d, kf), krun = pre || k.spd > .3;
+  if (cfg.net) drawNetOpps(pre); else {
   const nm = cfg.name;
   if (kx > TW + 30) tagAt(TW - 90, kf - 40 * ks, KIDL.tag, '▶ ' + nm + ' +' + fmtD(rel));
   else if (kx < -30) tagAt(90, kf - 40 * ks, KIDL.tag, '◀ ' + nm + ' -' + fmtD(-rel));
@@ -607,14 +609,14 @@ function drawRunners() {
     g.addColorStop(0, 'rgba(255,214,90,.6)'); g.addColorStop(1, 'rgba(255,214,90,0)'); tc.fillStyle = g; tc.fillRect(px - 190 * ps, LF[3] - 280 * ps, 380 * ps, 320 * ps);
     for (let i = 0; i < 5; i++) { const a = t * 6 + i * 1.26; circ(px + Math.cos(a) * 80 * ps, LF[3] - 110 * ps + Math.sin(a) * 110 * ps, 4, 'rgba(255,250,200,.9)'); }
   }
-  if (cfg.trip && st.kid.boostT > 0 && kx > -40 && kx < TW + 40) { const g = tc.createRadialGradient(kx, kf - 90 * ks, 6, kx, kf - 90 * ks, 130 * ks); g.addColorStop(0, 'rgba(255,214,90,.45)'); g.addColorStop(1, 'rgba(255,214,90,0)'); tc.fillStyle = g; tc.fillRect(kx - 150 * ks, kf - 240 * ks, 300 * ks, 260 * ks); }
+  if (cfg.trip && !cfg.net && st.kid.boostT > 0 && kx > -40 && kx < TW + 40) { const g = tc.createRadialGradient(kx, kf - 90 * ks, 6, kx, kf - 90 * ks, 130 * ks); g.addColorStop(0, 'rgba(255,214,90,.45)'); g.addColorStop(1, 'rgba(255,214,90,0)'); tc.fillStyle = g; tc.fillRect(kx - 150 * ks, kf - 240 * ks, 300 * ks, 260 * ks); }
   if (st.boostT > 0) { // エレクトロブースト中は 電気をまとう
     const t = performance.now() / 1000, g = tc.createRadialGradient(px, LF[3] - 110 * ps, 10, px, LF[3] - 110 * ps, 150 * ps);
     g.addColorStop(0, 'rgba(120,230,255,.55)'); g.addColorStop(1, 'rgba(120,230,255,0)'); tc.fillStyle = g; tc.fillRect(px - 170 * ps, LF[3] - 270 * ps, 340 * ps, 300 * ps);
     tc.strokeStyle = '#e9fbff'; tc.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = t * 9 + i * 2.1, r = 70 * ps; let x = px + Math.cos(a) * r, y = LF[3] - 110 * ps + Math.sin(a) * r * 1.3; tc.beginPath(); tc.moveTo(x, y); for (let j = 0; j < 3; j++) { x += (Math.random() - .5) * 26; y += 14; tc.lineTo(x, y); } tc.stroke(); }
   }
   drawSideHuman(px, LF[3], ps, st.stride * .18, MEL, prun);
-  const fx = st.phase !== 'running' ? '' : st.tripB > 0 ? ' ' + st.tripIcon + '×3' : st.boostT > 0 ? ' ⚡' : (st.M.rocket && st.t < 2) ? ' 🚀' : (st.M.spurt && cfg.goal - st.dist < 20) ? ' 🔥' : '';
+  const fx = st.phase !== 'running' ? '' : st.tripB > 0 ? ' ' + st.tripIcon + '×' + TB().mul : st.boostT > 0 ? ' ⚡' : (st.M.rocket && st.t < 2) ? ' 🚀' : (st.M.spurt && cfg.goal - st.dist < 20) ? ' 🔥' : '';
   tagAt(px, LF[3] - 215 * ps - 12, ME.tag, 'あなた' + fx);
 }
 function render() {
@@ -624,7 +626,7 @@ function render() {
     tc.fillStyle = '#5a5e65'; tc.fillRect(0, 0, TW, TH); // 前の コマが のこらないように
     drawTrip(tc, cfg.trip, V);
     const gx = sxw(cfg.goal) + SL; if (gx > -160 && gx < TW + 160) drawGoalGate(gx, LN[0]);
-    drawItems(tc, cfg.trip, V, st.myGot, st.kidGot); drawRunners(); drawTripHud(tc, cfg.trip, V, st.tripB, st.tripIcon);
+    drawItems(tc, cfg.trip, V, st.myGot, cfg.net ? cfg.trip.items.map(() => true) : st.kidGot); drawRunners(); drawTripHud(tc, cfg.trip, V, st.tripB, st.tripIcon);
   } else { drawSky(HZ); drawStands(t); drawTrack(); drawRunners(); }
   const hot = st.combo >= 4;
   if (!cfg.trip) [[PX + 190, 112], [PX - 160, 146]].forEach((d, i) => {
@@ -761,9 +763,9 @@ function showResult() {
   st.phase = 'result';
   if (cfg.net) {
     const altPct = st.steps > 1 ? Math.round(st.alts / (st.steps - 1) * 100) : 0;
-    $('#rEndBadge').textContent = 'オンライン対戦 ' + cfg.goal + 'm';
+    $('#rEndBadge').textContent = 'オンライン対戦 ' + (cfg.trip ? cfg.trip.course.name || goalTxt() : goalTxt());
     $('#rEndSay').textContent = `タイム ${fmtT(st.t)}・${st.steps}歩・最高時速 ${st.maxKmh.toFixed(1)}km・こうごに ${altPct}%`;
-    $('#rAgain').classList.remove('hide'); $('#rAgain').textContent = 'へやに もどる'; $('#rHome').textContent = 'キャンパスに もどる';
+    $('#rAgain').classList.remove('hide'); $('#rAgain').textContent = 'へやに もどる'; $('#rHome').textContent = cfg.homeTxt || 'キャンパスに もどる';
     st.endSig = ''; netResult(); $('#rEnd').classList.remove('hide'); $('#rAgain').focus();
     return;
   }
@@ -784,12 +786,12 @@ function showResult() {
   $('#rResMax').textContent = st.maxKmh.toFixed(1) + 'km/h';
   $('#rResAlt').textContent = altPct + '%';
   $('#rEndSay').textContent = won ? (altPct >= 90 ? SAY.winGood : SAY.win) : SAY.lose;
-  // 旅行レース：もう一回は ない（チケットが いる）。cfg.next が あるときだけ つぎの レースへ
-  const ag = $('#rAgain'); ag.classList.toggle('hide', !!cfg.trip && !cfg.next); ag.textContent = cfg.trip ? 'つぎの レースへ ▶' : 'もう一回';
-  $('#rHome').textContent = 'キャンパスにもどる';
+  // 旅行レース：もう一回は ない（チケットが いる）。cfg.next が あるときだけ つぎの レースへ（cfg.replay なら 同じ コースを もう一回）
+  const ag = $('#rAgain'), more = cfg.trip && !cfg.replay; ag.classList.toggle('hide', !!more && !cfg.next); ag.textContent = more ? 'つぎの レースへ ▶' : 'もう一回';
+  $('#rHome').textContent = cfg.homeTxt || 'キャンパスにもどる';
   $('#rEnd').classList.remove('hide'); (ag.classList.contains('hide') ? $('#rHome') : ag).focus();
 }
-function again() { if (cfg.net) return close('room'); if (!cfg.trip) return begin(); if (cfg.next) nextLeg(); else close(); }
+function again() { if (cfg.net) return close('room'); if (!cfg.trip || cfg.replay) return begin(); if (cfg.next) nextLeg(); else close(); }
 function nextLeg() { const n = typeof cfg.next === 'function' ? cfg.next() : cfg.next; cfg = { ...cfg, next: null, ...n }; if (cfg.trip) cfg.goal = cfg.trip.goal; st = null; applyCfg(); begin(); }
 // 1レースの結果を1回だけ知らせる（ごほうびはここで受けとる）
 function report() {
@@ -838,7 +840,7 @@ function readyUI() {
   if (cfg.ready) picked = new Set((cfg.ready() || []).filter(id => (cfg.items || []).some(i => i.id === id && i.n > 0)));
   const pa = MEL.d && portrait(MEL.d), pb = KIDL.d && portrait(KIDL.d);
   $('#rVs').innerHTML = (pa && pb ? `<span class="rvPics"><img src="${pa}" alt="">VS<img src="${pb}" alt=""></span>` : '') + `<b>${esc(cfg.name)}</b> 時速${cfg.kidKmh}km・${goalTxt()}` + (r && ic.coin ? `<span class="rvR">勝つと ${ic.coin}${r.ec} ${ic.pt}${r.ep}</span>` : '')
-    + (cfg.trip ? `<span class="rvTrip">🗺️ ${esc(cfg.trip.segs.map(s => s.name).join(' → '))}<br>${cfg.trip.items.length ? `とちゅうの ご当地アイテム ${cfg.trip.items.map(i => i.icon).join(' ')} を とると <b>30秒 3倍速！</b>` : 'ゴールまで 走りきろう！'}</span>` : '');
+    + (cfg.trip ? `<span class="rvTrip">🗺️ ${esc(cfg.trip.segs.map(s => s.name).join(' → '))}<br>${cfg.trip.items.length ? `とちゅうの ご当地アイテム ${cfg.trip.items.map(i => i.icon).join(' ')} を とると <b>${TB().sec}秒 ${TB().mul}倍速！</b>` : 'ゴールまで 走りきろう！'}</span>` : '');
   const box = $('#rItems'), list = (cfg.items || []).filter(i => i.n > 0);
   box.classList.toggle('hide', !list.length);
   box.innerHTML = list.length ? '<span class="riL">もちものを使う：</span>' + list.map(i => `<button class="riB${picked.has(i.id) ? ' on' : ''}" data-id="${esc(i.id)}" aria-pressed="${picked.has(i.id)}" title="${esc(i.desc || '')}"><i>${i.icon}</i>${esc(i.name)}<small>×${i.n}</small></button>`).join('') : '';
