@@ -13,6 +13,9 @@ import { openOnline } from './online.js';
 import { openGhost } from './ghost.js';
 
 const $ = s => document.querySelector(s);
+// 体験版（taiken.html）：同じ 3D キャンパスを 使い、メニューは taiken.js。3D の コースラン（crun.js）は ここで 動かす
+const TRIAL = document.documentElement.dataset.mode === 'trial';
+let CRUN = null; // 3D コースランの あいだ：{ step(dt, T), cam(dt, camera), bodies() }
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -3595,7 +3598,7 @@ const inviteCode = () => { const m = /^#r(\d{4})$/.exec(location.hash || ''); re
 const keys = new Set(); const input = { mx: 0, mz: 0, dash: false, jump: false, camDX: 0, camDY: 0, zoom: 0 };
 addEventListener('keydown', e => { if (state === 'menu') return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
   if (state === 'talk') { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (dlg.ask) { const f = document.activeElement; (f && f.closest && f.closest('#dlgChoices') ? f : $('#dlgYes')).click(); } else nextLine(); } else if (e.code === 'Escape') endTalk(); return; }
-  if (state === 'race' || state === 'menu' || state === 'fade' || state === 'warp' || state === 'eat') return;
+  if (state === 'race' || state === 'crun' || state === 'menu' || state === 'fade' || state === 'warp' || state === 'eat') return;
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && state === 'play' && ACT && !e.repeat) { e.preventDefault(); ACT.go(); return; }
   keys.add(e.code); if (e.code === 'Space') input.jump = true; if (e.code === 'Escape') { if (!$('#howto').classList.contains('hide')) closeModal($('#howto')); else if (state === 'play') pauseGame(); else if (state === 'pause') resume(); else if (state === 'map') toggleMap(); } if (e.code === 'KeyM' && (state === 'play' || state === 'map') && !room) toggleMap(); if (e.code === 'KeyB' && !e.repeat && (state === 'play' || state === 'pause')) { keys.delete('KeyB'); openBagMenu(); } });
 
@@ -3749,6 +3752,7 @@ function update(dt) {
   if (state === 'play') updatePlayer(dt);
   else if (state === 'elev') updateElev(dt);
   else if (state === 'warp') updateWarp(dt);
+  else if (state === 'crun' && CRUN) CRUN.step(dt, T);
   else if (state === 'eat') updateEat(dt);
   else if ((state === 'talk' || state === 'menu') && hero) {
     const tg = state === 'menu' ? menuNpc : TALK;
@@ -3773,6 +3777,7 @@ function update(dt) {
     if (P.tut && state === 'play' && !room && Math.hypot(n.x - player.x, n.z - player.z) < 3.2) n.wait = Math.max(n.wait, .6); // 近くに行くと 立ち止まってくれる
     if (n.wait > 0) { n.wait -= dt; n.speed = lerp(n.speed, 0, 1 - Math.exp(-dt * 8)); if (n.wait <= 0) npcTarget(n); }
     else { const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz); if (d < .6) { n.wait = R(1.5, 6); } else { n.speed = lerp(n.speed, n.sp, 1 - Math.exp(-dt * 4)); const ox = n.x, oz = n.z; n.x += dx / d * n.speed * dt; n.z += dz / d * n.speed * dt; const p = { x: n.x, z: n.z }; collide(p, .3); const pd = Math.hypot(p.x - player.x, p.z - player.z); if (pd < .75 && state === 'play') { p.x = player.x + (p.x - player.x) / pd * .75; p.z = player.z + (p.z - player.z) / pd * .75; } n.x = p.x; n.z = p.z; if (Math.hypot(n.x - ox, n.z - oz) < n.speed * dt * .3) n.wait = R(.5, 2); const ta = Math.atan2(dx, dz); let da = ta - n.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); n.ry += da * Math.min(1, dt * 6); } }
+    if (state === 'crun' && CRUN) for (const b of CRUN.bodies()) { const dx = n.x - b.x, dz = n.z - b.z, d = Math.hypot(dx, dz); if (d < 1.3) { const k = d > .01 ? 1.3 / d : 0; n.x = b.x + (k ? dx * k : 1.3); n.z = b.z + dz * k; n.wait = Math.max(n.wait, 1); } } // コースランの 人に ぶつからないよう よける
     n.c.root.position.set(n.x, .1, n.z); n.c.root.rotation.y = n.ry;
     if (Math.hypot(n.x - camera.position.x, n.z - camera.position.z) < 160) animChar(n.c, dt, n.speed, false, T + n.sp * 10);
   }
@@ -3839,12 +3844,17 @@ function updatePlayer(dt) {
   locAcc += dt; if (locAcc > .25) { locAcc = 0; locate(); }
 }
 const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+// カメラと 人の あいだの たてものを まるく すかす（人の 画面の 位置と きょり）
+function seeAt(x, y, z) { PV.set(x, y, z).project(camera); const pr = renderer.getPixelRatio(); SEE.c.value.set((PV.x * .5 + .5) * innerWidth * pr, (PV.y * .5 + .5) * innerHeight * pr); const dcam = camera.position.distanceTo(V1.set(x, y - .1, z)); SEE.d.value = dcam - 1.2; SEE.r.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360)) * 2.3 / Math.max(dcam, 1); }
 function updateCamera(dt) {
   if (window.RR && RR.debugCam) { camera.position.set(...RR.debugCam.pos); camera.lookAt(...RR.debugCam.look); SEE.r.value = 0; }
   else if (state === 'title' || state === 'loading') {
     SEE.r.value = 0;
     const a = T * .045 + 2.4; camera.position.set(Math.cos(a) * 230, 78, Math.sin(a) * 230 - 20); camera.lookAt(0, camera.aspect < 1 ? -10 : 22, -20);
     sun.target.position.set(0, 0, 0);
+  } else if (state === 'crun') { // 3D コースラン：crun.js が カメラを うごかす
+    const f = CRUN && CRUN.cam(dt, camera);
+    if (f) { sun.target.position.set(f.x, 0, f.z); seeAt(f.x, f.y, f.z); } else SEE.r.value = 0;
   } else if (room) { // 建物の中：上からのぞきこむ（カメラ側のかべは かくれる）
     SEE.r.value = 0;
     const mk2 = state === 'menu' && menuNpc ? 1 : 0; cam.mk = lerp(cam.mk || 0, mk2, 1 - Math.exp(-dt * 4));
@@ -3872,7 +3882,7 @@ function updateCamera(dt) {
     if (camAnim) { camAnim.t += dt / 1.8; const e = camAnim.t >= 1 ? 1 : 1 - Math.pow(1 - camAnim.t, 3); camera.position.lerpVectors(camAnim.from, tmpV, e); const q0 = camAnim.fromQ; const m = new THREE.Matrix4().lookAt(tmpV, new THREE.Vector3(cam.tx, cam.ty, cam.tz), camera.up); tmpQ.setFromRotationMatrix(m); camera.quaternion.slerpQuaternions(q0, tmpQ, e); if (camAnim.t >= 1) camAnim = null; }
     else { camera.position.copy(tmpV); camera.lookAt(cam.tx, cam.ty, cam.tz); }
     sun.target.position.set(cam.tx, 0, cam.tz);
-    PV.set(player.x, player.y + 1.1, player.z).project(camera); const pr = renderer.getPixelRatio(); SEE.c.value.set((PV.x * .5 + .5) * innerWidth * pr, (PV.y * .5 + .5) * innerHeight * pr); const dcam = camera.position.distanceTo(V1.set(player.x, player.y + 1, player.z)); SEE.d.value = dcam - 1.2; SEE.r.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360)) * 2.3 / Math.max(dcam, 1);
+    seeAt(player.x, player.y + 1.1, player.z);
   }
   sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 300);
   if (state === 'title' || state === 'loading') { Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260 }); } else Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75 });
@@ -3904,7 +3914,27 @@ const steps = [
   ['芝生に 草を 生やしています…', buildGrass],
   ['学生たちを呼んでいます…', () => { dustTex = (() => { const [c, g] = mk(64, 64); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(235,225,205,1)'); gr.addColorStop(1, 'rgba(235,225,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return tex(c, 1, 1, false); })(); makeHero(); spawnKid(); spawnNPCs(); }],
   ['お店・体育館・ミュージアム・工学部・生協・講義棟の中を作っています…', () => { ROOMS = buildRooms({ THREE, makeChar, animChar, mk, tex, GRAD, isTouch }); setupDoors(); syncCafe(); }],
-];
+].filter(s => !(TRIAL && s[0].startsWith('お店'))); // 体験版は 建物の 中に 入らない
+// ---------------------------------------------------------------- 体験版（taiken.js から 使う）
+function crunCtx() {
+  return { THREE, scene, camera, makeChar, animChar, puff, GRAD, campus: CAMPUS,
+    clear: (x, z, r = .45) => { const p = { x, z }; collide(p, r); return walkable(x, z) && !solidAt(x, z) && Math.hypot(p.x - x, p.z - z) < .02 && !BLOCK.near(x, z, r) && !nearTrees(x, z).some(t => Math.hypot(t.x - x, t.z - z) < t.r + r); } };
+}
+function trialApi() {
+  const back = () => { state = 'title'; if (hero) hero.root.visible = true; camera.fov = 48; camera.updateProjectionMatrix(); };
+  return {
+    // 3D の 愛大キャンパスラン（crun.js）
+    crun: (conf, exit) => import('./crun.js').then(m => {
+      state = 'crun'; show('#hud', false); if (hero) hero.root.visible = false;
+      CRUN = m.openCRun(crunCtx(), conf, (res, hide) => exit(res, () => { hide(); CRUN = null; back(); }));
+    }),
+    // 松山城 脱出ラン（chase.js）：チケットも ごほうびも なし
+    chase: (conf, exit) => { state = 'race'; openChase({ renderer, animChar, mods: {}, wear: conf.wear || {}, d: conf.d, tickets: () => 1, free: true, homeTxt: conf.homeTxt, onResult: () => null }, (res, hide) => exit(res, () => { hide(); back(); })); },
+    // 2D の レース画面（race.js）の あいだは 3D を 止める
+    pause: on => { if (on) state = 'race'; else back(); },
+    state: () => state,
+  };
+}
 async function boot() {
   try {
     if (document.fonts && document.fonts.load) { try { await Promise.race([Promise.all([document.fonts.load('800 20px "M PLUS Rounded 1c"'), document.fonts.load('20px "Dela Gothic One"')]), new Promise(r => setTimeout(r, 1500))]); } catch (e) { /* fonts optional */ } }
@@ -3919,6 +3949,8 @@ async function boot() {
     state = 'title'; show('#loading', false); show('#title', true);
     if (inviteCode()) $('#olTitleBtn').lastChild.textContent = `さそわれた へや（${inviteCode()}）に 入る`;
     window.RR = { colAt: (x, z) => { const p = { x, z }; collide(p, .38); return [+p.x.toFixed(2), +p.z.toFixed(2), solidAt(x, z), walkable(x, z), BLD.hit(x, z) && BLD.hit(x, z).n]; }, musDoors: () => MUSD, kogDoors: () => KOGD, openElev, startRide, roomTalk, newPaths: NEWPATHS, warpTo, special: SPECIAL, coopDoor: () => COOPD, cafeDoor: () => CAFED, warp: () => WARP, animalTalk, enterables, state: () => state, player, cam, start: startGame, scene, renderer, camera, named, trees, doors: DOORS, passages: PASSAGES, kid: KID, talk: talkStart, dlg, P, npcs, rooms: ROOMS, room: () => room, enterRoom, exitRoom, shopDoor: SHOPD, gymDoor: GYMD, mobTalk, act: () => ACT, openRoomMenu, startTrip, meal: () => MEAL, rivalFor, spawnNPCs, syncCafe, openPick, closePick, trip: () => TRIP, freeSeat, sitEat, openTicketPick, startChase };
+    window.RR.clear = (x, z, r) => crunCtx().clear(x, z, r); // テスト用：その 場所に 人が 立てるか
+    if (TRIAL) { show('#title', false); import('./taiken.js').then(m => m.initTrial(trialApi())).catch(e => console.error(e)); return; }
     updWallet(); updRank(); connectCloud().then(ok => { if (ok) { updWallet(); makeHero(); } });
   } catch (e) { console.error(e); $('#ldText').innerHTML = ''; const d = document.createElement('div'); d.className = 'err'; d.textContent = '読み込みに失敗しました: ' + (e && e.message || e); $('#ldText').appendChild(d); }
 }

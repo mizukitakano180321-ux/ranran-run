@@ -767,10 +767,11 @@ function showEnd() {
   $('#cResMax').textContent = Math.round(r.maxKmh) + 'km/h';
   $('#cRoute').innerHTML = r.route.map(n => `<span>${esc(n)}</span>`).join('<i>→</i>') + (r.escaped ? '<i>→</i><span class="goal">♨ 道後温泉本館</span>' : '');
   const rw = $('#cReward');
-  if (r.escaped && g) { rw.className = 'rReward'; rw.innerHTML = `<span class="rwL">ごほうび</span><span class="rwI">コイン <b>+${g.ec}</b></span><span class="rwI">ポイント <b>+${g.ep}</b></span>`; }
+  if (ctx.free) rw.className = 'rReward hide'; // 体験版：チケット・ごほうびは ない
+  else if (r.escaped && g) { rw.className = 'rReward'; rw.innerHTML = `<span class="rwL">ごほうび</span><span class="rwI">コイン <b>+${g.ec}</b></span><span class="rwI">ポイント <b>+${g.ep}</b></span>`; }
   else { rw.className = 'rReward off'; rw.innerHTML = '<span class="rwL">チケットは へっていないよ。もう一回 チャレンジ！</span>'; }
   $('#cEndSay').textContent = r.escaped ? `「む、むねん…！ 道後温泉まで にげきるとは、あっぱれじゃ！」${r.minGap < 4 ? '（あぶなかった〜！）' : ''}` : r.left < 250 ? '「ふはは、つかまえたぞ！ あと少しじゃったのう。左右 こうごに ふむと 速く 走れるぞ。」' : '「ふはは、つかまえたぞ！ 分かれ道は 近い ほうを えらぶと よいかもしれんぞ。」';
-  const again = $('#cAgain'); again.classList.toggle('hide', r.escaped && !(left > 0)); again.querySelector('small').textContent = r.escaped ? `（チケット のこり ${left}まい）` : '（チケットは へらない）';
+  const again = $('#cAgain'); again.classList.toggle('hide', r.escaped && !(left > 0)); again.querySelector('small').textContent = ctx.free ? '' : r.escaped ? `（チケット のこり ${left}まい）` : '（チケットは へらない）'; $('#cHome').textContent = ctx.homeTxt || 'もどる';
   $('#cEnd').classList.remove('hide'); setTimeout(() => (again.classList.contains('hide') ? $('#cHome') : again).focus(), 50);
 }
 function forkUI(nf, force) {
@@ -972,8 +973,8 @@ function close() {
 export function openChase(c, exit) {
   ctx = c; onExit = exit;
   if (!W3) build();
-  const key = JSON.stringify(c.wear || {});
-  if (!hero || heroKey !== key) { if (hero) W3.scene.remove(hero.root); hero = makeHi('hero', c.wear); heroKey = key; W3.scene.add(hero.root); hero.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+  const key = (c.d || 'hero') + JSON.stringify(c.wear || {}); // c.d：体験版で えらんだ キャラ
+  if (!hero || heroKey !== key) { if (hero) W3.scene.remove(hero.root); hero = makeHi(c.d || 'hero', c.wear); heroKey = key; W3.scene.add(hero.root); hero.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
   if (!bushou) { bushou = makeBushou(); bushou.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); W3.scene.add(bushou.root); }
   wire();
   camAttach($('#cCam'), { step: chaseCamStep, hand: s => chooseFork(s === 'L' ? 0 : 1) });

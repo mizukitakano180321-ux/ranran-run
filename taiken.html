@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-mode="trial">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>らんらんRUN 体験版</title>
-<meta name="claude:search" content="らんらんRUN の 体験版。左右の足をこうごにふんで走る かけっこ対戦だけを あそべる。愛媛大学 城北キャンパスを 正門から 工学部まで 走る オリジナルコース「愛大キャンパスラン」と、陸上トラック 50m・100m・200m。CPU と ひとりで 対戦、または へや番号で 友だちと 最大4人の オンライン対戦。">
+<meta name="claude:search" content="らんらんRUN の 体験版。左右の足を こうごに ふんで 走る かけっこ対戦。愛媛大学 城北キャンパスの 3D マップを 正門から 工学部本館まで 走る オリジナルコース「愛大キャンパスラン」、世界の ラン（フランス）、陸上トラック 50m・100m・200m、松山城から 道後温泉まで 武将から にげる「松山城 脱出ラン」。CPU と 対戦、または へや番号で 友だちと 最大4人の オンライン対戦。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -470,21 +470,28 @@ body.touch .kidTag kbd{display:none}
   .mTabs{margin-bottom:6px}.mTab{padding:3px 12px 5px;font-size:14px}
   .mCard>.row{margin-top:6px!important}#mClose{min-height:38px;font-size:16px}
   .stBadge{width:54px;height:48px}.stBadge .rk{font-size:22px}.eqS{padding:4px 8px}.eqSl{height:34px!important}.eqO{padding:4px 10px}}
+</style>
 <style>
 /* ---------- 体験版 ---------- */
-canvas#c{pointer-events:none}
-#title{background:linear-gradient(180deg,rgba(27,40,71,.08) 0%,rgba(255,255,255,0) 40%,rgba(27,40,71,.45) 100%)}
+html[data-mode=trial] #title{background:linear-gradient(180deg,rgba(27,40,71,.06) 0%,rgba(255,255,255,0) 40%,rgba(27,40,71,.42) 100%)}
 .trial{display:inline-block;font:400 clamp(20px,3.6vw,30px)/1 "Dela Gothic One",sans-serif;color:#fff;background:#e5484d;padding:8px 22px 9px;border-radius:12px;transform:rotate(-4deg);box-shadow:0 4px 0 #9b1c22,0 10px 18px rgba(0,0,0,.22);letter-spacing:.08em;margin-top:-4px}
 .tkNote{margin:0;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);text-align:center;line-height:1.6}
 .tkNote a{color:#fff}
-.soCard{width:min(640px,100%);text-align:left}
+#chaseBtn{background:linear-gradient(180deg,#fff,#ffe9d6)}
+.tkRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media (max-height:760px){html[data-mode=trial] #title .credit{display:none}}
+@media (max-height:620px){html[data-mode=trial] #title .tag{display:none}html[data-mode=trial] #title{gap:10px}.tkNote{font-size:12px;line-height:1.45}.trial{font-size:18px;padding:6px 16px 7px}}
+@media (max-height:470px){html[data-mode=trial] #title .logo .ran{font-size:min(13vw,13vh)}html[data-mode=trial] #title .logo .run{font-size:min(15vw,15vh)}html[data-mode=trial] #title .btn{min-height:42px;font-size:17px}html[data-mode=trial] #title .stack{gap:8px}html[data-mode=trial] #title{gap:6px}}
+@media (max-height:420px){.tkNote{display:none}}
+.soCard{width:min(660px,100%);text-align:left;max-height:calc(100dvh - 24px);overflow:auto}
 .soCard h2{margin:0 0 4px}
-.soH{margin:16px 0 8px;font-weight:900}
+.soH{margin:14px 0 8px;font-weight:900}
 .soCourse{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .soC{appearance:none;border:3px solid transparent;background:#fff;border-radius:14px;box-shadow:0 3px 0 rgba(27,40,71,.25);padding:10px 12px;text-align:left;cursor:pointer;color:var(--navy);font-family:inherit;display:grid;gap:2px}
 .soC b{font-size:16px;font-weight:900}.soC small{font-size:12px;font-weight:700;color:#6b7690;line-height:1.4}
 .soC.big{grid-column:1/-1;background:linear-gradient(180deg,#fff,#fff4e3)}.soC.big b{font-size:19px}
 .soC.on{border-color:var(--or);box-shadow:0 0 0 2px var(--navy)}
+.soNew{font-style:normal;font-size:12px;background:#e5484d;color:#fff;border-radius:999px;padding:1px 8px;vertical-align:3px;margin-left:4px}
 .soLv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .soL{appearance:none;border:3px solid transparent;background:#fff;border-radius:14px;box-shadow:0 3px 0 rgba(27,40,71,.25);padding:6px 8px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--navy);font-family:inherit;text-align:left}
 .soL img{width:42px;height:42px;border-radius:10px;object-fit:cover;object-position:50% 12%;flex:none;background:#f3ecdc}
@@ -492,12 +499,22 @@ canvas#c{pointer-events:none}
 .soL.on{border-color:var(--or);box-shadow:0 0 0 2px var(--navy)}
 .soC:focus-visible,.soL:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 #soNote{margin:12px 0 0;font-size:13px;font-weight:800;color:#2f7a4a}
-@media (max-width:600px){.soCourse,.soLv{grid-template-columns:1fr 1fr}.soL img{width:34px;height:34px}}
+@media (max-width:600px){.soCourse,.soLv{grid-template-columns:1fr 1fr}.soL img{width:34px;height:34px}.soC.big b{font-size:17px}}
+@media (max-height:820px){.soCard{padding-top:14px;padding-bottom:14px}.soH{margin:8px 0 6px}.soC{padding:6px 10px}.soCourse .soC:not(.big) small{display:none}.soC.big b{font-size:17px}#soNote{margin-top:8px}.soCard .olCh{width:42px;height:42px}}
+@media (max-height:600px){.soC.big small{display:none}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-hidden="true"></canvas>
+<canvas id="c" tabindex="0" aria-label="ゲーム画面"></canvas>
 <div class="vig"></div>
+
+<div id="loading" class="layer">
+  <div class="stack">
+    <div class="logo"><span class="ran">らんらん</span><span class="run">RUN</span></div>
+    <div class="bar"><i id="ldBar"></i></div>
+    <div id="ldText">キャンパスを準備中…</div>
+  </div>
+</div>
 
 <div id="title" class="layer hide">
   <div class="stack">
@@ -507,11 +524,12 @@ canvas#c{pointer-events:none}
   </div>
   <div class="stack">
     <button id="soloBtn" class="btn main pulse"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z" fill="#fff"/></svg>ひとりで 対戦</button>
-    <button id="olTitleBtn" class="btn sub"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3cc8ff" stroke="#1b2847" stroke-width="2"/><path d="M2.6 12h18.8M12 2.5c-3.2 3-3.2 16 0 19M12 2.5c3.2 3 3.2 16 0 19M4.4 7h15.2M4.4 17h15.2" fill="none" stroke="#1b2847" stroke-width="1.6"/></svg>オンライン対戦</button>
+    <div class="tkRow"><button id="chaseBtn" class="btn sub">🏯 松山城 脱出ラン</button><button id="olTitleBtn" class="btn sub"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3cc8ff" stroke="#1b2847" stroke-width="2"/><path d="M2.6 12h18.8M12 2.5c-3.2 3-3.2 16 0 19M12 2.5c3.2 3 3.2 16 0 19M4.4 7h15.2M4.4 17h15.2" fill="none" stroke="#1b2847" stroke-width="1.6"/></svg>オンライン対戦</button></div>
     <button id="howBtn" class="btn sub">あそびかた</button>
+    <button id="startBtn" hidden></button>
     <p class="tkNote">体験版は かけっこ対戦だけ あそべます。<br>キャンパスを 歩きまわる 本編は <a id="fullA" href="#" target="_blank" rel="noopener">こちら</a></p>
   </div>
-  <div class="credit">コースの たてものは 愛媛大学 城北キャンパスを もとに 描いています</div>
+  <div class="credit">建物の配置は愛媛大学公開の「城北キャンパスマップ」（2026年版）をもとに再現しています</div>
 </div>
 
 <div id="solo" class="layer modal hide">
@@ -528,6 +546,30 @@ canvas#c{pointer-events:none}
   </div>
 </div>
 
+<div id="hud" class="hide">
+  <div id="labels"></div>
+  <button id="kidTag" class="kidTag hide" tabindex="-1"><span class="ex"><span class="ic1">!</span><span class="ic2"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H9l-4 3.5v-3.5H3A1.5 1.5 0 0 1 1.5 13V5A1.5 1.5 0 0 1 3 3.5z" fill="currentColor"/></svg></span></span><span class="nm"><span class="lv hide"></span> <span class="nmT">ハルト（中2）</span></span><span class="tk"><span class="tkT">話しかける</span><kbd>Enter</kbd></span></button>
+  <div id="lcol">
+  <div id="loc" class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="#f7931e" stroke="#1b2847" stroke-width="2"/><circle cx="12" cy="9" r="2.6" fill="#fff" stroke="#1b2847" stroke-width="1.6"/></svg><div><small>現在地</small><span id="locName">城北キャンパス</span></div></div>
+  <div id="abil" class="chip" aria-label="のうりょく"></div>
+  <div id="wrow">
+    <div id="wallet" class="chip" title="エレクトロコイン（ショップで使う）と 電気ポイント（トレーニングで使う）"><span id="wEcI"></span><b id="wEc">0</b><span id="wEpI"></span><b id="wEp">0</b></div>
+    <button id="bagBtn" class="chip" aria-label="もちもの・そうび"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="#1b2847" stroke-width="2.2"/><rect x="3.5" y="7" width="17" height="14" rx="4" fill="#f7931e" stroke="#1b2847" stroke-width="2"/><path d="M3.5 12.5h17" stroke="#1b2847" stroke-width="2"/><rect x="10" y="11" width="4" height="3.4" rx="1" fill="#fff" stroke="#1b2847" stroke-width="1.5"/></svg><span>もちもの</span><kbd class="pcOnly">B</kbd></button>
+  </div>
+  <button id="rankChip" class="chip" title="あなたの ランク（キャンパスに 出てくる 相手の レベルの はんい）"><i>1</i><b id="rankN">初心者</b><small id="rankR">相手 Lv1〜2</small></button>
+  </div>
+  <div id="miniWrap" title="タップで全体マップ"><canvas id="mini"></canvas></div>
+  <button id="pauseBtn" aria-label="ポーズ"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#1b2847"/></svg></button>
+  <div id="hint" class="chip"></div>
+  <div id="toast" class="chip"></div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="joy"><i></i></div>
+  <button id="bJump" class="tbtn">ジャンプ</button>
+  <button id="bDash" class="tbtn">ダッシュ</button>
+</div>
+
 <div id="howto" class="layer modal hide">
   <div class="card" role="dialog" aria-labelledby="howH">
     <h2 id="howH">あそびかた</h2>
@@ -537,12 +579,68 @@ canvas#c{pointer-events:none}
       <dt><kbd>D</kbd> / <kbd>→</kbd></dt><dd>右足</dd>
       <dt>スマホ</dt><dd>画面の下の「左足」「右足」ボタンを こうごに タップ</dd>
       <dt>📷 カメラ</dt><dd>カメラを つかうと、その場で 足ぶみして 走れるよ</dd>
-      <dt>愛大キャンパスラン</dt><dd>正門 → 南加記念ホール → ローズガーデン → 図書館 → 愛大ミューズ → グリーンプラザ → 工学部 の 1.4km。とちゅうの 🍊みかん・🍙おにぎりを とると 5秒間 スピードアップ</dd>
+      <dt>愛大キャンパスラン</dt><dd>3D の キャンパスを 正門 → 晴水モニュメント → 南加記念ホール → ローズガーデン → 図書館 → 愛大ミューズ → せせらぎ → お手植の松 → グリーンプラザ → 工学部本館 と 走る 約<span class="crLen">470</span>m。道は 自動で まがるよ。とちゅうの 🍊みかん・🍙おにぎりを とると 5秒間 スピードアップ</dd>
+      <dt>世界の ラン</dt><dd>フランスの パリから プロヴァンスまで（エッフェル塔・シャンゼリゼ通り・ルーブル美術館・モン・サン・ミシェル・ラベンダー畑）</dd>
+      <dt>松山城 脱出ラン</dt><dd>武将が 追いかけてくる！ 松山城から 道後温泉本館まで にげきろう。分かれ道は <kbd>Q</kbd> 左・<kbd>E</kbd> 右（スマホは ボタン）</dd>
       <dt>オンライン対戦</dt><dd>「へやを つくる」で 4けたの へや番号が 出るよ。友だちが その番号を 入れると 同じ へやに 入れる（最大4人）。コースは ホストが えらびます</dd>
       <dt><kbd>Esc</kbd></dt><dd>レースを やめる</dd>
     </dl>
     <div class="row"><button class="btn sub" data-close>とじる</button></div>
   </div>
+</div>
+
+<div id="pause" class="layer modal hide">
+  <div class="card" style="width:min(380px,100%);text-align:center">
+    <h2>ポーズ</h2>
+    <div class="row" style="flex-direction:column;align-items:center">
+      <button id="resumeBtn" class="btn main" style="min-height:58px">つづける</button>
+      <button id="pBagBtn" class="btn sub">もちもの・そうび</button>
+      <button id="pHowBtn" class="btn sub">あそびかた</button>
+      <button id="toTitleBtn" class="btn sub">タイトルへもどる</button>
+      <button id="resetBtn" class="btn sub" style="font-size:14px;min-height:38px;opacity:.8">記録をはじめから</button>
+    </div>
+  </div>
+</div>
+
+<div id="pick" class="layer modal hide">
+  <div class="card mCard" role="dialog" aria-labelledby="pkTitle">
+    <div class="mHead"><span class="mAv" id="pkAv"></span><div class="mWho"><b id="pkTitle"></b><small id="pkSub"></small></div></div>
+    <p class="mSay" id="pkSay"></p>
+    <div class="mList" id="pkList"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sub" id="pkClose">とじる<kbd class="pcOnly">Esc</kbd></button></div>
+  </div>
+</div>
+<div id="mapModal" class="layer modal hide">
+  <div id="mapCard" class="card">
+    <h2>城北キャンパス マップ</h2>
+    <canvas id="bigmap"></canvas>
+    <div class="row"><button class="btn sub" data-close>とじる</button></div>
+  </div>
+</div>
+
+<div id="elev" class="hide" role="dialog" aria-modal="true" aria-labelledby="elevTt">
+  <div class="elevBox">
+    <div class="elevHd"><span class="elevIc" aria-hidden="true">↕</span><b id="elevTt">エレベーター</b><small id="elevNow">いまは 1F</small></div>
+    <div class="elevBtns">
+      <button class="btn sub elevF" data-f="2"><b>3F</b><span>研究室</span></button>
+      <button class="btn sub elevF" data-f="1"><b>2F</b><span>講義室</span></button>
+      <button class="btn sub elevF" data-f="0"><b>1F</b><span>ロビー</span></button>
+    </div>
+    <button class="btn sub elevX" id="elevClose">とじる <kbd>Esc</kbd></button>
+  </div>
+</div>
+<div id="dlg" class="hide">
+  <div class="dlgWrap"><img id="dlgPic" class="hide" alt="" aria-hidden="true">
+  <div class="dlgBox" id="dlgBox" role="dialog" aria-label="ハルトとの会話">
+    <div class="dlgName" id="dlgName"><span id="dlgWho">ハルト</span><small id="dlgSub">中学2年・陸上部</small></div>
+    <p id="dlgText" aria-live="polite"></p>
+    <div id="dlgKeys" class="dlgKeys hide">
+      <span class="k pcOnly"><kbd>A</kbd>/<kbd>←</kbd> 左足</span><span class="k pcOnly"><kbd>D</kbd>/<kbd>→</kbd> 右足</span>
+      <span class="k spOnly">画面の下の「左足」「右足」ボタンを こうごにタップ</span>
+    </div>
+    <div id="dlgChoices" class="row hide"><button id="dlgYes" class="btn main">勝負する！</button><button id="dlgNo" class="btn sub">またあとで</button></div>
+    <span id="dlgNext" class="dlgNext" aria-hidden="true">▼</span>
+  </div></div>
 </div>
 
 <div id="online" class="layer modal hide">
@@ -575,6 +673,39 @@ canvas#c{pointer-events:none}
       <div class="row"><button id="olStart" class="btn main">スタート！</button><button id="olLeave" class="btn sub">へやを 出る</button></div>
     </div>
     <div class="row"><button id="olClose" class="btn sub">とじる</button></div>
+  </div>
+</div>
+
+<div id="ghost" class="hide" role="dialog" aria-label="おばけ迷路">
+  <div class="gBar"><div class="chip gTitle"><small>共通講義棟B　B102</small><span>おばけ迷路</span></div>
+    <div class="rBtns"><button id="gMute" class="rIcon" aria-label="音の オン・オフ" aria-pressed="false"><svg class="x1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="gQuit" class="rIcon" aria-label="やめる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div></div>
+  <div id="gStage"><canvas id="gC" width="800" height="600" aria-label="夜の 共通講義棟B の 迷路"></canvas><video id="gV" playsinline muted hidden></video>
+    <div id="gEnd" class="hide"><button id="gNext" class="btn main">もう一回</button><button id="gToMenu" class="btn sub">メニューへ</button></div>
+    <div id="gMenu" class="hide">
+      <div class="gCard">
+        <small class="gSub">共通講義棟B　B102　肝だめしサークル</small>
+        <h2>おばけ迷路</h2>
+        <p>夜の 共通講義棟B から にげだそう。緑に 光る「非常口」まで 行けば 勝ち。お化けに つかまったら 負け。3分 にげきっても 勝ち！</p>
+        <p class="gKeys"><span class="pcOnly">← → で 曲がる／Space 連打か ↑ で 進む</span><span class="spOnly">下の ◀ ▶ で 曲がる／「左足」「右足」を こうごに タップで 進む</span><br>カメラ：その場で 足ぶみ・うでふりで 進む。かた方の うでだけ ふると その方へ 曲がる</p>
+        <p class="gWarn">暗くて こわい 演出と、大きな 音が あります</p>
+        <div class="gRow"><button id="gCamT" class="gTog" aria-pressed="false">カメラで うごく：オフ</button></div>
+        <div class="gRow"><button id="gSolo" class="btn main">ひとりで あそぶ</button></div>
+        <p class="gNote">ひとりの ときは お化けは コンピューター。にげきると コイン30・ポイント15</p>
+        <div id="gOnWrap">
+          <div id="gOn" class="gRow"><button id="gMake" class="btn sub">2人で：へやを つくる</button><span class="gJoin"><input id="gCode" inputmode="numeric" maxlength="4" placeholder="へや番号" aria-label="へや番号（4けた）" autocomplete="off"><button id="gJoin" class="btn sub">へやに 入る</button></span></div>
+          <div id="gWait" class="gRow hide"><span class="gCode"><small>へや番号</small><b id="gCodeV">----</b></span><button id="gCancel" class="btn sub">やめる</button></div>
+          <p id="gAway" class="gNote hide">2人で あそぶ（オンライン）は、Claude の ページの 中では つかえません。<a id="gAwayA" href="https://mizukitakano180321-ux.github.io/ranran-run/" target="_blank" rel="noopener">GitHub Pages 版</a>で あそんでね。</p>
+        </div>
+        <p id="gMsg" class="gMsg" role="status"></p>
+        <div class="gRow"><button id="gBack" class="btn sub">講義室に もどる</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="gPads">
+    <button id="gTL" class="rFoot gT" aria-label="左に 曲がる">◀<kbd class="pcOnly">←</kbd></button>
+    <button id="gSL" class="rFoot" aria-label="左足">左足</button>
+    <button id="gSR" class="rFoot" aria-label="右足">右足<kbd class="pcOnly">Space</kbd></button>
+    <button id="gTR" class="rFoot gT" aria-label="右に 曲がる"><kbd class="pcOnly">→</kbd>▶</button>
   </div>
 </div>
 
@@ -625,8 +756,64 @@ canvas#c{pointer-events:none}
     </div>
   </div>
 </div>
+<div id="chase" class="hide" role="dialog" aria-label="松山城 脱出ラン">
+  <div id="cVig"></div>
+  <div class="cTop">
+    <div class="chip cTitle"><small>松山城 → 道後温泉本館</small><span>脱出ラン</span></div>
+    <div class="chip cStat"><span>タイム <b id="cTime">0.0</b></span><span>のこり <b id="cLeft">0</b>m</span><span><b id="cKmh">0</b> km/h</span></div>
+    <div class="rBtns"><button id="cMute" class="rIcon" aria-label="効果音のオン・オフ" aria-pressed="false"><svg class="x1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="cQuit" class="rIcon" aria-label="やめて もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  </div>
+  <div id="cDanger" class="chip"><span class="cdL">⚔️ 武将まで</span><b id="cGap">22</b><span>m</span><i><em id="cGapBar"></em></i></div>
+  <canvas id="cMap" width="460" height="262" aria-label="ルートの 地図"></canvas>
+  <div id="cDir" aria-live="polite"><svg id="cDirA" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l14 17h-8v16h-12v-16h-8z" fill="#ffb547" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><span id="cDirT">まっすぐ</span></div>
+  <div id="cBoost" class="hide">⚡ スピードアップ中！</div>
+  <div id="cBanner" class="hide"></div>
+  <div id="cSay" class="hide"></div>
+  <div id="cFork" class="hide" role="group" aria-label="分かれ道">
+    <p><span id="cForkQ">道が 二つに わかれる！</span> あと <b id="cForkD">0</b>m</p>
+    <div class="cfBtns">
+      <button id="cF0" class="cfB"><i>◀</i><span><b></b><small></small></span><kbd class="pcOnly">Q</kbd></button>
+      <button id="cF1" class="cfB"><kbd class="pcOnly">E</kbd><span><b></b><small></small></span><i>▶</i></button>
+    </div>
+  </div>
+  <div id="cReady">
+    <div class="cRdTxt">
+      <h3>⚔️ 松山城 脱出ラン</h3>
+      <p class="cLead">武将が 追いかけてくる！<br>松山城の 本丸から <b>道後温泉本館</b>まで にげきろう。</p>
+      <ul class="cHow">
+        <li class="pcOnly"><kbd>A</kbd>/<kbd>←</kbd> 左足・<kbd>D</kbd>/<kbd>→</kbd> 右足を こうごに ふむ</li>
+        <li class="spOnly">下の「左足」「右足」を こうごに タップ</li>
+        <li>分かれ道は 矢印の 方へ。<span class="pcOnly"><kbd>Q</kbd> 左・<kbd>E</kbd> 右</span><span class="spOnly">ボタン</span>で えらぶ</li>
+        <li class="cCamHint">📷 カメラなら その場で 足ぶみ。分かれ道は 手を 頭の 上に あげる</li>
+        <li class="note">「近そう」「遠そう」は なんとなくの 案内だよ</li>
+      </ul>
+      <button id="cStart" class="btn main">スタート</button>
+    </div>
+    <div id="cCamSlot" class="cCamSlot">
+      <div id="cCam" class="camBox" aria-label="カメラで 足ぶみ"></div>
+    </div>
+  </div>
+  <div class="rPads cPads">
+    <button id="cL" class="rFoot" aria-label="左足"><svg viewBox="0 0 48 64" aria-hidden="true"><g fill="currentColor"><ellipse cx="24" cy="31" rx="12" ry="15"/><ellipse cx="22" cy="52" rx="9" ry="10"/><circle cx="31" cy="10" r="5.6"/><circle cx="22" cy="8" r="4.3"/><circle cx="15" cy="10.5" r="3.7"/><circle cx="9.5" cy="14.5" r="3.2"/><circle cx="6.5" cy="20.5" r="2.8"/></g></svg><span>左足</span><kbd class="pcOnly">A</kbd></button>
+    <div class="rMid">にげろ！<br><b>⚔️</b></div>
+    <button id="cR" class="rFoot" aria-label="右足"><span>右足</span><kbd class="pcOnly">D</kbd><svg viewBox="0 0 48 64" aria-hidden="true"><g transform="translate(48 0) scale(-1 1)"><g fill="currentColor"><ellipse cx="24" cy="31" rx="12" ry="15"/><ellipse cx="22" cy="52" rx="9" ry="10"/><circle cx="31" cy="10" r="5.6"/><circle cx="22" cy="8" r="4.3"/><circle cx="15" cy="10.5" r="3.7"/><circle cx="9.5" cy="14.5" r="3.2"/><circle cx="6.5" cy="20.5" r="2.8"/></g></g></svg></button>
+  </div>
+  <div id="cEnd" class="hide">
+    <div id="cEndCard" class="rCard" role="dialog" aria-labelledby="cEndTitle">
+      <div id="cEndBadge" class="rBadge"></div>
+      <h2 id="cEndTitle"></h2>
+      <div class="rRes">
+        <div>タイム<b id="cResTime"></b></div><div><span id="cResGapL">武将との きょり</span><b id="cResGap"></b></div><div>いちばん 近く<b id="cResMin"></b></div><div>最高時速<b id="cResMax"></b></div>
+      </div>
+      <p id="cRoute" class="cRoute"></p>
+      <div id="cReward" class="rReward hide"></div>
+      <p id="cEndSay"></p>
+      <div class="row"><button id="cAgain" class="btn main"><span>もう一回</span><small></small></button><button id="cHome" class="btn sub">もどる</button></div>
+    </div>
+  </div>
+</div>
 <div id="fade"></div>
 
-<script type="module" src="./taiken.js"></script>
+<script type="module" src="./game.js"></script>
 </body>
 </html>
