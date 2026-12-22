@@ -161,12 +161,26 @@ async function fetchModel() {
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; K.prog = Math.min(.99, got / len); if (K.on && K.el.classList.contains('load')) setMsg('AIを 読みこみ中… ' + Math.round(K.prog * 100) + '%'); }
   const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
 }
+// 1ファイル版（ネットなし）：AI の 部品が ページの 中に 入っていれば（<script type="text/plain" id="rrMp…">、gzip を base64 に したもの）それを 使う
+async function localPart(id, type) {
+  const e = document.getElementById(id); if (!e) throw new Error('no ' + id);
+  const gz = await (await fetch('data:application/octet-stream;base64,' + e.textContent.trim())).blob();
+  return new Response(gz.stream().pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': type } }).blob();
+}
+async function localMp() {
+  if (!document.getElementById('rrMpWasm') || typeof DecompressionStream === 'undefined') return null;
+  const [b, l, w, m] = await Promise.all([localPart('rrMpBundle', 'text/javascript'), localPart('rrMpLoader', 'text/javascript'),
+    localPart('rrMpWasm', 'application/wasm'), localPart('rrMpModel', 'application/octet-stream')]);
+  const u = x => URL.createObjectURL(x);
+  return { bundle: u(b), loader: u(l), wasm: u(w), model: new Uint8Array(await m.arrayBuffer()) };
+}
 function loadPose() {
   if (K.pl) return Promise.resolve(K.pl);
   if (K.plP) return K.plP;
   K.plP = (async () => {
-    const [mod, buf] = await Promise.all([import(/* @vite-ignore */ MP + '/vision_bundle.mjs'), fetchModel()]);
-    const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
+    const L = await localMp().catch(() => null);
+    const [mod, buf] = L ? [await import(/* @vite-ignore */ L.bundle), L.model] : await Promise.all([import(/* @vite-ignore */ MP + '/vision_bundle.mjs'), fetchModel()]);
+    const fs = L ? { wasmLoaderPath: L.loader, wasmBinaryPath: L.wasm } : await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
     const mk = delegate => mod.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
     let pl; try { pl = await mk('GPU'); K.plDel = 'GPU'; } catch (e) { pl = await mk('CPU'); K.plDel = 'CPU'; }
     K.mk = mk; return pl;
