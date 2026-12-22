@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>数と式の類題ドリル</title>
+<meta name="claude:search" content="高校数学「数と式」の練習問題アプリ。番号を選ぶかランダム出題で、1問ずつ画面に大きく表示される。ボタンを押すと赤字で答えが出る。番号順の一覧もある。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+/* 問題集のような1カラム。番号は左、答えは赤ペン色 */
+:root{--bg:#eef1f4;--paper:#fff;--ink:#17232f;--muted:#5a6875;--line:#d3dae2;--accent:#1d5c8f;--soft:#e3eef7;--red:#b81f28;--redsoft:#fdeeee;--onaccent:#fff;--font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161c;--paper:#19212a;--ink:#e6edf3;--muted:#9aa8b5;--line:#2e3b48;--accent:#7abbee;--soft:#1d3045;--red:#ff9a9e;--redsoft:#382025;--onaccent:#0c1620;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11161c;--paper:#19212a;--ink:#e6edf3;--muted:#9aa8b5;--line:#2e3b48;--accent:#7abbee;--soft:#1d3045;--red:#ff9a9e;--redsoft:#382025;--onaccent:#0c1620;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--font)}
+[hidden]{display:none!important}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:860px;margin:0 auto;padding:0 12px;height:100%;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0 8px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.seg{display:flex;border:1px solid var(--accent);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--paper);padding:5px 14px;color:var(--accent);font-weight:700;font-size:.9rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
+.check{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+select,#num{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#sec{width:100%;margin-bottom:8px}
+.lv{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0 0 8px;padding:0}
+.lv legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lv label{flex:1 0 auto;display:flex;justify-content:center;align-items:center;gap:5px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-weight:700;font-size:.9rem}
+.lv input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding-bottom:24px}
+</style>
+<main class="wrap">
+  <h1>数と式の類題ドリル</h1>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="出題のしかた">
+      <button type="button" id="m-pick">番号でえらぶ</button>
+      <button type="button" id="m-rand">ランダム</button>
+      <button type="button" id="m-list">一覧</button>
+    </div>
+    <label class="check"><input type="checkbox" id="star"> ★だけ</label>
+  </div>
+  <fieldset class="lv">
+    <legend>出すレベル</legend>
+    <label><input type="checkbox" id="lv-A" value="A">A</label>
+    <label><input type="checkbox" id="lv-B" value="B">B</label>
+    <label><input type="checkbox" id="lv-C" value="C">C</label>
+    <label><input type="checkbox" id="lv-H" value="H">発展</label>
+    <label><input type="checkbox" id="lv-E" value="E">例題</label>
+  </fieldset>
+  <select id="sec" aria-label="単元"></select>
+
+<style>
+.go{display:flex;gap:8px;margin:4px 0 6px}
+#num{flex:1;min-width:0;font:700 1.5rem var(--font);text-align:center}
+.go button{border:0;background:var(--accent);color:var(--onaccent);border-radius:8px;padding:0 24px;font-weight:700;font-size:1.1rem}
+#msg{color:var(--red);margin:0;font-size:.9rem;min-height:1.6em}
+h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.grid button{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 2px;font-weight:700;font-size:1.05rem;color:var(--accent);font-variant-numeric:tabular-nums}
+</style>
+  <section id="pick" class="scroll" hidden>
+    <form class="go" id="go">
+      <input id="num" inputmode="numeric" placeholder="何番？（1〜90）" aria-label="問題番号">
+      <button type="submit">出す</button>
+    </form>
+    <p id="msg" role="status"></p>
+    <div id="grids"></div>
+  </section>
+
+<style>
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
+.stop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}
+#count{color:var(--muted);font-size:.875rem;margin-left:auto;font-variant-numeric:tabular-nums}
+.subs{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;flex:none}
+.subs button{flex:none;min-width:46px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 10px;font-weight:700;color:var(--accent)}
+.subs button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.board{flex:1;min-height:0;overflow-y:auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;text-align:center}
+.inner{margin:auto 0}
+.who{display:flex;justify-content:center;align-items:baseline;gap:10px}
+#no{font-size:2.6rem;font-weight:700;color:var(--accent);line-height:1.2;font-variant-numeric:tabular-nums}
+#inst{margin:6px 0 0;font-size:1.05rem}
+#inst.big{font-size:1.4rem;margin-top:14px;line-height:2.2}
+#q{margin:22px 0;overflow-x:auto;overflow-y:hidden;line-height:1.7}
+#ans{color:var(--red);background:var(--redsoft);border-radius:10px;padding:14px 10px;overflow-x:auto;overflow-y:hidden;line-height:1.8}
+.one{white-space:nowrap}
+.one.wrapok{white-space:normal}
+#hint{margin-top:14px;font-size:.95rem;width:auto}
+.act{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;padding-top:10px;flex:none}
+.act button{padding:14px 4px;border-radius:10px;font-weight:700;border:1px solid var(--accent);background:var(--paper);color:var(--accent)}
+.act button.main{background:var(--accent);color:var(--onaccent);font-size:1.15rem}
+.act button:disabled{opacity:.4;cursor:default}
+</style>
+  <section id="stage" hidden>
+    <div class="stop">
+      <button type="button" class="link" id="back">← 番号をえらび直す</button>
+      <span id="count"></span>
+    </div>
+    <div class="subs" id="subs" aria-label="小問"></div>
+    <div class="board" id="board">
+      <div class="inner">
+        <div class="who"><span id="no"></span><span class="tag" id="tag"></span></div>
+        <p id="inst"></p>
+        <div id="q"></div>
+        <div id="ans" hidden></div>
+        <details id="hint"><summary>考え方</summary><div id="hinttext"></div></details>
+      </div>
+    </div>
+    <div class="act">
+      <button type="button" id="prev">前へ</button>
+      <button type="button" id="show" class="main">答えを見る</button>
+      <button type="button" id="next">次へ</button>
+    </div>
+  </section>
+
+<style>
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 14px 10px;margin-bottom:14px;scroll-margin-top:12px}
+.head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.no{font-size:1.35rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.3}
+.tag{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.st{color:var(--accent);font-weight:700}
+.inst{margin:0 0 8px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;border-top:1px solid var(--line);padding:9px 0}
+.lbl{min-width:2.6em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.q,.a{min-width:0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.katex{font-size:1.1em}
+.katex .base{margin:3px 0}
+.ab{border:1px solid var(--red);color:var(--red);background:transparent;border-radius:6px;padding:2px 10px;font-size:.875rem;font-weight:700;white-space:nowrap}
+.a{grid-column:2/-1;color:var(--red);background:var(--redsoft);border-radius:6px;padding:6px 10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.link{border:0;background:none;color:var(--accent);padding:4px 0;font-size:.875rem;text-decoration:underline}
+details{font-size:.9rem;width:100%}
+summary{color:var(--accent);cursor:pointer}
+.empty{color:var(--muted)}
+</style>
+  <section id="list" class="scroll" hidden>
+    <div id="cards"></div>
+  </section>
+  <p class="empty" id="nomath" hidden>数式の表示ライブラリを読み込めませんでした。ネット接続を確認して、ページを読み込み直してください。</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script>
+const DATA = [{"title":"多項式の加法と減法","problems":[{"no":"1","kind":"q","level":"A","star":false,"hint":"","text":"次の単項式の係数と次数をいえ。また、[　] 内の文字に着目したときの係数と次数をいえ。","items":[{"q":"$5by$　$[y]$","a":"全体：係数 $5$、次数 $2$<br>$y$ に着目：係数 $5b$、次数 $1$","star":true},{"q":"$2a^4x$　$[x]$","a":"全体：係数 $2$、次数 $5$<br>$x$ に着目：係数 $2a^4$、次数 $1$","star":false},{"q":"$-4bx$　$[b]$","a":"全体：係数 $-4$、次数 $2$<br>$b$ に着目：係数 $-4x$、次数 $1$","star":false},{"q":"$-3a^3b$　$[a]$","a":"全体：係数 $-3$、次数 $4$<br>$a$ に着目：係数 $-3b$、次数 $3$","star":true},{"q":"$6cx^3y$　$[x \\text{ と } y]$","a":"全体：係数 $6$、次数 $5$<br>$x \\text{ と } y$ に着目：係数 $6c$、次数 $4$","star":false},{"q":"$-8a^2bxy^2$　$[a \\text{ と } b]$","a":"全体：係数 $-8$、次数 $6$<br>$a \\text{ と } b$ に着目：係数 $-8xy^2$、次数 $3$","star":true}]},
+{"no":"2","kind":"q","level":"A","star":false,"hint":"","text":"次の多項式の同類項をまとめよ。また、その次数をいえ。","items":[{"q":"$7x-3+4x-9x+8$","a":"$2x+5$（1次式）","star":false},{"q":"$5x^3-4x^2+2x-3+4x^2-2x^3+7$","a":"$3x^3+2x+4$（3次式）","star":true},{"q":"$3x^3-2x+5x^2+2x^3-7x^2-4+6x$","a":"$5x^3-2x^2+4x-4$（3次式）","star":false},{"q":"$-5x^2-8x+3+5x^2-9+12x$","a":"$4x-6$（1次式）","star":true},{"q":"$5x^2-3xy+2y^2-7x^2+4y^2-2xy$","a":"$-2x^2-5xy+6y^2$（2次式）","star":true},{"q":"$2a^2-5ab+b^2+7ab-4b^2+a^2$","a":"$3a^2+2ab-3b^2$（2次式）","star":false}]},
+{"no":"3","kind":"q","level":"A","star":false,"hint":"","text":"次の多項式は、[　] 内の文字に着目すると何次式か。また、そのときの定数項は何か。","items":[{"q":"$px^4+qx^2+rx-s$　$[x]$","a":"4次式、定数項は $-s$","star":false},{"q":"$x^2-4xy+2y^2-7y$　$[x]$","a":"2次式、定数項は $2y^2-7y$","star":false},{"q":"$ay^2+2bx^3y^2+cx^2y+5$　$[x]$, $[y]$, $[x \\text{ と } y]$","a":"$[x]$：3次式、定数項 $ay^2+5$<br>$[y]$：2次式、定数項 $5$<br>$[x$ と $y]$：5次式、定数項 $5$","star":true}]},
+{"no":"4","kind":"q","level":"A","star":false,"hint":"","text":"次の多項式を、$x$ について降べきの順に整理せよ。","items":[{"q":"$3x-6x^2+7+2x^3$","a":"$2x^3-6x^2+3x+7$","star":false},{"q":"$6x^2-1+3x^3-5x-2x^2-x^3+4$","a":"$2x^3+4x^2-5x+3$","star":true},{"q":"$3a^2x+ax^2-4x^2-2x+5$","a":"$(a-4)x^2+(3a^2-2)x+5$","star":false},{"q":"$4x^2-5xy+3y^2-8x+2y-7$","a":"$4x^2+(-5y-8)x+(3y^2+2y-7)$","star":true}]},
+{"no":"5","kind":"q","level":"A","star":false,"hint":"","text":"次の多項式を、[　] 内の文字について降べきの順に整理せよ。","items":[{"q":"$x^2+3ax+4a^2-2x-a-5$　$[a]$","a":"$4a^2+(3x-1)a+(x^2-2x-5)$","star":true},{"q":"$2x^2+3y^2+5xy-7x-4$　$[y]$","a":"$3y^2+5xy+(2x^2-7x-4)$","star":false}]},
+{"no":"6","kind":"q","level":"A","star":false,"hint":"","text":"次の多項式 $A$, $B$ について、$A+B$ と $A-B$ を計算せよ。","items":[{"q":"$A=5x-2y-3z$,　$B=-x-2y+3z$","a":"$A+B=4x-4y$<br>$A-B=6x-6z$","star":false},{"q":"$A=2x^3-4-3x$,　$B=-6x+3x^2-x^3-2$","a":"$A+B=x^3+3x^2-9x-6$<br>$A-B=3x^3-3x^2+3x-2$","star":true},{"q":"$A=3a^2-2ab+4b^2$,　$B=-2a^2+7ab-b^2$","a":"$A+B=a^2+5ab+3b^2$<br>$A-B=5a^2-9ab+5b^2$","star":false},{"q":"$A=x^3+9x^2y+27xy^2+27y^3$,　$B=x^3-9x^2y+27xy^2-27y^3$","a":"$A+B=2x^3+54xy^2$<br>$A-B=18x^2y+54y^3$","star":true}]},
+{"no":"7","kind":"q","level":"A","star":false,"hint":"","text":"$A=3x^2-5x-2$,　$B=2x^2-3x+4$ とする。次の式を計算せよ。","items":[{"q":"$3A-2B$","a":"$5x^2-9x-14$","star":true},{"q":"$3A+B-(5A-2B)$","a":"$x+16$","star":false},{"q":"$4A+3B-2(A-3B)$","a":"$24x^2-37x+32$","star":true}]},
+{"no":"8","kind":"q","level":"B","star":false,"hint":"","text":"次の多項式を、$x$ について降べきの順に整理せよ。また、昇べきの順に整理せよ。","items":[{"q":"$4x^2-2x^3-7x^2+5x+9-8x$","a":"降べき：$-2x^3-3x^2-3x+9$<br>昇べき：$9-3x-3x^2-2x^3$","star":false},{"q":"$-4xy-5x-3xy+2y+6x^2-1$","a":"降べき：$6x^2+(-7y-5)x+(2y-1)$<br>昇べき：$(2y-1)+(-7y-5)x+6x^2$","star":false},{"q":"$y^2+2x^3-3xy+x^2z-z^2+4x-x^2y+5yz$","a":"降べき：$2x^3+(-y+z)x^2+(-3y+4)x+(y^2+5yz-z^2)$<br>昇べき：$(y^2+5yz-z^2)+(-3y+4)x+(-y+z)x^2+2x^3$","star":false}]},
+{"no":"9","kind":"q","level":"B","star":true,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$3(x^3+2x-4)-2(5x-3-4x^2)+(2+4x-7x^2)$","a":"$3x^3+x^2-4$","star":false},{"q":"$3(2a^3-4a+5)+2(a-6-a^2-2a^3)-(4a^2-3a+1)$","a":"$2a^3-6a^2-7a+2$","star":false}]},
+{"no":"10","kind":"q","level":"B","star":false,"hint":"","text":"$A=3x+y+2z$,　$B=x+3y+z$,　$C=x+y+4z$ とする。次の式を計算せよ。","items":[{"q":"$B+C-\\{3A-(B-C)\\}$","a":"$-7x+3y-4z$","star":true},{"q":"$3C-2\\{C-(A+B)\\}$","a":"$9x+9y+10z$","star":false}]},
+{"no":"11","kind":"q","level":"B","star":true,"hint":"","text":"ある多項式から $2x^2-3xy+4y^2$ を引く計算で、まちがえて足してしまい、結果が $5x^2+xy-2y^2$ になった。正しく引いたときの結果を求めよ。","items":[{"q":"","a":"$x^2+7xy-10y^2$","star":false}]}]},{"title":"多項式の乗法","problems":[{"no":"12","kind":"q","level":"A","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$a^4 \\times a^3$","a":"$a^7$","star":false},{"q":"$5x^3 \\times 2x^4$","a":"$10x^7$","star":true},{"q":"$(-4x^2y) \\times 6xy^3$","a":"$-24x^3y^4$","star":false},{"q":"$(a^3)^5$","a":"$a^{15}$","star":false},{"q":"$(-a^5)^3$","a":"$-a^{15}$","star":false},{"q":"$(-2a^3b^2)^3$","a":"$-8a^9b^6$","star":true},{"q":"$-(3x^2)^2 \\times (-x^4)$","a":"$9x^8$","star":false},{"q":"$3a^2b \\times (-2ab^2)^3$","a":"$-24a^5b^7$","star":true},{"q":"$(a^2bc)^2 \\times (-5ab^2c^3)$","a":"$-5a^5b^4c^5$","star":true}]},
+{"no":"13","kind":"q","level":"A","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$3x(x^2-4xy-2y^2)$","a":"$3x^3-12x^2y-6xy^2$","star":false},{"q":"$\\left(\\frac{a^2}{4}-\\frac{ab}{3}-\\frac{b^2}{6}\\right) \\times 12a^2$","a":"$3a^4-4a^3b-2a^2b^2$","star":true},{"q":"$(2x^2-5)(3x+4)$","a":"$6x^3+8x^2-15x-20$","star":false},{"q":"$(x-2)(x^2+3x-1)$","a":"$x^3+x^2-7x+2$","star":true},{"q":"$(x^2-3xy-2y^2)(x-2y)$","a":"$x^3-5x^2y+4xy^2+4y^3$","star":true},{"q":"$(x+3y)(x^3-3x^2y+9xy^2-27y^3)$","a":"$x^4-81y^4$","star":false},{"q":"$(2a-5b+3c)(a+3b-4c)$","a":"$2a^2+ab-15b^2+29bc-12c^2-5ca$","star":true},{"q":"$(2x-3x^2-5)(x^2+4-2x)$","a":"$-3x^4+8x^3-21x^2+18x-20$","star":false}]},
+{"no":"14","kind":"q","level":"A","star":false,"hint":"","text":"次の式を展開し、$x$ について降べきの順に整理せよ。","items":[{"q":"$(x^2+3ax+2)(x-a)$","a":"$x^3+2ax^2+(-3a^2+2)x-2a$","star":false},{"q":"$(ax-2)(x^2-x+a)$","a":"$ax^3+(-a-2)x^2+(a^2+2)x-2a$","star":true}]},
+{"no":"15","kind":"q","level":"A","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(3x+5)^2$","a":"$9x^2+30x+25$","star":false},{"q":"$(a-4b)^2$","a":"$a^2-8ab+16b^2$","star":true},{"q":"$(2-x)^2$","a":"$x^2-4x+4$","star":true},{"q":"$(x^2+3x)^2$","a":"$x^4+6x^3+9x^2$","star":true},{"q":"$(x+5y)(x-5y)$","a":"$x^2-25y^2$","star":false},{"q":"$(-3x+y)(-3x-y)$","a":"$9x^2-y^2$","star":true},{"q":"$(4x-3y)(3y+4x)$","a":"$16x^2-9y^2$","star":true},{"q":"$(x+4)(x+7)$","a":"$x^2+11x+28$","star":false},{"q":"$(x-6)(x+3)$","a":"$x^2-3x-18$","star":true},{"q":"$(ab+7)(ab-2)$","a":"$a^2b^2+5ab-14$","star":false},{"q":"$(x-3y)(x-11y)$","a":"$x^2-14xy+33y^2$","star":true},{"q":"$(x+8a)(x-3a)$","a":"$x^2+5ax-24a^2$","star":true}]},
+{"no":"16","kind":"q","level":"A","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x+4)(3x+2)$","a":"$3x^2+14x+8$","star":false},{"q":"$(3a+2)(5a-1)$","a":"$15a^2+7a-2$","star":false},{"q":"$(5x-2)(3x+4)$","a":"$15x^2+14x-8$","star":true},{"q":"$(x+5y)(3x+2y)$","a":"$3x^2+17xy+10y^2$","star":false},{"q":"$(3a-b)(2a-5b)$","a":"$6a^2-17ab+5b^2$","star":true},{"q":"$(4x-y)(3x+2y)$","a":"$12x^2+5xy-2y^2$","star":true},{"q":"$(6x-a)(3x-4a)$","a":"$18x^2-27ax+4a^2$","star":true},{"q":"$(7x+4a)(2x-5a)$","a":"$14x^2-27ax-20a^2$","star":false},{"q":"$(2-a)(3a+4)$","a":"$-3a^2+2a+8$","star":false}]},
+{"no":"1","kind":"connect","level":"","star":false,"hint":"$2a+b$ を1つのまとまりとみて、2乗の公式を使う。","text":"次の式を展開せよ。","items":[{"q":"$(2a+b-c)^2$","a":"$4a^2+b^2+c^2+4ab-2bc-4ca$","star":false}]},
+{"no":"17","kind":"q","level":"A","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x-y+2)^2$","a":"$x^2+y^2-2xy+4x-4y+4$","star":true},{"q":"$(3a-4b-2c)^2$","a":"$9a^2+16b^2+4c^2-24ab+16bc-12ca$","star":false}]},
+{"no":"18","kind":"q","level":"A","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(2x+y+z)(2x+y-z)$","a":"$4x^2+4xy+y^2-z^2$","star":false},{"q":"$(x^2+3x-2)(x^2-3x-2)$","a":"$x^4-13x^2+4$","star":true},{"q":"$(a+5b)^2(a-5b)^2$","a":"$a^4-50a^2b^2+625b^4$","star":true},{"q":"$(4x-3y)^2(4x+3y)^2$","a":"$256x^4-288x^2y^2+81y^4$","star":false},{"q":"$(x-4)(x+4)(x^2+16)$","a":"$x^4-256$","star":true},{"q":"$(4a^2+b^2)(2a-b)(2a+b)$","a":"$16a^4-b^4$","star":false}]},
+{"no":"19","kind":"q","level":"B","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$3x(x^2+2x+4)+2(3-5x-x^2)-x(4x-1+2x^2)$","a":"$x^3+3x+6$","star":false},{"q":"$\\frac{1}{2}\\{(a+b)^2+(b+c)^2+(c+a)^2\\}$","a":"$a^2+b^2+c^2+ab+bc+ca$","star":false}]},
+{"no":"20","kind":"q","level":"B","star":true,"hint":"","text":"$(4x^2+xy-3y^2)(x^2-5xy-2y^2)$ を展開したとき、次の項の係数を求めよ。","items":[{"q":"$x^3y$","a":"$-19$","star":false},{"q":"$x^2y^2$","a":"$-16$","star":false}]},
+{"no":"21","kind":"q","level":"B","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(4m+3a)(3m-2a)$","a":"$12m^2+am-6a^2$","star":true},{"q":"$(x-3)(x+4)(x-1)$","a":"$x^3-13x+12$","star":false},{"q":"$\\left(2a-\\frac{1}{3}b\\right)^2$","a":"$4a^2-\\frac{4}{3}ab+\\frac{1}{9}b^2$","star":false},{"q":"$(x^2+5x+3)(x^2+5x-2)$","a":"$x^4+10x^3+26x^2+5x-6$","star":false},{"q":"$(3a+3b-c)(a+b+c)$","a":"$3a^2+6ab+3b^2+2bc+2ca-c^2$","star":false},{"q":"$(2x+y-z-3w)(2x-y-z+3w)$","a":"$4x^2-4xz+z^2-y^2+6yw-9w^2$","star":true}]},
+{"no":"22","kind":"q","level":"B","star":true,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(2x-y)(2x+y)(4x^2+y^2)(16x^4+y^4)$","a":"$256x^8-y^8$","star":false},{"q":"$(x-2)^2(x+2)^2(x^2+4)^2$","a":"$x^8-32x^4+256$","star":false}]},
+{"no":"1","kind":"ex","level":"","star":false,"hint":"$(x+1)(x+7)$ と $(x+3)(x+5)$ を組にすると、$x^2+8x$ が共通に現れる。","text":"次の式を展開せよ。","items":[{"q":"$(x+1)(x+3)(x+5)(x+7)$","a":"$x^4+16x^3+86x^2+176x+105$","star":false}]},
+{"no":"23","kind":"q","level":"B","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x+5)(x+2)(x-2)(x-5)$","a":"$x^4-29x^2+100$","star":true},{"q":"$x(x+2)(x+4)(x+6)$","a":"$x^4+12x^3+44x^2+48x$","star":false},{"q":"$(x+2)(x-1)(x-3)(x-6)$","a":"$x^4-8x^3+7x^2+36x-36$","star":true}]},
+{"no":"24","kind":"q","level":"B","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$(2a+b+c)^2-(2a-b-c)^2+(a+2b-c)^2-(a-2b+c)^2$","a":"$16ab+4ca$","star":false}]},
+{"no":"25","kind":"q","level":"発展","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x+4)^3$","a":"$x^3+12x^2+48x+64$","star":false},{"q":"$(a-5)^3$","a":"$a^3-15a^2+75a-125$","star":true},{"q":"$(4x+y)^3$","a":"$64x^3+48x^2y+12xy^2+y^3$","star":false},{"q":"$(-4a+3b)^3$","a":"$-64a^3+144a^2b-108ab^2+27b^3$","star":true}]},
+{"no":"26","kind":"q","level":"発展","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x+5)(x^2-5x+25)$","a":"$x^3+125$","star":false},{"q":"$(x-4)(x^2+4x+16)$","a":"$x^3-64$","star":true},{"q":"$(3a-2b)(9a^2+6ab+4b^2)$","a":"$27a^3-8b^3$","star":true},{"q":"$(4x+5y)(16x^2-20xy+25y^2)$","a":"$64x^3+125y^3$","star":false}]},
+{"no":"27","kind":"q","level":"発展","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x+2)^3(x-2)^3$","a":"$x^6-12x^4+48x^2-64$","star":true},{"q":"$(x-2y)^2(x^2+2xy+4y^2)^2$","a":"$x^6-16x^3y^3+64y^6$","star":true},{"q":"$(a+2)(a-2)(a^2+2a+4)(a^2-2a+4)$","a":"$a^6-64$","star":false}]}]},{"title":"因数分解","problems":[{"no":"28","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$8a^2b+4ab^2$","a":"$4ab(2a+b)$","star":false},{"q":"$3x^2+6xy-9x$","a":"$3x(x+2y-3)$","star":true},{"q":"$6ax^2-18a^2x$","a":"$6ax(x-3a)$","star":true}]},
+{"no":"29","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x(x+6)+5(x+6)$","a":"$(x+5)(x+6)$","star":false},{"q":"$(a-2)x-(a-2)$","a":"$(a-2)(x-1)$","star":true},{"q":"$a(x-y)-3(y-x)$","a":"$(a+3)(x-y)$","star":true},{"q":"$4a(a-5b)+3b(5b-a)$","a":"$(a-5b)(4a-3b)$","star":false}]},
+{"no":"30","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^2+14x+49$","a":"$(x+7)^2$","star":false},{"q":"$x^2-18x+81$","a":"$(x-9)^2$","star":true},{"q":"$9a^2+30a+25$","a":"$(3a+5)^2$","star":false},{"q":"$x^2+12xy+36y^2$","a":"$(x+6y)^2$","star":false},{"q":"$16x^2+24xy+9y^2$","a":"$(4x+3y)^2$","star":true},{"q":"$a^2-12ab+36b^2$","a":"$(a-6b)^2$","star":true},{"q":"$9x^2-16y^2$","a":"$(3x+4y)(3x-4y)$","star":true},{"q":"$25x^2y^2-64$","a":"$(5xy+8)(5xy-8)$","star":false},{"q":"$27a^2-3b^2$","a":"$3(3a+b)(3a-b)$","star":true}]},
+{"no":"31","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^2+8x+15$","a":"$(x+3)(x+5)$","star":false},{"q":"$x^2-11x+28$","a":"$(x-4)(x-7)$","star":true},{"q":"$a^2+13a+30$","a":"$(a+3)(a+10)$","star":true},{"q":"$y^2+5y-36$","a":"$(y+9)(y-4)$","star":false},{"q":"$x^2+9xy+14y^2$","a":"$(x+2y)(x+7y)$","star":true},{"q":"$x^2-7xy+6y^2$","a":"$(x-y)(x-6y)$","star":false},{"q":"$a^2-2ab-24b^2$","a":"$(a+4b)(a-6b)$","star":true},{"q":"$x^2-3ax-54a^2$","a":"$(x+6a)(x-9a)$","star":false},{"q":"$x^2+6ax-40a^2$","a":"$(x+10a)(x-4a)$","star":true}]},
+{"no":"32","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$5x^2+7x+2$","a":"$(x+1)(5x+2)$","star":true},{"q":"$2x^2+9x+4$","a":"$(x+4)(2x+1)$","star":false},{"q":"$3x^2-10x+3$","a":"$(x-3)(3x-1)$","star":false},{"q":"$8x^2+2x-1$","a":"$(2x+1)(4x-1)$","star":true},{"q":"$6a^2+11a-10$","a":"$(2a+5)(3a-2)$","star":false},{"q":"$8a^2-2a-3$","a":"$(2a+1)(4a-3)$","star":false},{"q":"$3a^2-11ab+10b^2$","a":"$(a-2b)(3a-5b)$","star":true},{"q":"$6x^2-5xy-6y^2$","a":"$(2x-3y)(3x+2y)$","star":true},{"q":"$8x^2+18xy+9y^2$","a":"$(2x+3y)(4x+3y)$","star":false},{"q":"$15x^2-26xy+8y^2$","a":"$(3x-4y)(5x-2y)$","star":true}]},
+{"no":"33","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^4+3x^2-4$","a":"$(x^2+4)(x+1)(x-1)$","star":false},{"q":"$x^4-10x^2+9$","a":"$(x+1)(x-1)(x+3)(x-3)$","star":true},{"q":"$x^4-18x^2+81$","a":"$(x+3)^2(x-3)^2$","star":true},{"q":"$x^4-625$","a":"$(x^2+25)(x+5)(x-5)$","star":false}]},
+{"no":"2","kind":"connect","level":"","star":false,"hint":"$x-y=A$ とおいて、$A$ の2次式として因数分解する。","text":"次の式を因数分解せよ。","items":[{"q":"$(x-y)^2+3(x-y)-10$","a":"$(x-y+5)(x-y-2)$","star":false}]},
+{"no":"34","kind":"q","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$(x+y)^2+3(x+y)-18$","a":"$(x+y+6)(x+y-3)$","star":true},{"q":"$(x+3)^2+10(x+3)+25$","a":"$(x+8)^2$","star":false},{"q":"$3(x-y)^2-5(x-y)-12$","a":"$(x-y-3)(3x-3y+4)$","star":false},{"q":"$9x^2-(y-z)^2$","a":"$(3x+y-z)(3x-y+z)$","star":true}]},
+{"no":"35","kind":"q","level":"B","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^2-3x+\\frac{9}{4}$","a":"$\\left(x-\\frac{3}{2}\\right)^2$","star":true},{"q":"$12ab-3a^2-12b^2$","a":"$-3(a-2b)^2$","star":false},{"q":"$5a^3-45ab^2$","a":"$5a(a+3b)(a-3b)$","star":false},{"q":"$12x^3y-75xy^3$","a":"$3xy(2x+5y)(2x-5y)$","star":true},{"q":"$a^2b^2+3ab-10$","a":"$(ab+5)(ab-2)$","star":false},{"q":"$x^3-2x^2y-24xy^2$","a":"$x(x+4y)(x-6y)$","star":false},{"q":"$(3m-2n)^2-(m+n)^2$","a":"$(4m-n)(2m-3n)$","star":true},{"q":"$2abx^2-(4a^2+b^2)x+2ab$","a":"$(2ax-b)(bx-2a)$","star":true}]},
+{"no":"36","kind":"q","level":"B","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$(x+y-2)^2-6(x+y-2)+9$","a":"$(x+y-5)^2$","star":true},{"q":"$x^2-5(y+z)x+4(y+z)^2$","a":"$(x-y-z)(x-4y-4z)$","star":false},{"q":"$x^2+8x+16-25y^2$","a":"$(x+5y+4)(x-5y+4)$","star":true},{"q":"$16x^2-y^2+6y-9$","a":"$(4x+y-3)(4x-y+3)$","star":false}]},
+{"no":"37","kind":"q","level":"B","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$(a^2+2a)^2-11(a^2+2a)+24$","a":"$(a+3)(a-1)(a+4)(a-2)$","star":false},{"q":"$(x^2+4x)(x^2+4x-2)-15$","a":"$(x+5)(x-1)(x+1)(x+3)$","star":false}]},
+{"no":"38","kind":"q","level":"B","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$xy+2x-y-2$","a":"$(x-1)(y+2)$","star":false},{"q":"$a^2b+a-4b-2$","a":"$(a-2)(ab+2b+1)$","star":false},{"q":"$x^2-6y+2xy-9$","a":"$(x-3)(x+2y+3)$","star":true},{"q":"$9-6y+2xy-x^2$","a":"$(3-x)(x-2y+3)$","star":false},{"q":"$x^2+y^2-2xy+3yz-3zx$","a":"$(x-y)(x-y-3z)$","star":true},{"q":"$9x^2y-9x^2z+y^2z-y^3$","a":"$(y-z)(3x+y)(3x-y)$","star":true}]},
+{"no":"39","kind":"q","level":"B","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^2-(2a-1)x+a^2-a-6$","a":"$(x-a+3)(x-a-2)$","star":false},{"q":"$x^2+5xy+6y^2-3x-5y-4$","a":"$(x+2y+1)(x+3y-4)$","star":true},{"q":"$x^2-2x-y^2-4y-3$","a":"$(x+y+1)(x-y-3)$","star":true},{"q":"$3x^2-10xy+8y^2+11x-16y+6$","a":"$(x-2y+3)(3x-4y+2)$","star":false},{"q":"$2x^2+7xy+3y^2-3x+y-2$","a":"$(x+3y-2)(2x+y+1)$","star":true},{"q":"$6x^2-5ax+a^2+x+a-12$","a":"$(2x-a+3)(3x-a-4)$","star":true}]},
+{"no":"3","kind":"connect","level":"","star":false,"hint":"1つの文字（たとえば $a$）について降べきの順に整理し、共通因数を探す。","text":"次の式を因数分解せよ。","items":[{"q":"$a^2(b-c)+b^2(c-a)+c^2(a-b)$","a":"$-(a-b)(b-c)(c-a)$","star":false}]},
+{"no":"40","kind":"q","level":"B","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$(x+2y+z)(2xy+2yz+zx)-2xyz$","a":"$(x+2y)(2y+z)(z+x)$","star":false},{"q":"$x^2y+xy^2+2x^2+2y^2+6xy+4x+4y$","a":"$(x+y+2)(xy+2x+2y)$","star":true}]},
+{"no":"2","kind":"ex","level":"","star":false,"hint":"$(x+1)(x-2)$ と $(x+3)(x-4)$ を組にして、$x^2-x=A$ とおく。","text":"次の式を因数分解せよ。","items":[{"q":"$(x+1)(x+3)(x-2)(x-4)-144$","a":"$(x-5)(x+4)(x^2-x+6)$","star":false}]},
+{"no":"41","kind":"q","level":"C","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$(x-2)(x-4)(x-6)(x-8)+15$","a":"$(x-3)(x-7)(x^2-10x+19)$","star":false},{"q":"$(x+1)(x+4)(x-2)(x-5)+80$","a":"$(x-4)(x+3)(x^2-x-10)$","star":false}]},
+{"no":"3","kind":"ex","level":"","star":false,"hint":"$(x^2-5)^2-x^2$ と変形して、平方の差にする。","text":"次の式を因数分解せよ。","items":[{"q":"$x^4-11x^2+25$","a":"$(x^2+x-5)(x^2-x-5)$","star":false}]},
+{"no":"42","kind":"q","level":"C","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^4-19x^2+25$","a":"$(x^2+3x-5)(x^2-3x-5)$","star":false},{"q":"$x^4-7x^2y^2+y^4$","a":"$(x^2+3xy+y^2)(x^2-3xy+y^2)$","star":false},{"q":"$x^4+3x^2+4$","a":"$(x^2+x+2)(x^2-x+2)$","star":false},{"q":"$x^4+64y^4$","a":"$(x^2+4xy+8y^2)(x^2-4xy+8y^2)$","star":false}]},
+{"no":"43","kind":"q","level":"発展","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^3+64$","a":"$(x+4)(x^2-4x+16)$","star":true},{"q":"$27a^3-8$","a":"$(3a-2)(9a^2+6a+4)$","star":false},{"q":"$125-x^3$","a":"$(5-x)(x^2+5x+25)$","star":false},{"q":"$125x^3-y^3$","a":"$(5x-y)(25x^2+5xy+y^2)$","star":true},{"q":"$64a^3+125b^3$","a":"$(4a+5b)(16a^2-20ab+25b^2)$","star":false},{"q":"$x^3y^3+8z^3$","a":"$(xy+2z)(x^2y^2-2xyz+4z^2)$","star":true}]},
+{"no":"44","kind":"q","level":"発展","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$3x^4+81xy^3$","a":"$3x(x+3y)(x^2-3xy+9y^2)$","star":false},{"q":"$x^6+64$","a":"$(x^2+4)(x^4-4x^2+16)$","star":false}]},
+{"no":"4","kind":"ex","level":"","star":false,"hint":"項を組み合わせて共通因数を作るか、$(a+b)^3$ の公式を使う。","text":"次の式を因数分解せよ。","items":[{"q":"$x^3+12x^2y+48xy^2+64y^3$","a":"$(x+4y)^3$","star":false}]},
+{"no":"45","kind":"q","level":"C","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$x^3-3x^2-4x+12$","a":"$(x-3)(x+2)(x-2)$","star":false},{"q":"$x^3-4x^2+8x-8$","a":"$(x-2)(x^2-2x+4)$","star":false},{"q":"$x^3+15x^2+75x+125$","a":"$(x+5)^3$","star":false},{"q":"$64a^3-48a^2b+12ab^2-b^3$","a":"$(4a-b)^3$","star":false}]}]},{"title":"実数","problems":[{"no":"46","kind":"q","level":"A","star":false,"hint":"","text":"次の分数を小数で表せ。循環小数は、$0.\\dot{3}$ のような表し方で書け。","items":[{"q":"$\\frac{5}{11}$","a":"$0.\\dot{4}\\dot{5}$","star":false},{"q":"$\\frac{17}{8}$","a":"$2.125$","star":false},{"q":"$-\\frac{5}{12}$","a":"$-0.41\\dot{6}$","star":false},{"q":"$\\frac{2}{7}$","a":"$0.\\dot{2}8571\\dot{4}$","star":false}]},
+{"no":"47","kind":"q","level":"A","star":false,"hint":"","text":"次の循環小数を分数で表せ。","items":[{"q":"$0.\\dot{7}$","a":"$\\frac{7}{9}$","star":false},{"q":"$0.\\dot{2}\\dot{7}$","a":"$\\frac{3}{11}$","star":true},{"q":"$0.\\dot{1}4\\dot{8}$","a":"$\\frac{4}{27}$","star":false},{"q":"$1.2\\dot{4}\\dot{5}$","a":"$\\frac{137}{110}$","star":true}]},
+{"no":"48","kind":"q","level":"A","star":true,"hint":"","text":"次の数の中から、下の条件にあてはまるものをそれぞれ選べ。<br>$-3,\\ 0,\\ \\frac{3}{5},\\ -\\frac{7}{4},\\ \\sqrt{3},\\ 8,\\ 0.25,\\ 2\\pi,\\ 0.\\dot{6}$","items":[{"q":"自然数","a":"$8$","star":false},{"q":"整数","a":"$-3,\\ 0,\\ 8$","star":false},{"q":"有理数","a":"$-3,\\ 0,\\ \\frac{3}{5},\\ -\\frac{7}{4},\\ 8,\\ 0.25,\\ 0.\\dot{6}$","star":false},{"q":"無理数","a":"$\\sqrt{3},\\ 2\\pi$","star":false}]},
+{"no":"49","kind":"q","level":"A","star":true,"hint":"","text":"次の中から正しいものを選べ。","items":[{"q":"① 2つの無理数の和は、いつでも無理数である。<br>② 2つの有理数の和・差・積・商は、いつでも有理数である（0で割る場合を除く）。","a":"②（①の反例：$\\sqrt{2}+(-\\sqrt{2})=0$）","star":false}]},
+{"no":"50","kind":"q","level":"A","star":true,"hint":"","text":"次の値を求めよ。","items":[{"q":"$|8|$","a":"$8$","star":false},{"q":"$|-3.5|$","a":"$3.5$","star":false},{"q":"$|3|-|-9|$","a":"$-6$","star":false},{"q":"$|\\sqrt{7}-3|$","a":"$3-\\sqrt{7}$","star":false},{"q":"$|\\pi-5|$","a":"$5-\\pi$","star":false}]},
+{"no":"51","kind":"q","level":"A","star":false,"hint":"","text":"数直線上の次の2点間の距離を求めよ。","items":[{"q":"$\\mathrm{P}(-3),\\ \\mathrm{Q}(6)$","a":"$9$","star":false},{"q":"$\\mathrm{A}(11),\\ \\mathrm{B}(4)$","a":"$7$","star":false},{"q":"$\\mathrm{C}(-9),\\ \\mathrm{D}(-4)$","a":"$5$","star":false}]}]},{"title":"根号を含む式の計算","problems":[{"no":"52","kind":"q","level":"A","star":true,"hint":"","text":"次の問いに答えよ。","items":[{"q":"7の平方根は何か。","a":"$\\pm\\sqrt{7}$","star":false},{"q":"$\\sqrt{5^2},\\ \\sqrt{(-5)^2}$ の値をそれぞれ求めよ。","a":"どちらも $5$","star":false},{"q":"$\\sqrt{49},\\ -\\sqrt{\\frac{9}{16}}$ の値をそれぞれ求めよ。","a":"$7,\\ -\\frac{3}{4}$","star":false},{"q":"$\\sqrt{(4-2\\pi)^2}$ の値を求めよ。","a":"$2\\pi-4$","star":false}]},
+{"no":"53","kind":"q","level":"A","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$\\sqrt{3}\\sqrt{5}$","a":"$\\sqrt{15}$","star":true},{"q":"$\\sqrt{2}\\sqrt{32}$","a":"$8$","star":false},{"q":"$\\frac{\\sqrt{21}}{\\sqrt{7}}$","a":"$\\sqrt{3}$","star":false},{"q":"$\\frac{\\sqrt{5}}{\\sqrt{45}}$","a":"$\\frac{1}{3}$","star":true}]},
+{"no":"54","kind":"q","level":"A","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$6\\sqrt{2}-9\\sqrt{2}+4\\sqrt{2}$","a":"$\\sqrt{2}$","star":false},{"q":"$4\\sqrt{5}-\\sqrt{80}+\\sqrt{45}$","a":"$3\\sqrt{5}$","star":true},{"q":"$(5\\sqrt{3}-2\\sqrt{7})+(\\sqrt{3}-4\\sqrt{7})$","a":"$6\\sqrt{3}-6\\sqrt{7}$","star":false},{"q":"$(5\\sqrt{2}-2\\sqrt{7})-(\\sqrt{32}-\\sqrt{63})$","a":"$\\sqrt{2}+\\sqrt{7}$","star":true}]},
+{"no":"55","kind":"q","level":"A","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$\\sqrt{3}(4\\sqrt{6}-2\\sqrt{3})$","a":"$12\\sqrt{2}-6$","star":false},{"q":"$(3\\sqrt{2}-\\sqrt{5})(2\\sqrt{2}+3\\sqrt{5})$","a":"$-3+7\\sqrt{10}$","star":true},{"q":"$(\\sqrt{10}+2\\sqrt{2})(2\\sqrt{10}-3\\sqrt{2})$","a":"$8+2\\sqrt{5}$","star":false},{"q":"$(\\sqrt{11}-\\sqrt{5})(\\sqrt{11}+\\sqrt{5})$","a":"$6$","star":true},{"q":"$(3\\sqrt{5}-2\\sqrt{3})^2$","a":"$57-12\\sqrt{15}$","star":true},{"q":"$(\\sqrt{18}+\\sqrt{5})(\\sqrt{2}-\\sqrt{20})$","a":"$-4-5\\sqrt{10}$","star":true}]},
+{"no":"56","kind":"q","level":"A","star":false,"hint":"","text":"次の式の分母を有理化せよ。","items":[{"q":"$\\frac{7}{\\sqrt{3}}$","a":"$\\frac{7\\sqrt{3}}{3}$","star":false},{"q":"$\\frac{10}{\\sqrt{5}}$","a":"$2\\sqrt{5}$","star":true},{"q":"$\\frac{1}{\\sqrt{7}+\\sqrt{2}}$","a":"$\\frac{\\sqrt{7}-\\sqrt{2}}{5}$","star":false},{"q":"$\\frac{2\\sqrt{3}}{3-\\sqrt{7}}$","a":"$3\\sqrt{3}+\\sqrt{21}$","star":false},{"q":"$\\frac{1}{\\sqrt{5}+3}$","a":"$\\frac{3-\\sqrt{5}}{4}$","star":true},{"q":"$\\frac{\\sqrt{5}-\\sqrt{3}}{\\sqrt{5}+\\sqrt{3}}$","a":"$4-\\sqrt{15}$","star":true}]},
+{"no":"57","kind":"q","level":"B","star":false,"hint":"","text":"$x$ が次の値をとるとき、$\\sqrt{(x-3)^2}$ の値を求めよ。","items":[{"q":"$x=7$","a":"$4$","star":false},{"q":"$x=3$","a":"$0$","star":false},{"q":"$x=1$","a":"$2$","star":false}]},
+{"no":"58","kind":"q","level":"B","star":false,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$\\frac{1}{\\sqrt{3}}-\\frac{1}{\\sqrt{12}}-\\frac{1}{\\sqrt{27}}$","a":"$\\frac{\\sqrt{3}}{18}$","star":true},{"q":"$\\frac{3\\sqrt{7}-7\\sqrt{3}}{\\sqrt{7}-\\sqrt{3}}$","a":"$-\\sqrt{21}$","star":false},{"q":"$\\frac{\\sqrt{5}+2\\sqrt{3}}{2\\sqrt{5}-\\sqrt{3}}$","a":"$\\frac{16+5\\sqrt{15}}{17}$","star":true},{"q":"$\\frac{\\sqrt{3}-2}{\\sqrt{3}+1}-\\frac{\\sqrt{3}+1}{\\sqrt{3}-2}$","a":"$\\frac{15+3\\sqrt{3}}{2}$","star":false},{"q":"$\\frac{1}{2-\\sqrt{5}}-\\frac{1}{\\sqrt{5}-\\sqrt{6}}+\\frac{1}{\\sqrt{6}-\\sqrt{7}}$","a":"$-2-\\sqrt{7}$","star":true}]},
+{"no":"59","kind":"q","level":"B","star":true,"hint":"","text":"次の式を計算せよ。","items":[{"q":"$(\\sqrt{2}+\\sqrt{5}+\\sqrt{7})^2$","a":"$14+2\\sqrt{10}+2\\sqrt{14}+2\\sqrt{35}$","star":false},{"q":"$(\\sqrt{3}+\\sqrt{5}-\\sqrt{7})(\\sqrt{3}-\\sqrt{5}+\\sqrt{7})$","a":"$-9+2\\sqrt{35}$","star":false}]},
+{"no":"5","kind":"ex","level":"","star":false,"hint":"$(1+\\sqrt{10})-\\sqrt{11}$ を分母と分子に掛ける。","text":"$\\displaystyle\\frac{1}{1+\\sqrt{10}+\\sqrt{11}}$ の分母を有理化せよ。","items":[{"q":"","a":"$\\displaystyle\\frac{10+\\sqrt{10}-\\sqrt{110}}{20}$","star":false}]},
+{"no":"60","kind":"q","level":"B","star":false,"hint":"","text":"次の式の分母を有理化せよ。","items":[{"q":"$\\frac{1}{1+\\sqrt{7}+2\\sqrt{2}}$","a":"$\\frac{7+\\sqrt{7}-2\\sqrt{14}}{14}$","star":true},{"q":"$\\frac{1-\\sqrt{5}+\\sqrt{6}}{1+\\sqrt{5}+\\sqrt{6}}$","a":"$\\sqrt{6}-\\sqrt{5}$","star":true},{"q":"$\\frac{1}{\\sqrt{2}+\\sqrt{5}-\\sqrt{7}}-\\frac{1}{\\sqrt{2}+\\sqrt{5}+\\sqrt{7}}$","a":"$\\frac{\\sqrt{70}}{10}$","star":false}]},
+{"no":"61","kind":"q","level":"B","star":true,"hint":"","text":"$x=\\frac{1}{\\sqrt{7}-\\sqrt{3}}$,　$y=\\frac{1}{\\sqrt{7}+\\sqrt{3}}$ のとき、次の式の値を求めよ。","items":[{"q":"$x+y,\\ xy$","a":"$x+y=\\frac{\\sqrt{7}}{2},\\ \\ xy=\\frac{1}{4}$","star":false},{"q":"$x^2+y^2$","a":"$\\frac{5}{4}$","star":false}]},
+{"no":"6","kind":"ex","level":"","star":false,"hint":"$x+y$ と $xy$ を先に求める。","text":"$x=\\frac{2}{\\sqrt{7}+\\sqrt{3}}$,　$y=\\frac{\\sqrt{7}+\\sqrt{3}}{2}$ のとき、次の式の値を求めよ。","items":[{"q":"$x^2y+xy^2$","a":"$\\sqrt{7}$","star":false},{"q":"$x^3+y^3$（発展）","a":"$4\\sqrt{7}$","star":false}]},
+{"no":"62","kind":"q","level":"B","star":true,"hint":"","text":"$x=\\frac{\\sqrt{5}+\\sqrt{3}}{\\sqrt{5}-\\sqrt{3}}$,　$y=\\frac{\\sqrt{5}-\\sqrt{3}}{\\sqrt{5}+\\sqrt{3}}$ のとき、次の式の値を求めよ。","items":[{"q":"$x^3y+xy^3$","a":"$62$","star":false},{"q":"$3x^2+5xy+3y^2$","a":"$191$","star":false},{"q":"$x^3+y^3$（発展）","a":"$488$","star":false}]},
+{"no":"63","kind":"q","level":"B","star":false,"hint":"","text":"$x=\\frac{\\sqrt{10}+\\sqrt{6}}{2}$ のとき、次の式の値を求めよ。","items":[{"q":"$x+\\frac{1}{x}$","a":"$\\sqrt{10}$","star":false},{"q":"$x^2+\\frac{1}{x^2}$","a":"$8$","star":false},{"q":"$x^3+\\frac{1}{x^3}$","a":"$7\\sqrt{10}$","star":false}]},
+{"no":"64","kind":"q","level":"B","star":true,"hint":"","text":"$\\sqrt{3}=1.7321,\\ \\sqrt{5}=2.2361$ とするとき、分母の有理化を利用して、次の値を求めよ。","items":[{"q":"$\\displaystyle\\frac{4}{\\sqrt{5}-1}$","a":"$\\sqrt{5}+1=3.2361$","star":false},{"q":"$\\displaystyle\\frac{2}{\\sqrt{5}+\\sqrt{3}}$","a":"$\\sqrt{5}-\\sqrt{3}=0.5040$","star":false}]},
+{"no":"7","kind":"ex","level":"","star":false,"hint":"有理化してから、整数部分を考える。小数部分は（もとの数）−（整数部分）。","text":"$\\displaystyle\\frac{1}{\\sqrt{3}-\\sqrt{2}}$ の整数部分を $a$、小数部分を $b$ とする。$a,\\ b$ の値を求めよ。","items":[{"q":"","a":"$a=3,\\ \\ b=\\sqrt{3}+\\sqrt{2}-3$","star":false}]},
+{"no":"65","kind":"q","level":"B","star":true,"hint":"","text":"$\\displaystyle\\frac{1}{\\sqrt{5}-2}$ の整数部分を $a$、小数部分を $b$ とする。","items":[{"q":"$a,\\ b$ の値を求めよ。","a":"$a=4,\\ \\ b=\\sqrt{5}-2$","star":false},{"q":"$a+4b+b^2$ の値を求めよ。","a":"$5$","star":false}]},
+{"no":"8","kind":"ex","level":"","star":false,"hint":"(1) の結果 $x^2=x+4$ を使って、次数を下げてから代入する。","text":"$x=\\frac{\\sqrt{17}+1}{2}$ のとき、次の式の値を求めよ。","items":[{"q":"$x^2-x$","a":"$4$","star":false},{"q":"$x^3-2x^2$","a":"$\\displaystyle\\frac{3\\sqrt{17}-5}{2}$","star":false}]},
+{"no":"66","kind":"q","level":"B","star":true,"hint":"","text":"$x=\\sqrt{3}+2$ のとき、次の式の値を求めよ。","items":[{"q":"$x^2-4x$","a":"$-1$","star":false},{"q":"$x^3-3x^2$","a":"$3\\sqrt{3}+5$","star":false}]},
+{"no":"9","kind":"ex","level":"","star":false,"hint":"$\\sqrt{A^2}=|A|$ を使う。","text":"$x-3<0$ のとき、$\\sqrt{x^2-6x+9}$ を $x$ の多項式で表せ。","items":[{"q":"","a":"$-x+3$","star":false}]},
+{"no":"67","kind":"q","level":"C","star":false,"hint":"","text":"次の各場合について、$\\sqrt{x^2-10x+25}$ を $x$ の多項式で表せ。","items":[{"q":"$x-5 \\geqq 0$","a":"$x-5$","star":false},{"q":"$x-5<0$","a":"$-x+5$","star":false}]},
+{"no":"4","kind":"connect","level":"","star":false,"hint":"$\\sqrt{\\bigcirc \\pm 2\\sqrt{\\triangle}}$ の形に直す。","text":"次の式の2重根号をはずして簡単にせよ。","items":[{"q":"$\\sqrt{10-\\sqrt{84}}$","a":"$\\sqrt{7}-\\sqrt{3}$","star":false},{"q":"$\\sqrt{4+\\sqrt{7}}$","a":"$\\frac{\\sqrt{14}+\\sqrt{2}}{2}$","star":false}]},
+{"no":"68","kind":"q","level":"発展","star":false,"hint":"","text":"次の式の2重根号をはずして簡単にせよ。","items":[{"q":"$\\sqrt{6+2\\sqrt{5}}$","a":"$\\sqrt{5}+1$","star":false},{"q":"$\\sqrt{8-2\\sqrt{15}}$","a":"$\\sqrt{5}-\\sqrt{3}$","star":false},{"q":"$\\sqrt{10+\\sqrt{96}}$","a":"$\\sqrt{6}+2$","star":false},{"q":"$\\sqrt{13-4\\sqrt{10}}$","a":"$2\\sqrt{2}-\\sqrt{5}$","star":false},{"q":"$\\sqrt{6-\\sqrt{35}}$","a":"$\\frac{\\sqrt{14}-\\sqrt{10}}{2}$","star":false},{"q":"$\\sqrt{8-3\\sqrt{7}}$","a":"$\\frac{3\\sqrt{2}-\\sqrt{14}}{2}$","star":false}]}]},{"title":"不等式の性質と1次不等式","problems":[{"no":"69","kind":"q","level":"A","star":true,"hint":"","text":"次の数量の大小関係を不等式で表せ。","items":[{"q":"ある数 $x$ を3倍して5を足した数は、$x$ の半分より小さい。","a":"$3x+5<\\dfrac{x}{2}$","star":false},{"q":"$b$ は $-2$ 以上で、$7$ より小さい。","a":"$-2 \\leqq b<7$","star":false},{"q":"1本150gの飲み物 $x$ 本を600gのかばんに入れると、全体の重さは2000g以下である。","a":"$150x+600 \\leqq 2000$","star":false}]},
+{"no":"70","kind":"q","level":"A","star":true,"hint":"","text":"$a<b$ のとき、次の $\\square$ に適する不等号 $>$ または $<$ を入れよ。","items":[{"q":"$a+5 \\ \\square\\ b+5$","a":"$<$","star":false},{"q":"$a-7 \\ \\square\\ b-7$","a":"$<$","star":false},{"q":"$6a \\ \\square\\ 6b$","a":"$<$","star":false},{"q":"$-3a \\ \\square\\ -3b$","a":"$>$","star":false},{"q":"$\\frac{a}{4} \\ \\square\\ \\frac{b}{4}$","a":"$<$","star":false},{"q":"$\\frac{a}{-2} \\ \\square\\ \\frac{b}{-2}$","a":"$>$","star":false},{"q":"$3a-2 \\ \\square\\ 3b-2$","a":"$<$","star":false},{"q":"$-(a+4) \\ \\square\\ -(b+4)$","a":"$>$","star":false},{"q":"$\\frac{5-a}{3} \\ \\square\\ \\frac{5-b}{3}$","a":"$>$","star":false}]},
+{"no":"71","kind":"q","level":"A","star":false,"hint":"","text":"次の不等式のうち、$x=3$ が解であるものを選べ。","items":[{"q":"① $4-x<0$<br>② $2x-7 \\geqq 0$<br>③ $-2x+9>0$","a":"③","star":false}]},
+{"no":"72","kind":"q","level":"A","star":false,"hint":"","text":"次の1次不等式を解け。","items":[{"q":"$3x-4<8$","a":"$x<4$","star":false},{"q":"$6x+2<2x-10$","a":"$x<-3$","star":true},{"q":"$5x-3>9x+13$","a":"$x<-4$","star":false},{"q":"$x+8 \\leqq 5x-4$","a":"$x \\geqq 3$","star":false},{"q":"$5x-6 \\geqq 2x+9$","a":"$x \\geqq 5$","star":true},{"q":"$11-x>3x-5$","a":"$x<4$","star":true},{"q":"$4(2x+1)>3x-6$","a":"$x>-2$","star":false},{"q":"$4(2-x) \\leqq 3(1-x)$","a":"$x \\geqq 5$","star":true},{"q":"$3x+2 \\geqq 5(x+2)$","a":"$x \\leqq -4$","star":true},{"q":"$-2(4x+1)<5(x-3)$","a":"$x>1$","star":false}]},
+{"no":"73","kind":"q","level":"A","star":false,"hint":"","text":"次の1次不等式を解け。","items":[{"q":"$\\frac{1}{3}x>\\frac{3}{4}x+5$","a":"$x<-12$","star":false},{"q":"$2(1-3x) \\leqq \\frac{2-5x}{3}$","a":"$x \\geqq \\frac{4}{13}$","star":true},{"q":"$\\frac{x-2}{3}<\\frac{3x+4}{4}$","a":"$x>-4$","star":false},{"q":"$\\frac{x}{4}-\\frac{x-3}{5}>0$","a":"$x>-12$","star":true},{"q":"$\\frac{5}{6}x+\\frac{1}{4} \\leqq x+\\frac{2}{3}$","a":"$x \\geqq -\\frac{5}{2}$","star":false},{"q":"$\\frac{x-4}{5}-\\frac{x-3}{3} \\leqq -1$","a":"$x \\geqq 9$","star":false},{"q":"$0.3x-1 \\geqq 0.5x-1.6$","a":"$x \\leqq 3$","star":true},{"q":"$0.3x-0.08>0.05x-0.58$","a":"$x>-2$","star":false}]},
+{"no":"74","kind":"q","level":"A","star":false,"hint":"","text":"次の連立不等式を解け。","items":[{"q":"$\\begin{cases}2x+9 \\geqq 5x-3 \\\\ 4x+5>-x\\end{cases}$","a":"$-1<x \\leqq 4$","star":false},{"q":"$\\begin{cases}2x+7 \\geqq 3(x+1) \\\\ 5x+4 \\geqq 2x-8\\end{cases}$","a":"$-4 \\leqq x \\leqq 4$","star":true},{"q":"$\\begin{cases}x-3(2x-1) \\geqq 18 \\\\ 0.5(1-x)>0.2x+1.2\\end{cases}$","a":"$x \\leqq -3$","star":false},{"q":"$\\begin{cases}3(1-x)-4<2x+9 \\\\ \\frac{x-5}{6} \\leqq \\frac{x-4}{4}\\end{cases}$","a":"$x \\geqq 2$","star":true}]},
+{"no":"75","kind":"q","level":"A","star":false,"hint":"","text":"次の不等式を解け。","items":[{"q":"$-5 \\leqq 4x+3 \\leqq 11$","a":"$-2 \\leqq x \\leqq 2$","star":false},{"q":"$x<2x+7<3$","a":"$-7<x<-2$","star":true},{"q":"$3x-2<5x+6<8x+3$","a":"$x>1$","star":false},{"q":"$7-x \\leqq 4x<2x+6$","a":"$\\frac{7}{5} \\leqq x<3$","star":true}]},
+{"no":"5","kind":"connect","level":"","star":false,"hint":"まず $n$ の不等式を解き、そのあと自然数のうち最大のものを選ぶ。","text":"不等式 $11(n+3) \\leqq 4n+200$ を満たす最大の自然数 $n$ を求めよ。","items":[{"q":"","a":"$n=23$","star":false}]},
+{"no":"76","kind":"q","level":"A","star":true,"hint":"","text":"不等式 $\\displaystyle\\frac{n+3}{4}>\\frac{9}{2}-\\frac{n}{3}$ を満たす最小の自然数 $n$ を求めよ。","items":[{"q":"","a":"$n=7$","star":false}]},
+{"no":"77","kind":"q","level":"B","star":false,"hint":"","text":"不等式 $3x-5>a+7x$ について、次の問いに答えよ。","items":[{"q":"解が $x<2$ となるように、定数 $a$ の値を定めよ。","a":"$a=-13$","star":false},{"q":"解が $x=0$ を含むように、定数 $a$ の値の範囲を定めよ。","a":"$a<-5$","star":false}]},
+{"no":"10","kind":"ex","level":"","star":false,"hint":"先に $x$ について解き、数直線で端の値が含まれるかを確かめる。","text":"不等式 $3x+a>5(x-1)$ を満たす最大の整数 $x$ が $6$ であるとき、定数 $a$ の値の範囲を求めよ。","items":[{"q":"","a":"$7<a \\leqq 9$","star":false}]},
+{"no":"78","kind":"q","level":"B","star":true,"hint":"","text":"不等式 $x-a<3(4-x)$ を満たす $x$ のうちで、最大の整数が $6$ であるとき、定数 $a$ の値の範囲を求めよ。","items":[{"q":"","a":"$12<a \\leqq 16$","star":false}]},
+{"no":"79","kind":"q","level":"B","star":true,"hint":"","text":"ある部の合宿で部屋割りをする。1部屋に5人ずつ入ると、12人が部屋に入れない。1部屋に6人ずつ入っていくと、使わない部屋が2部屋できる。部屋の数は何部屋以上何部屋以下か。","items":[{"q":"","a":"24部屋以上29部屋以下","star":false}]},
+{"no":"80","kind":"q","level":"B","star":false,"hint":"","text":"濃さ12%の食塩水と濃さ4%の食塩水を混ぜて、濃さ7%以上9%以下の食塩水を600g作りたい。12%の食塩水は何g以上何g以下にすればよいか。","items":[{"q":"","a":"225g以上375g以下","star":false}]},
+{"no":"11","kind":"ex","level":"","star":false,"hint":"文字を含む式で割るときは、正・0・負で場合分けする。","text":"$a$ を定数とするとき、次の不等式を解け。","items":[{"q":"$ax \\geqq 6$","a":"$a>0$ のとき $x \\geqq \\dfrac{6}{a}$<br>$a=0$ のとき 解はない<br>$a<0$ のとき $x \\leqq \\dfrac{6}{a}$","star":false},{"q":"$ax+9<3x+3a$","a":"$a>3$ のとき $x<3$<br>$a=3$ のとき 解はない<br>$a<3$ のとき $x>3$","star":false}]},
+{"no":"81","kind":"q","level":"C","star":false,"hint":"","text":"$a$ を定数とするとき、次の不等式を解け。","items":[{"q":"$ax \\leqq 2$","a":"$a>0$ のとき $x \\leqq \\dfrac{2}{a}$<br>$a=0$ のとき すべての実数<br>$a<0$ のとき $x \\geqq \\dfrac{2}{a}$","star":false},{"q":"$ax+12>4x+3a$","a":"$a>4$ のとき $x>3$<br>$a=4$ のとき 解はない<br>$a<4$ のとき $x<3$","star":false}]},
+{"no":"82","kind":"q","level":"C","star":false,"hint":"","text":"$a,\\ b$ は定数で $a>0,\\ b>0$ とする。不等式 $ax \\leqq -3x+4 \\leqq bx+2$ の解が $\\dfrac{1}{8} \\leqq x \\leqq \\dfrac{1}{3}$ であるとき、$a,\\ b$ の値を求めよ。","items":[{"q":"","a":"$a=9,\\ \\ b=13$","star":false}]}]},{"title":"絶対値を含む方程式・不等式","problems":[{"no":"83","kind":"q","level":"A","star":false,"hint":"","text":"次の方程式、不等式を解け。","items":[{"q":"$|x|=6$","a":"$x=\\pm 6$","star":true},{"q":"$|x|=3$","a":"$x=\\pm 3$","star":false},{"q":"$|x|>4$","a":"$x<-4,\\ 4<x$","star":false},{"q":"$|x| \\leqq 8$","a":"$-8 \\leqq x \\leqq 8$","star":false},{"q":"$|x|<2$","a":"$-2<x<2$","star":true},{"q":"$|x| \\geqq 5$","a":"$x \\leqq -5,\\ 5 \\leqq x$","star":true}]},
+{"no":"84","kind":"q","level":"A","star":false,"hint":"","text":"次の方程式、不等式を解け。","items":[{"q":"$|x-2|=5$","a":"$x=-3,\\ 7$","star":true},{"q":"$|x+3|=2$","a":"$x=-5,\\ -1$","star":false},{"q":"$|x-4|<3$","a":"$1<x<7$","star":true},{"q":"$|x+5| \\leqq 2$","a":"$-7 \\leqq x \\leqq -3$","star":false},{"q":"$|x-1|>6$","a":"$x<-5,\\ 7<x$","star":false},{"q":"$|5x-3|=2$","a":"$x=\\frac{1}{5},\\ 1$","star":true},{"q":"$|4x-1| \\geqq 3$","a":"$x \\leqq -\\frac{1}{2},\\ 1 \\leqq x$","star":true},{"q":"$|3x+2|<7$","a":"$-3<x<\\frac{5}{3}$","star":false},{"q":"$|5-x|>3$","a":"$x<2,\\ 8<x$","star":true}]},
+{"no":"85","kind":"q","level":"B","star":false,"hint":"","text":"次の不等式を解け。","items":[{"q":"$2 \\leqq |x-3|<6$","a":"$-3<x \\leqq 1,\\ 5 \\leqq x<9$","star":false}]},
+{"no":"86","kind":"q","level":"B","star":true,"hint":"","text":"次の式の絶対値記号をはずせ。","items":[{"q":"$|x+5|$","a":"$x \\geqq -5$ のとき $x+5$<br>$x<-5$ のとき $-x-5$","star":false},{"q":"$|7-x|$","a":"$x \\leqq 7$ のとき $7-x$<br>$x>7$ のとき $x-7$","star":false},{"q":"$|2x+3|$","a":"$x \\geqq -\\dfrac{3}{2}$ のとき $2x+3$<br>$x<-\\dfrac{3}{2}$ のとき $-2x-3$","star":false}]},
+{"no":"87","kind":"q","level":"B","star":false,"hint":"","text":"次の方程式、不等式を解け。","items":[{"q":"$|x-4|=3x$","a":"$x=1$","star":true},{"q":"$|x-6| \\leqq -3x$","a":"$x \\leqq -3$","star":true},{"q":"$|x+4|>5x$","a":"$x<1$","star":false}]},
+{"no":"12","kind":"ex","level":"","star":false,"hint":"$x<0,\\ 0 \\leqq x<3,\\ 3 \\leqq x$ の3つに場合分けする。","text":"次の方程式を解け。","items":[{"q":"$|x|+2|x-3|=7$","a":"$x=-\\frac{1}{3},\\ \\frac{13}{3}$","star":false}]},
+{"no":"88","kind":"q","level":"B","star":false,"hint":"","text":"次の方程式を解け。","items":[{"q":"$|3x|+|x-4|=10$","a":"$x=-\\frac{3}{2},\\ 3$","star":true},{"q":"$|x|+2|x-2|=x+6$","a":"$x=-\\frac{1}{2},\\ 5$","star":false}]},
+{"no":"89","kind":"q","level":"C","star":false,"hint":"","text":"次の方程式を解け。","items":[{"q":"$\\sqrt{x^2}+\\sqrt{x^2-6x+9}=7$","a":"$x=-2,\\ 5$","star":false}]},
+{"no":"90","kind":"q","level":"C","star":false,"hint":"","text":"次の不等式を解け。","items":[{"q":"$|x|-3|x+4| \\geqq 0$","a":"$-6 \\leqq x \\leqq -3$","star":false},{"q":"$|x|+|x-2|<x+5$","a":"$-1<x<7$","star":false}]}]},{"title":"演習問題","problems":[{"no":"1","kind":"enshu","level":"A","star":false,"hint":"","text":"次の式を展開せよ。","items":[{"q":"$(x^2+2x+4)(x^2-2x+4)(x^4-4x^2+16)$","a":"$x^8+16x^4+256$","star":false},{"q":"$(x+y+2)(x+y-2)(x-y+2)(x-y-2)$","a":"$x^4-2x^2y^2+y^4-8x^2-8y^2+16$","star":false}]},
+{"no":"2","kind":"enshu","level":"A","star":false,"hint":"","text":"次の式を因数分解せよ。","items":[{"q":"$(x+2y-2)(x+2y+5)(x+2y+6)+60$","a":"$(x+2y)(x+2y+1)(x+2y+8)$","star":false},{"q":"$(x-y)^3+(y-z)^3+(z-x)^3$","a":"$3(x-y)(y-z)(z-x)$","star":false}]},
+{"no":"3","kind":"enshu","level":"A","star":false,"hint":"","text":"分数 $\\dfrac{25}{13}$ を小数で表したとき、小数第200位の数字を求めよ。","items":[{"q":"","a":"$2$","star":false}]},
+{"no":"4","kind":"enshu","level":"A","star":false,"hint":"","text":"$x=\\frac{1}{\\sqrt{3}+\\sqrt{5}+2\\sqrt{2}}$,　$y=\\frac{1}{\\sqrt{3}+\\sqrt{5}-2\\sqrt{2}}$ のとき、$\\dfrac{1}{x+y}$ の値を求めよ。","items":[{"q":"","a":"$\\dfrac{5\\sqrt{3}-3\\sqrt{5}}{2}$","star":false}]},
+{"no":"5","kind":"enshu","level":"A","star":false,"hint":"","text":"何人かの子どもにあめを配る。1人に5個ずつ配ると23個余り、1人に8個ずつ配ると最後の1人は6個以上足りなくなる。用意したあめの個数を求めよ。","items":[{"q":"","a":"73個","star":false}]},
+{"no":"6","kind":"enshu","level":"A","star":false,"hint":"","text":"$a$ を正の定数とする。不等式 $|x-3|<a$ を満たす整数 $x$ がちょうど7個存在するような $a$ の値の範囲を求めよ。","items":[{"q":"","a":"$3<a \\leqq 4$","star":false}]},
+{"no":"7","kind":"enshu","level":"B","star":false,"hint":"","text":"$x+y+z=2,\\ \\ xy+yz+zx=-5,\\ \\ xyz=-6$ のとき、次の値を求めよ。","items":[{"q":"$x^2+y^2+z^2$","a":"$14$","star":false},{"q":"$x^2y^2+y^2z^2+z^2x^2$","a":"$49$","star":false}]},
+{"no":"8","kind":"enshu","level":"B","star":false,"hint":"","text":"等式 $x^3+y^3=(x+y)^3-3xy(x+y)$ を利用して、次の問いに答えよ。","items":[{"q":"$x^3+y^3+8-6xy=(x+y+2)(x^2+y^2+4-xy-2x-2y)$ を導け。","a":"$x^3+y^3+8-6xy$<br>$=(x+y)^3+2^3-3xy(x+y)-6xy$<br>$=\\{(x+y)+2\\}\\{(x+y)^2-2(x+y)+4\\}-3xy(x+y+2)$<br>$=(x+y+2)(x^2+y^2+4-xy-2x-2y)$","star":false},{"q":"因数分解せよ：$8x^3+y^3-z^3+6xyz$","a":"$(2x+y-z)(4x^2+y^2+z^2-2xy+yz+2zx)$","star":false},{"q":"因数分解せよ：$x^3+27y^3-1+9xy$","a":"$(x+3y-1)(x^2+9y^2+1-3xy+x+3y)$","star":false}]},
+{"no":"9","kind":"enshu","level":"B","star":false,"hint":"まず2重根号をはずす。","text":"$\\sqrt{19+\\sqrt{192}}$ の整数部分を $a$、小数部分を $b$ とするとき、$\\dfrac{1}{a+b+1}+\\dfrac{1}{a-b-1}$ の値を求めよ。","items":[{"q":"","a":"$\\dfrac{5}{11}$","star":false}]},
+{"no":"10","kind":"enshu","level":"B","star":false,"hint":"","text":"$x$ の連立不等式 $\\begin{cases}8x-7>11+2x \\\\ x+a \\geqq 4x+2\\end{cases}$ を満たす整数 $x$ がちょうど4個存在するとき、定数 $a$ の値の範囲を求めよ。","items":[{"q":"","a":"$23 \\leqq a<26$","star":false}]},
+{"no":"11","kind":"enshu","level":"B","star":false,"hint":"","text":"兄と弟はカードを合わせて70枚持っている。兄が自分の枚数のちょうど $\\dfrac{1}{4}$ を弟に渡しても兄のほうが多いが、そこからさらに4枚渡すと弟のほうが多くなる。兄が初めに持っていたカードの枚数を求めよ。","items":[{"q":"","a":"48枚","star":false}]},
+{"no":"12","kind":"enshu","level":"B","star":false,"hint":"","text":"不等式 $|2x+3| \\leqq |2x-3|+x$ を解け。","items":[{"q":"","a":"$-6 \\leqq x \\leqq 0,\\ 6 \\leqq x$","star":false}]}]}];
+const $ = id => document.getElementById(id);
+const KEY = "suushiki-drill";
+function math(s){
+  if(!window.katex) return s.replace(/</g,"&lt;");
+  return katex.renderToString("\\displaystyle " + s, {throwOnError:false});
+}
+function rich(s){ return s.split("$").map((t,i)=> i%2 ? math(t) : t).join(""); }
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+const label = p => ({q:"", ex:"例題 ", connect:"CONNECT ", enshu:"演習 "})[p.kind] + p.no;
+const lv = p => !p.level ? "" : p.level==="発展" ? "発展" : p.level+"問題";
+
+const PROBS = DATA.flatMap((s,si)=> s.problems.map(p=>({p,si})));
+const LV = ["A","B","C","H","E"];
+let state = {mode:"pick", sec:-1, star:false, lv:[...LV], open:false, pi:0, ii:0};
+let deck = [], pos = 0;
+
+const group = p => p.kind==="ex" || p.kind==="connect" ? "E" : p.level==="発展" ? "H" : p.level;
+const NONE = "条件に合う問題がありません。レベルや★のチェックを確認してね。";
+function visible(p){
+  if(!state.lv.includes(group(p))) return [];
+  return p.items.map((it,i)=>({it,i})).filter(({it})=> !state.star || p.star || it.star);
+}
+
+function renderList(){
+  const sec = DATA[Math.max(state.sec,0)];
+  const cards = $("cards");
+  cards.textContent = "";
+  sec.problems.forEach((p, n)=>{
+    const items = visible(p);
+    if(!items.length) return;
+    const card = el("article","card");
+    const head = el("div","head");
+    head.append(el("span","no",label(p)));
+    if(lv(p)) head.append(el("span","tag",lv(p)));
+    if(p.star) head.append(el("span","st","★"));
+    card.append(head, el("p","inst",rich(p.text)));
+    const ol = el("ol"), pairs = [];
+    items.forEach(({it,i})=>{
+      const li = el("li");
+      const name = p.items.length>1 ? (it.star?"★":"") + "(" + (i+1) + ")" : (it.star?"★":"");
+      const q = el("div","q",rich(it.q));
+      const b = el("button","ab","答え"); b.type="button";
+      const a = el("div","a",rich(it.a)); a.hidden = true;
+      const set = open => { a.hidden=!open; b.textContent = open?"隠す":"答え"; b.setAttribute("aria-expanded",open); };
+      set(false);
+      b.onclick = ()=> set(a.hidden);
+      pairs.push({a,set});
+      li.append(el("span","lbl",name), q, b, a);
+      ol.append(li);
+    });
+    card.append(ol);
+    const tools = el("div","tools");
+    if(pairs.length>1){
+      const all = el("button","link","この問題の答えを全部見る / 隠す"); all.type="button";
+      all.onclick = ()=>{ const open = pairs.some(x=>x.a.hidden); pairs.forEach(x=>x.set(open)); };
+      tools.append(all);
+    }
+    if(p.hint){ const d=el("details"); d.append(el("summary",null,"考え方"), el("div",null,rich(p.hint))); tools.append(d); }
+    if(tools.children.length) card.append(tools);
+    cards.append(card);
+  });
+  if(!cards.children.length) cards.append(el("p","empty",NONE));
+}
+
+const short = p => label(p).replace("CONNECT ","C").replace("例題 ","例").replace("演習 ","演");
+
+function renderPick(){
+  const box = $("grids"); box.textContent = "";
+  DATA.forEach((d,si)=>{
+    const list = PROBS.map((x,pi)=>({...x,pi})).filter(x=> x.si===si && visible(x.p).length);
+    if(!list.length) return;
+    const g = el("div","grid");
+    list.forEach(({p,pi})=>{
+      const b = el("button",null,short(p)); b.type="button";
+      b.setAttribute("aria-label", label(p) + " を出す");
+      b.onclick = ()=> openProblem(pi);
+      g.append(b);
+    });
+    box.append(el("h2",null,d.title), g);
+  });
+  if(!box.children.length) box.append(el("p","empty",NONE));
+}
+
+function openProblem(pi, last){
+  const v = visible(PROBS[pi].p);
+  state.open = true; state.pi = pi; state.ii = last ? v[v.length-1].i : v[0].i;
+  refresh();
+}
+
+function newDeck(){
+  deck = [];
+  PROBS.forEach(({p,si},pi)=>{
+    if(state.sec !== -1 && si !== state.sec) return;
+    visible(p).forEach(({i})=> deck.push({pi,i}));
+  });
+  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+  pos = 0;
+}
+
+/* 数式だけの行は、画面の幅に入る一番大きい字にする */
+const ONE = /^\$[^$]*\$([\s　]*\$[^$]*\$)*(（\d次式）)?$/;
+function put(box, s, max, min, plain){
+  box.innerHTML = rich(s);
+  box.dataset.max = max; box.dataset.min = min; box.dataset.plain = plain;
+  box.classList.toggle("one", ONE.test(s));
+}
+function fit(box){
+  if(box.hidden || !box.textContent) return;
+  box.classList.remove("wrapok");
+  if(!box.classList.contains("one")){ box.style.fontSize = box.dataset.plain+"px"; return; }
+  let n = +box.dataset.max; box.style.fontSize = n+"px";
+  while(n > +box.dataset.min && box.scrollWidth > box.clientWidth){ n--; box.style.fontSize = n+"px"; }
+  if(box.scrollWidth > box.clientWidth) box.classList.add("wrapok");
+}
+const refit = ()=>{ fit($("q")); fit($("ans")); };
+
+function renderStage(){
+  const rand = state.mode==="rand";
+  $("back").hidden = rand;
+  if(rand && !deck.length){
+    ["no","inst","q","subs"].forEach(i=>$(i).textContent="");
+    $("count").textContent = ""; $("inst").textContent = NONE;
+    $("tag").hidden = $("ans").hidden = $("hint").hidden = true;
+    $("prev").disabled = $("show").disabled = $("next").disabled = true;
+    return;
+  }
+  const cur = rand ? deck[pos] : {pi:state.pi, i:state.ii};
+  const {p} = PROBS[cur.pi], it = p.items[cur.i], v = visible(p);
+  const many = p.items.length>1;
+  $("count").textContent = rand ? (pos+1) + " / " + deck.length + " 問目" : "";
+  $("no").textContent = label(p) + (rand && many ? " (" + (cur.i+1) + ")" : "") + (p.star||it.star ? " ★" : "");
+  $("tag").textContent = lv(p); $("tag").hidden = !lv(p);
+  const subs = $("subs"); subs.textContent = "";
+  subs.hidden = rand || !many;
+  if(!subs.hidden) v.forEach(({i})=>{
+    const b = el("button",null,"("+(i+1)+")"); b.type="button";
+    b.setAttribute("aria-current", i===cur.i);
+    b.onclick = ()=>{ state.ii=i; refresh(); };
+    subs.append(b);
+  });
+  $("inst").innerHTML = rich(p.text);
+  $("inst").classList.toggle("big", !it.q);
+  const wide = innerWidth > 700;
+  $("ans").hidden = true;
+  put($("q"), it.q, wide?56:40, 14, wide?30:23);
+  put($("ans"), it.a, wide?44:32, 17, wide?24:19);
+  $("hint").hidden = !p.hint; $("hint").open = false; $("hinttext").innerHTML = rich(p.hint);
+  $("show").disabled = false; $("show").textContent = "答えを見る";
+  const first = v[0].i===cur.i, last = v[v.length-1].i===cur.i;
+  $("prev").disabled = rand ? pos===0 : (first && step(-1)===null);
+  $("next").disabled = rand ? false : (last && step(1)===null);
+  $("next").textContent = rand ? "次の問題" : "次へ";
+  $("board").scrollTop = 0;
+  fit($("q"));
+  subs.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+
+function step(d){
+  for(let pi=state.pi+d; pi>=0 && pi<PROBS.length; pi+=d) if(visible(PROBS[pi].p).length) return pi;
+  return null;
+}
+function move(d){
+  if(state.mode==="rand"){
+    if(!deck.length || (d<0 && pos===0)) return;
+    pos += d;
+    if(pos>=deck.length) newDeck();
+    renderStage(); return;
+  }
+  const v = visible(PROBS[state.pi].p), k = v.findIndex(x=>x.i===state.ii) + d;
+  if(v[k]){ state.ii = v[k].i; refresh(); }
+  else { const n = step(d); if(n!==null) openProblem(n, d<0); }
+}
+function toggleAnswer(){
+  if($("show").disabled) return;
+  const a=$("ans"); a.hidden=!a.hidden; $("show").textContent = a.hidden?"答えを見る":"答えを隠す";
+  if(!a.hidden){ fit(a); a.scrollIntoView({block:"nearest"}); }
+}
+
+function fillSelect(){
+  const s = $("sec"); s.textContent="";
+  s.hidden = state.mode==="pick";
+  if(state.mode==="rand") s.add(new Option("すべての単元からランダム", -1));
+  DATA.forEach((d,i)=> s.add(new Option(d.title, i)));
+  s.value = state.mode==="list" ? Math.max(state.sec,0) : state.sec;
+}
+function refresh(){
+  ["pick","rand","list"].forEach(m=> $("m-"+m).setAttribute("aria-pressed", state.mode===m));
+  if(state.mode==="pick" && state.open && !visible(PROBS[state.pi].p).length) state.open = false;
+  if(state.mode==="pick" && state.open){
+    const v = visible(PROBS[state.pi].p);
+    if(!v.some(x=>x.i===state.ii)) state.ii = v[0].i;
+  }
+  const stage = state.mode==="rand" || (state.mode==="pick" && state.open);
+  $("pick").hidden = !(state.mode==="pick" && !state.open);
+  $("stage").hidden = !stage;
+  $("list").hidden = state.mode!=="list";
+  $("star").checked = state.star;
+  LV.forEach(k=> $("lv-"+k).checked = state.lv.includes(k));
+  $("msg").textContent = "";
+  fillSelect();
+  if(state.mode==="list") renderList();
+  else if(stage) renderStage();
+  else renderPick();
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+$("m-pick").onclick = ()=>{ state.mode="pick"; state.open=false; refresh(); };
+$("m-rand").onclick = ()=>{ state.mode="rand"; state.sec=-1; newDeck(); refresh(); };
+$("m-list").onclick = ()=>{ state.mode="list"; refresh(); };
+$("star").onchange = e=>{ state.star=e.target.checked; if(state.mode==="rand") newDeck(); refresh(); };
+LV.forEach(k=> $("lv-"+k).onchange = e=>{
+  state.lv = LV.filter(x=> x===k ? e.target.checked : state.lv.includes(x));
+  if(state.mode==="rand") newDeck();
+  refresh();
+});
+$("sec").onchange = e=>{ state.sec=Number(e.target.value); if(state.mode==="rand") newDeck(); refresh(); };
+$("back").onclick = ()=>{ state.open=false; $("num").value=""; refresh(); };
+$("show").onclick = toggleAnswer;
+$("next").onclick = ()=> move(1);
+$("prev").onclick = ()=> move(-1);
+$("go").onsubmit = e=>{
+  e.preventDefault();
+  const n = $("num").value.normalize("NFKC").trim();
+  const pi = PROBS.findIndex(x=> x.p.kind==="q" && x.p.no===n);
+  if(pi<0){ $("msg").textContent = "1〜90の番号を入れてね。例題や演習は下のボタンから。"; return; }
+  if(!visible(PROBS[pi].p).length){
+    const p = PROBS[pi].p, g = group(p);
+    $("msg").textContent = state.lv.includes(g) ? n + "番には★がないよ。「★だけ」を外してね。" : n + "番は" + lv(p) + "だよ。上の「" + (g==="H"?"発展":g) + "」にチェックを入れてね。";
+    return;
+  }
+  $("msg").textContent = ""; $("num").blur(); openProblem(pi);
+};
+document.addEventListener("keydown", e=>{
+  if($("stage").hidden || /INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return;
+  if(e.key===" "){ e.preventDefault(); toggleAnswer(); }
+  if(e.key==="ArrowRight") move(1);
+  if(e.key==="ArrowLeft") move(-1);
+});
+addEventListener("resize", ()=>{ if(!$("stage").hidden) refit(); });
+document.fonts?.addEventListener("loadingdone", ()=>{ if(!$("stage").hidden) refit(); });
+
+function start(saved){
+  let s = saved;
+  if(!s || !s.mode){ try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} }
+  if(s && ["pick","rand","list"].includes(s.mode) && s.sec>=-1 && s.sec<DATA.length)
+    state = {mode:s.mode, sec:s.sec, star:!!s.star, lv:Array.isArray(s.lv)?LV.filter(k=>s.lv.includes(k)):[...LV], open:!!s.open && !!PROBS[s.pi]?.p.items[s.ii], pi:PROBS[s.pi]?s.pi:0, ii:s.ii|0};
+  if(!window.katex) $("nomath").hidden = false;
+  if(state.mode==="rand") newDeck();
+  refresh();
+}
+window.claude?.hot?.snapshot?.(()=>state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
