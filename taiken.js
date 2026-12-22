@@ -72,7 +72,7 @@ function drawSolo() {
     ch.append(b);
   }
   const k = kind(pref.course);
-  $('#soNote').textContent = k === 'campus' ? `とちゅうの 🍊みかん・🍙おにぎりを とると ${CR_INFO.boost.sec}秒間 スピードアップ！ 道は 自動で まがるよ` : k === 'world' ? `とちゅうの 🥐🥖🧀 を とると ${FR.boost.sec}秒間 スピードアップ！` : 'ゴールまで 左右 こうごに ふんで 走りきろう！';
+  $('#soNote').textContent = k === 'campus' ? `とちゅうの 🍙🍊🧃 を とると ${CR_INFO.boost.sec}秒間 スピードアップ！ 道は 自動で まがるよ` : k === 'world' ? `とちゅうの 🥐🥖🧀 を とると ${FR.boost.sec}秒間 スピードアップ！` : 'ゴールまで 左右 こうごに ふんで 走りきろう！';
 }
 function openSolo() { drawSolo(); show('#solo', true); $('#soGo').focus(); }
 function soloCfg() {

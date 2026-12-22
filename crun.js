@@ -14,13 +14,14 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const fmtT = t => t < 60 ? t.toFixed(2) + '秒' : Math.floor(t / 60) + '分' + (t % 60).toFixed(1) + '秒';
 
 // ---------------------------------------------------------------- コース（x 東・z 南。3D キャンパスの 座標）
-const PATH = [[84, 67], [47, 65], [45, 58], [49, 40], [47, -12], [40, -19], [-50, -19], [-55, 54], [-78, 55], [-104, 47], [-144, 48], [-166, 32], [-186, 47], [-234, 50]];
+// 正門 → メイプルプロムナードを 北へ → 生協前 → 教育学部の 前を 西へ → 愛大ミューズ・図書館の 横を 南へ → せせらぎ → お手植の松 → グリーンプラザを ぐるり → 工学部本館（ゴールまで 約 820m）
+const PATH = [[84, 67], [47, 65], [45, 58], [49, 40], [46, -33], [44, -38], [50, -95], [52, -150], [45, -161], [-47, -161], [-49, -95], [-50, -19], [-55, 54], [-78, 55], [-104, 47], [-144, 48], [-148, 38], [-148, 16], [-156, 13], [-166, 12], [-167, 5], [-177, -3], [-190, -5], [-203, -2], [-210, 7], [-210, 17], [-204, 29], [-198, 31], [-186, 47], [-234, 50]];
 const RUNOUT = 28;  // ゴールの 先に 走りぬける ぶん
 const STEP = .5;    // コースの 点の 間かく（m）
 const LANE = 1.8;   // となりの レーンまで（道が せまい 所は 自動で つめる）
-const SPOTS = [['正門', 84, 67], ['晴水モニュメント', 35, 52], ['南加記念ホール', 62, 12], ['ローズガーデン', 19, -28], ['図書館', -8, -8], ['愛大ミューズ', -64, 4], ['せせらぎ', -50, 57], ['お手植の松', -150, 55], ['グリーンプラザ', -178, 30], ['工学部本館', -200, 58]];
+const SPOTS = [['正門', 84, 67], ['晴水モニュメント', 35, 52], ['南加記念ホール', 62, 12], ['ローズガーデン', 30, -26], ['愛大ショップ', 66, -58], ['生協前広場', 58, -142], ['教育学部', 0, -170], ['愛大ミューズ', -62, -52], ['図書館', -36, 2], ['せせらぎ', -50, 57], ['お手植の松', -150, 55], ['グリーンプラザ', -160, 12], ['工学部本館', -200, 58]];
 export const CR_INFO = { name: '愛大キャンパスラン', from: '正門', to: '工学部本館', spots: SPOTS.map(s => s[0]), boost: { sec: 5, mul: 1.6 } };
-const ITEMS = [{ f: .36, icon: '🍊', name: 'えひめの みかん', kind: 'mikan' }, { f: .7, icon: '🍙', name: '生協の おにぎり', kind: 'onigiri' }];
+const ITEMS = [{ f: .31, icon: '🍙', name: '生協の おにぎり', kind: 'onigiri' }, { f: .58, icon: '🍊', name: 'えひめの みかん', kind: 'mikan' }, { f: .83, icon: '🧃', name: 'みかんジュース', kind: 'juice' }];
 const BOOST = CR_INFO.boost;
 const NETG = 700; // オンラインの へやでは この 数で コースを 表す（体験版の 2D コースと 同じ 番号）
 
@@ -61,7 +62,7 @@ const areaAt = d => { let a = AREAS[0]; for (const x of AREAS) if (d >= x.d) a =
 // ---------------------------------------------------------------- 足の しくみ（race.js と 同じ）
 const BASE_M = { pow: 1, loss: .027, slow: .022, slowAt: 140, cap: .6, per: .03, keep: 900 };
 const TALK0 = { go: 'よーい、どん！', same: '同じ足が 続いてるよ！ 左右 こうごに！', combo: 'いいリズム！', pass: 'えっ、ぬかれた！？', passFin: 'まだまだ これから！', behind: 'おさきに〜！', last: 'ゴールの 工学部は もうすぐ！', kidfin: 'ゴール！', lose: 'まけた〜！ はやいね！' };
-const SAY0 = { winGood: '「はやい！ 正門から 工学部まで 完ぺきな 走りだったね！」', win: '「まけた〜！ キャンパスの 道、楽しかったね！」', lose: '「とちゅうの 🍊みかんと 🍙おにぎりを とると スピードアップ！ 左右 こうごに ふむのも わすれずに！」' };
+const SAY0 = { winGood: '「はやい！ 正門から 工学部まで 完ぺきな 走りだったね！」', win: '「まけた〜！ キャンパスの 道、楽しかったね！」', lose: '「とちゅうの 🍙おにぎり・🍊みかん・🧃ジュースを とると スピードアップ！ 左右 こうごに ふむのも わすれずに！」' };
 const NET_C = ['#2a6fd6', '#22a565', '#e5484d'];
 
 let ctx = null, cfg = null, onExit = null, st = null, wired = false, built = null, muted = false, TALK = TALK0, SAY = SAY0;
@@ -95,7 +96,7 @@ const CSS = `
 .crBar i.me{z-index:2;width:19px;height:19px;margin:-9.5px 0 0 -9.5px;background:var(--or)}
 .crBar em{position:absolute;top:50%;transform:translate(-50%,-50%);font-style:normal;font-size:13px;line-height:1}
 .crBar em.got{opacity:.3}
-#crMap{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:min(34vw,300px);height:auto;aspect-ratio:420/170;border-radius:14px;box-shadow:0 0 0 3px var(--navy),0 5px 0 3px rgba(0,0,0,.25)}
+#crMap{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:min(22vw,200px);height:auto;aspect-ratio:320/234;border-radius:14px;box-shadow:0 0 0 3px var(--navy),0 5px 0 3px rgba(0,0,0,.25)}
 #crCoach{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 104px);max-width:min(56%,440px);background:#fff;border-radius:16px;padding:7px 14px 7px 9px;box-shadow:0 0 0 3px var(--c,#2a6fd6),0 5px 0 3px rgba(0,0,0,.25);font-weight:800;font-size:clamp(14px,2.2vw,17px);display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s}
 #crCoach.on{opacity:1;transform:none}
 #crCoach b{flex:none;background:var(--c,#2a6fd6);color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
@@ -105,7 +106,7 @@ const CSS = `
 #crBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:400 clamp(44px,9vw,96px)/1.1 "Dela Gothic One","M PLUS Rounded 1c",sans-serif;color:#fff;-webkit-text-stroke:clamp(6px,1.2vw,10px) var(--navy);paint-order:stroke fill;text-shadow:0 6px 0 var(--navy);white-space:nowrap;text-align:center}
 #crBanner.small{font-size:clamp(24px,4.6vw,46px);-webkit-text-stroke-width:clamp(5px,.9vw,8px);top:30%}
 #crBanner.pop{animation:pop .35s ease-out}
-.crTag{position:absolute;left:0;top:0;background:#fff;border-radius:999px;padding:2px 10px 3px 8px;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 0 0 2.5px var(--c),0 3px 0 2px rgba(0,0,0,.2);display:flex;align-items:center;gap:5px;will-change:transform}
+.crTag[hidden]{display:none}#crun .rRes b{white-space:nowrap}#crun .rRes b.lg{font-size:15px;letter-spacing:-.02em}.crTag{position:absolute;left:0;top:0;background:#fff;border-radius:999px;padding:2px 10px 3px 8px;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 0 0 2.5px var(--c),0 3px 0 2px rgba(0,0,0,.2);display:flex;align-items:center;gap:5px;will-change:transform}
 .crTag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
 .crTag::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--c);border-bottom:0}
 #crReady{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);transform:translateX(-50%);width:min(780px,calc(100% - 20px));max-height:calc(100% - 200px);overflow:auto;display:flex;gap:16px;align-items:center;background:rgba(255,250,241,.97);border-radius:20px;box-shadow:0 0 0 4px var(--navy),0 8px 0 4px rgba(27,40,71,.4);padding:14px 18px}
@@ -120,8 +121,8 @@ const CSS = `
 #crun .rRank{display:none}#crun.net .rRank{display:grid;gap:6px}#crun.net .rRes{display:none}
 #crun .rMid{text-shadow:0 2px 0 rgba(0,0,0,.45)}
 @media (min-aspect-ratio:6/5){#crReady{left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 104px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px);transform:none;width:min(390px,42vw);max-height:none;flex-direction:column;justify-content:flex-start;gap:10px}#crReady .cCamSlot{width:100%;max-width:300px;min-width:0;flex:none}#crReady .cRdTxt{flex:none}}
-@media (max-width:640px){#crReady{flex-direction:column;gap:8px;padding:10px 12px;max-height:56%}#crReady .cCamSlot{width:min(200px,58%);min-width:0}#crReady .note{display:none}#crProg{top:calc(max(8px,env(safe-area-inset-top)) + 106px);width:calc(56vw - 20px)}#crMap{top:calc(max(8px,env(safe-area-inset-top)) + 106px);width:40vw}#crCoach{top:calc(max(8px,env(safe-area-inset-top)) + 150px);max-width:calc(56vw - 10px)}#crArea{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 104px)}#crBoost{top:calc(max(8px,env(safe-area-inset-top)) + 200px)}}
-@media (max-height:540px){#crReady{bottom:84px;top:56px;max-height:none;padding:8px 12px;gap:6px}#crReady .cHow{display:none}#crReady .btn{min-height:44px;font-size:18px}#crReady .cCamSlot{max-width:170px}#crun .rFoot{min-height:62px}#crCam.mini{bottom:84px;width:96px}#crMap{width:min(30vw,190px)}#crCombo{bottom:84px}#crCoach{top:calc(max(8px,env(safe-area-inset-top)) + 96px)}}
+@media (max-width:640px){#crReady{flex-direction:column;gap:8px;padding:10px 12px;max-height:56%}#crReady .cCamSlot{width:min(200px,58%);min-width:0}#crReady .note{display:none}#crProg{top:calc(max(8px,env(safe-area-inset-top)) + 106px);width:calc(56vw - 20px)}#crMap{top:calc(max(8px,env(safe-area-inset-top)) + 106px);width:31vw}#crCoach{top:calc(max(8px,env(safe-area-inset-top)) + 150px);max-width:calc(56vw - 10px)}#crArea{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 104px)}#crBoost{top:calc(max(8px,env(safe-area-inset-top)) + 200px)}}
+@media (max-height:540px){#crReady{bottom:84px;top:56px;max-height:none;padding:8px 12px;gap:6px}#crReady .cHow{display:none}#crReady .btn{min-height:44px;font-size:18px}#crReady .cCamSlot{max-width:170px}#crun .rFoot{min-height:62px}#crCam.mini{bottom:84px;width:96px}#crMap{width:min(19vw,150px)}#crCombo{bottom:84px}#crCoach{top:calc(max(8px,env(safe-area-inset-top)) + 96px)}}
 `;
 const HTML = `
 <div class="cTop">
@@ -130,7 +131,7 @@ const HTML = `
   <div class="rBtns"><button id="crMute" class="rIcon" aria-label="効果音のオン・オフ" aria-pressed="false"><svg class="x1" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="crQuit" class="rIcon" aria-label="やめて もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
 </div>
 <div id="crProg" class="chip"><span>🚩</span><div id="crBar" class="crBar"></div><span>🏁</span></div>
-<canvas id="crMap" width="420" height="170" aria-label="コースの 地図"></canvas>
+<canvas id="crMap" width="320" height="234" aria-label="コースの 地図"></canvas>
 <div id="crTags"></div>
 <div id="crCoach"><b id="crCoachN"></b><span></span></div>
 <div id="crArea" class="hide"></div>
@@ -145,7 +146,7 @@ const HTML = `
     <ul class="cHow">
       <li class="pcOnly"><kbd>A</kbd>/<kbd>←</kbd> 左足・<kbd>D</kbd>/<kbd>→</kbd> 右足を こうごに ふむ</li>
       <li class="spOnly">下の「左足」「右足」を こうごに タップ</li>
-      <li>🍊みかん・🍙おにぎりを とると ${BOOST.sec}秒 ${BOOST.mul}倍速！</li>
+      <li>🍙おにぎり・🍊みかん・🧃ジュースを とると ${BOOST.sec}秒 ${BOOST.mul}倍速！</li>
       <li class="cCamHint">📷 カメラなら その場で 足ぶみ</li>
     </ul>
     <button id="crStart" class="btn main">スタート</button>
@@ -186,6 +187,13 @@ function drawItem(g, kind) {
     g.fillStyle = '#3f9b3a'; g.beginPath(); g.moveTo(64, 34); g.quadraticCurveTo(86, 12, 104, 26); g.quadraticCurveTo(86, 44, 64, 34); g.fill(); g.lineWidth = 5; g.stroke();
     g.fillStyle = '#5a3a1e'; g.fillRect(60, 26, 7, 12);
     g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(46, 56, 10, 6, -.6, 0, Math.PI * 2); g.fill();
+  } else if (kind === 'juice') {
+    g.fillStyle = '#ff9a1f'; g.beginPath(); g.roundRect(30, 30, 66, 88, 10); g.fill(); g.stroke();
+    g.fillStyle = '#ffe9c4'; g.beginPath(); g.roundRect(30, 30, 66, 22, [10, 10, 0, 0]); g.fill(); g.stroke();
+    g.fillStyle = '#ffb347'; g.beginPath(); g.arc(63, 86, 17, 0, Math.PI * 2); g.fill(); g.lineWidth = 4; g.stroke();
+    g.fillStyle = '#3f9b3a'; g.beginPath(); g.ellipse(70, 68, 7, 4, -.5, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 6; g.beginPath(); g.moveTo(80, 32); g.lineTo(88, 8); g.lineTo(100, 4); g.stroke();
+    g.strokeStyle = '#ff5f7e'; g.lineWidth = 3; g.beginPath(); g.moveTo(80, 32); g.lineTo(88, 8); g.lineTo(100, 4); g.stroke();
   } else {
     g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(64, 14); g.quadraticCurveTo(76, 14, 112, 92); g.quadraticCurveTo(118, 112, 96, 112); g.lineTo(32, 112); g.quadraticCurveTo(10, 112, 16, 92); g.quadraticCurveTo(52, 14, 64, 14); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#1f2b24'; g.beginPath(); g.roundRect(42, 76, 44, 38, 6); g.fill();
@@ -426,13 +434,13 @@ function camStep(dt, camera) {
 }
 
 // ---------------------------------------------------------------- HUD・地図
-const MAPB = { x0: -246, x1: 96, z0: -36, z1: 76 };
+const MAPB = { x0: -246, x1: 96, z0: -174, z1: 76 }, MW = 320, MH = 234;
 let mapBg = null, hudAcc = 0;
 function drawMapBg() {
-  const c = document.createElement('canvas'); c.width = 420; c.height = 170; const g = c.getContext('2d');
-  const s = Math.min(420 / (MAPB.x1 - MAPB.x0), 170 / (MAPB.z1 - MAPB.z0)), ox = (420 - (MAPB.x1 - MAPB.x0) * s) / 2, oz = (170 - (MAPB.z1 - MAPB.z0) * s) / 2;
+  const c = document.createElement('canvas'); c.width = MW; c.height = MH; const g = c.getContext('2d');
+  const s = Math.min(MW / (MAPB.x1 - MAPB.x0), MH / (MAPB.z1 - MAPB.z0)), ox = (MW - (MAPB.x1 - MAPB.x0) * s) / 2, oz = (MH - (MAPB.z1 - MAPB.z0) * s) / 2;
   const M = (x, z) => [ox + (x - MAPB.x0) * s, oz + (z - MAPB.z0) * s];
-  g.fillStyle = '#e6efd5'; g.fillRect(0, 0, 420, 170);
+  g.fillStyle = '#e6efd5'; g.fillRect(0, 0, MW, MH);
   g.fillStyle = '#a9b3c2';
   for (const b of (ctx.campus && ctx.campus.buildings) || []) { g.beginPath(); b.p.forEach(([x, z], i) => { const [u, v] = M(x, z); if (i) g.lineTo(u, v); else g.moveTo(u, v); }); g.closePath(); g.fill(); }
   g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(247,147,30,.45)'; g.lineWidth = 6; g.beginPath();
@@ -507,6 +515,7 @@ function showResult() {
     $('#crEndT').textContent = won ? `1着！ ${cfg.name}に勝った！` : `${cfg.name}の勝ち…`;
     $('#crCard').classList.toggle('lose', !won);
     $('#crResT').textContent = fmtT(st.t); $('#crResKL').textContent = cfg.name; $('#crResK').textContent = fmtT(kidT);
+    for (const id of ['#crResT', '#crResK']) $(id).classList.toggle('lg', $(id).textContent.length > 6); // 1分を こえたら 字を 小さく（1行に おさめる）
     $('#crResMax').textContent = st.maxKmh.toFixed(1) + 'km/h'; $('#crResSteps').textContent = st.steps + '歩'; $('#crResAlt').textContent = altPct + '%';
     $('#crSay').textContent = won ? (altPct >= 90 ? SAY.winGood : SAY.win) : SAY.lose;
     $('#crAgain').textContent = 'もう一回';

@@ -3,7 +3,8 @@
 // ・AI が 読みこめない ときは、映像の 下半分の 「動いた ところ」で 左右を きめる かんたんモードに なる。
 // ・手を かたより ぐっと 上に あげると hand('L' | 'R') も よぶ（脱出ランの 分かれ道えらび）。
 // ・ふつうは 外カメ（スマホの うしろの カメラ）を 使う。カメラを つける前の ボタンと、動いているときの 🔄 で 内カメと 切りかえられる。
-// ・カメラが 使えない 画面（claude.ai の 中など）では、カメラが 使える 公開ページへの リンクを 出す。
+// ・claude.ai の 中（アーティファクト）では、おすと Claude が 許可を きく（ページに camera の 機能が 宣言してあるとき）。
+//   スマホの Claude アプリなど カメラが 使えない 画面では、カメラが 使える 公開ページへの リンクを 出す。
 // 使い方：camAttach(枠の 要素, { step(foot), hand(side) }) → 画面を とじる ときに camDetach()。
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
@@ -18,11 +19,13 @@ export function cameraEnv() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { ok: false, msg: 'このブラウザでは カメラが 使えません' };
   const pp = document.permissionsPolicy || document.featurePolicy;
   let framed = true; try { framed = window.self !== window.top; } catch (e) { /* 別サイトの枠の中 */ }
-  if (pp && pp.allowsFeature) { if (!pp.allowsFeature('camera')) return { ok: false, msg: blockedMsg(framed) }; }
+  if (pp && pp.allowsFeature) { if (!pp.allowsFeature('camera')) return { ok: false, msg: framed ? FRAMED_MSG : blockedMsg(false) }; }
   else if (framed) return { ok: true, msg: 'この画面では 使えないかも' };
   return { ok: true, msg: '' };
 }
-const blockedMsg = framed => framed ? 'この画面では カメラが 使えません（claude.ai の 中など）。ゲームを 自分の サイトで ひらくと 使えます' : 'この画面では カメラが 使えません';
+const blockedMsg = framed => framed ? 'カメラが 使えませんでした。許可したら もう一度 おしてね（スマホの Claude アプリでは 使えないので、下の リンクから ブラウザで ひらいてね）' : 'この画面では カメラが 使えません';
+// claude.ai の 中：おすと Claude が カメラの 許可を きく → ゆるすと ページが 読みこみ直される → もう一度 おす
+const FRAMED_MSG = 'おすと カメラの 許可を きかれるよ（スマホの Claude アプリでは 使えません）';
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 保存できなくても 動く */ } };
 
@@ -61,7 +64,7 @@ function build() {
 // カメラが ブロックされているときだけ、公開ページへの リンクを 出す（同じ ページの 中では 出さない）
 function openLink(show) {
   const a = $('.fcOpen'), here = (() => { try { return location.href.startsWith(CAM_PAGE); } catch (e) { return false; } })();
-  const on = !!(show && CAM_PAGE && !here); a.classList.toggle('hide', !on); if (on) a.href = CAM_PAGE;
+  const on = !!(show && CAM_PAGE && !here); a.classList.toggle('hide', !on); if (on) a.href = CAM_PAGE + (document.documentElement.dataset.mode === 'trial' ? 'taiken.html' : '');
 }
 function setFace(f) { K.face = f; lsSet(PREF_F, f); faceUI(); }
 function faceUI() {
