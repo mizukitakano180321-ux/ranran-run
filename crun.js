@@ -417,7 +417,7 @@ function camStep(dt, camera) {
   for (const r of runners) {
     if (!r.tag) continue;
     const q = r.c.root.position; TMP.c.set(q.x, 2.35, q.z).project(camera);
-    const off = TMP.c.z > 1 || Math.abs(TMP.c.x) > .94 || Math.abs(TMP.c.y) > .94 || camera.position.distanceTo(q) > 70;
+    const off = st.phase === 'ready' || TMP.c.z > 1 || Math.abs(TMP.c.x) > .94 || Math.abs(TMP.c.y) > .94 || camera.position.distanceTo(q) > 70;
     if (off) { if (!r.tag.hidden) r.tag.hidden = true; continue; }
     if (r.tag.hidden) r.tag.hidden = false;
     r.tag.style.transform = `translate(${(TMP.c.x * .5 + .5) * W}px,${(-TMP.c.y * .5 + .5) * H}px) translate(-50%,-130%)`;
