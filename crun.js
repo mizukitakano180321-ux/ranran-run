@@ -147,7 +147,7 @@ const HTML = `
       <li class="pcOnly"><kbd>A</kbd>/<kbd>←</kbd> 左足・<kbd>D</kbd>/<kbd>→</kbd> 右足を こうごに ふむ</li>
       <li class="spOnly">下の「左足」「右足」を こうごに タップ</li>
       <li>🍙おにぎり・🍊みかん・🧃ジュースを とると ${BOOST.sec}秒 ${BOOST.mul}倍速！</li>
-      <li class="cCamHint">📷 カメラなら その場で 足ぶみ</li>
+      <li class="cCamHint">📷 カメラなら その場で 足ぶみ か 手を ふる</li>
     </ul>
     <button id="crStart" class="btn main">スタート</button>
   </div>

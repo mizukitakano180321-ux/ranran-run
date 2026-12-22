@@ -1,6 +1,7 @@
 // カメラで 足ぶみを 読みとる（かけっこ と 松山城 脱出ランで 共通）。
 // ・ふつうは 体の 形を 読む AI（MediaPipe の ポーズ）を CDN から 読みこみ、ひざと 足首の 高さで 左右の 一歩を きめる。
 // ・AI が 読みこめない ときは、映像の 下半分の 「動いた ところ」で 左右を きめる かんたんモードに なる。
+// ・手を ふっても 1歩に なる（手首の 上下・左右の ふり。足が 読めて 足ぶみ しているときは 足を 優先）。
 // ・手を かたより ぐっと 上に あげると hand('L' | 'R') も よぶ（脱出ランの 分かれ道えらび）。
 // ・ふつうは 外カメ（スマホの うしろの カメラ）を 使う。カメラを つける前の ボタンと、動いているときの 🔄 で 内カメと 切りかえられる。
 // ・claude.ai の 中（アーティファクト）では、おすと Claude が 許可を きく（ページに camera の 機能が 宣言してあるとき）。
@@ -12,7 +13,8 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 // カメラが 使える 公開ページ（GitHub Pages）。claude.ai の 中など カメラが ブロックされる 画面では ここへの リンクを 出す
 export const CAM_PAGE = 'https://mizukitakano180321-ux.github.io/ranran-run/';
 const PREF = 'ranranrun.cam', PREF_S = 'ranranrun.camSens', PREF_F = 'ranranrun.camFace';
-const SENS = [{ n: 'びんかん', p: .05, m: .015 }, { n: 'ふつう', p: .08, m: .025 }, { n: 'にぶい', p: .12, m: .04 }];
+// p：足の 上下（からだの 大きさに 対して）、h：手の ふりの 大きさ、m：かんたんモードで 動いた ところの 多さ、g：かんたんモードの 明るさの ちがい
+const SENS = [{ n: 'びんかん', p: .04, h: .12, m: .01, g: 13 }, { n: 'ふつう', p: .055, h: .17, m: .014, g: 16 }, { n: 'にぶい', p: .085, h: .26, m: .026, g: 20 }];
 
 export function cameraEnv() {
   if (!window.isSecureContext) return { ok: false, msg: 'https のURLで開くと使えます' };
@@ -32,7 +34,7 @@ const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else 
 // ---------------------------------------------------------------- 画面の 部品（1つだけ 作って、使う 画面の 枠に うつす）
 const K = { t0: 0, cams: 0, face: lsGet(PREF_F) === 'user' ? 'user' : 'environment', el: null, box: null, h: null, on: false, src: '', stream: null, mode: '', pl: null, plP: null, plDel: '', ts: 0, vfc: 0, raf: 0, lastRun: 0, gapMs: 30,
   sens: Math.min(2, Math.max(0, +(lsGet(PREF_S) ?? 1) || 0)), steps: 0, msg: '', flash: { L: 0, R: 0 }, lm: null, pose: fresh(), mo: freshMo(), ro: null, prog: 0, errs: 0 };
-function fresh() { return { ds: 0, base: 0, cur: 0, lastStep: 0, hand: { L: 0, R: 0 }, handFired: { L: false, R: false }, ok: 0, seen: 0 }; }
+function fresh() { return { ds: 0, base: 0, cur: 0, lastStep: 0, hLast: -1e9, hfl: { L: 0, R: 0 }, wr: { L: null, R: null }, hand: { L: 0, R: 0 }, handFired: { L: false, R: false }, ok: 0, seen: 0 }; }
 function freshMo() { return { prev: null, r: null, eL: 0, eR: 0, nf: .01, cur: 0, lastStep: 0, cv: null, cx: null, fl: { L: 0, R: 0 } }; }
 const $ = s => K.el.querySelector(s);
 
@@ -40,7 +42,7 @@ function build() {
   const el = document.createElement('div'); el.className = 'fc off';
   el.innerHTML = `<video class="fcV" playsinline muted autoplay></video><canvas class="fcO"></canvas>
 <div class="fcOff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-<b class="fcT">カメラで 足ぶみ</b><small class="fcD">その場で 足ぶみすると 走れるよ</small>
+<b class="fcT">カメラで 足ぶみ</b><small class="fcD">その場で 足ぶみ（手を ふっても OK）で 走れるよ</small>
 <span class="fcFace" role="group" aria-label="つかう カメラ"><button type="button" data-f="environment">📷 外カメ</button><button type="button" data-f="user">🤳 内カメ</button></span><span class="fcBtns"><button type="button" class="fcGo">カメラを つかう</button></span><small class="fcEnv"></small><a class="fcOpen hide" target="_blank" rel="noopener">📷 カメラが 使える ページで ひらく</a></div>
 <div class="fcMsg" aria-live="polite"></div>
 <button type="button" class="fcSens" title="足ぶみの 感度">感度 ふつう</button>
@@ -208,7 +210,7 @@ function onErr(e) {
   K.errs++;
   if (K.mode === 'pose' && K.errs > 3) {
     if (K.plDel === 'GPU' && K.mk) { K.mode = 'motion'; K.mk('CPU').then(pl => { if (K.pl && K.pl.close) try { K.pl.close(); } catch (x) { /* */ } K.pl = pl; K.plDel = 'CPU'; K.errs = 0; if (K.on) K.mode = 'pose'; }).catch(() => { K.pl = null; }); }
-    else { K.mode = 'motion'; K.pl = null; setMsg('かんたんモード：その場で 足ぶみしてね'); }
+    else { K.mode = 'motion'; K.pl = null; setMsg('かんたんモード：足ぶみ か 手を ふってね'); }
   }
   if (K.errs < 3) console.warn('camera', e);
 }
@@ -216,6 +218,7 @@ function emit(foot, now, src = 'pose') {
   if (now - K.t0 < 1200) return; // 映りはじめの 明るさ合わせの ゆれは 数えない
   if (src !== K.lastSrc && now - (K.lastEmit || 0) < 280) return; // AI と 動きが 同じ 1歩を 2回 数えない
   K.lastSrc = src; K.lastEmit = now;
+  if (window.__camHist) window.__camHist.push([now, 'emit', src]); // テスト用
   K.steps++; K.flash[foot] = now; K.lastFoot = foot; K.seq = ((K.seq || '') + foot).slice(-16);
   if (K.h && K.h.step) K.h.step(foot);
 }
@@ -230,6 +233,7 @@ function poseFrame(v, now) {
   K.avg = K.nAvg ? K.avg * .8 + ms * .2 : ms; K.nAvg = (K.nAvg || 0) + 1;
   if (K.plDel === 'GPU' && K.nAvg > 10 && K.avg > 70 && K.mk && !K.swCPU) { K.swCPU = true; K.mk('CPU').then(pl => { const old = K.pl; K.pl = pl; K.plDel = 'CPU'; K.nAvg = 0; try { old.close(); } catch (x) { /* */ } }).catch(() => { /* GPU のまま */ }); }
   K.lm = lm || null; const P = K.pose;
+  const asp = (v.videoWidth || v.naturalWidth || v.width || 4) / Math.max(1, v.videoHeight || v.naturalHeight || v.height || 3); // 横の 長さを 縦と 同じ ものさしに
   const vis = i => (lm[i].visibility ?? 1) > .3 && lm[i].y < 1.06 && lm[i].y > -.06;
   const legs = !!lm && vis(LM.knL) && vis(LM.knR) && vis(LM.anL) && vis(LM.anR);
   if (legs) P.legsT = now;
@@ -240,14 +244,18 @@ function poseFrame(v, now) {
     const hw = Math.max(.05, Math.max(...xs.map(x => Math.abs(x - cx))) + Lk * .35);
     roi = [cx - hw, Math.min(lm[LM.knL].y, lm[LM.knR].y) - Lk * .1, cx + hw, Math.max(lm[LM.anL].y, lm[LM.anR].y) + Lk * .3];
   }
-  motionStep(v, now, now - (P.legsT ?? -1e9) > 600 || now - P.lastStep > 800, roi);
+  // 足 → 手 → 映像の 動き の じゅんに 使う（同じ 1歩を 2回 数えない）
+  motionStep(v, now, (now - (P.legsT ?? -1e9) > 600 || now - P.lastStep > 800) && now - P.hLast > 700, roi);
   const tip = K.steps ? `👣 ${K.steps}歩` : null;
-  if (!lm) { P.ok = 0; setMsg(tip || 'その場で 足ぶみしてね（足だけ 映っても OK）'); draw(now); return; }
-  if (!legs) { if (window.__camHist) window.__camHist.push([now, 'noLegs']); P.ok = 0; setMsg(tip || '足ぶみしてね（足首まで 映ると もっと 正確）'); draw(now); return; }
-  P.ok++;
+  if (!lm) { P.ok = 0; P.wr.L = P.wr.R = null; setMsg(tip || 'その場で 足ぶみ か 手を ふってね'); draw(now); return; }
   const mid = (a, b) => ({ x: (lm[a].x + lm[b].x) / 2, y: (lm[a].y + lm[b].y) / 2 });
   const hip = mid(LM.hipL, LM.hipR), sh = mid(LM.shL, LM.shR);
-  const hips = vis(LM.hipL) && vis(LM.hipR);
+  const hips = vis(LM.hipL) && vis(LM.hipR), shs = vis(LM.shL) && vis(LM.shR);
+  // からだの 大きさ（かた〜こし。こしが 映らない ときは かたはばで）：手の ふりを はかる ものさし
+  const B = hips && shs ? Math.hypot((sh.x - hip.x) * asp, sh.y - hip.y) : shs ? 1.3 * Math.hypot((lm[LM.shL].x - lm[LM.shR].x) * asp, lm[LM.shL].y - lm[LM.shR].y) : 0;
+  const hands = B > 0 && handStep(lm, Math.max(.04, B), asp, now);
+  if (!legs) { if (window.__camHist) window.__camHist.push([now, 'noLegs']); if (B > 0) raiseHand(lm, Math.max(.04, B), now); P.ok = 0; setMsg(tip || (hands ? 'OK！ 手を ふっても 走れるよ' : '足ぶみ か 手を ふってね')); draw(now); return; }
+  P.ok++;
   let T = hips && vis(LM.shL) && vis(LM.shR) ? Math.hypot(sh.x - hip.x, sh.y - hip.y)
     : hips ? 1.3 * (Math.abs(lm[LM.knL].y - lm[LM.hipL].y) + Math.abs(lm[LM.knR].y - lm[LM.hipR].y)) / 2
       : 1.1 * (Math.abs(lm[LM.anL].y - lm[LM.knL].y) + Math.abs(lm[LM.anR].y - lm[LM.knR].y)) / 2; // こしが 映らない ときは すねの 長さで
@@ -263,27 +271,62 @@ function poseFrame(v, now) {
     else if (dd < -th && P.cur !== -1 && now - P.lastStep > 120) { P.cur = -1; P.lastStep = now; emit('R', now); }
     else if (Math.abs(dd) < th * .5) P.cur = 0;
   }
-  // 手を かたより ぐっと 上に あげる → 分かれ道
+  raiseHand(lm, T, now);
+  setMsg(K.steps ? `👣 ${K.steps}歩` : 'OK！ 足ぶみ か 手を ふってね');
+  draw(now);
+}
+// 手を かたより ぐっと 上に あげる → 分かれ道（手を ふる ときに まちがえないよう、少し あげたまま）
+function raiseHand(lm, T, now) {
+  const P = K.pose;
   for (const s of ['L', 'R']) {
     const w = lm[s === 'L' ? LM.wrL : LM.wrR], shY = lm[s === 'L' ? LM.shL : LM.shR].y, up = (w.visibility ?? 1) > .5 && w.y < shY - T * .35;
-    if (up) { if (!P.hand[s]) P.hand[s] = now; if (!P.handFired[s] && now - P.hand[s] > 200) { const o = s === 'L' ? 'R' : 'L'; if (!P.hand[o]) { P.handFired[s] = true; if (K.h && K.h.hand) K.h.hand(s); } } }
+    if (up) { if (!P.hand[s]) P.hand[s] = now; if (!P.handFired[s] && now - P.hand[s] > 260) { const o = s === 'L' ? 'R' : 'L'; if (!P.hand[o]) { P.handFired[s] = true; if (K.h && K.h.hand) K.h.hand(s); } } }
     else if (w.y > shY) { P.hand[s] = 0; P.handFired[s] = false; }
   }
-  setMsg(K.steps ? `👣 ${K.steps}歩` : 'OK！ その場で 足ぶみしてね');
-  draw(now);
+}
+// ---- 手の ふり：手首が 上で 折りかえす（上下に ふる・うでふり）か、左右に 折りかえす（バイバイ）たびに 1歩
+// 山と 谷：th 以上 もどったら 決まる。1：山、-1：谷
+function zig(Z, v, th) {
+  if (Z.hi == null) { Z.hi = Z.lo = v; Z.d = 0; return 0; }
+  if (Z.d !== -1) { if (v > Z.hi) Z.hi = v; if (Z.hi - v > th && Z.hi - Z.lo > th) { Z.d = -1; Z.lo = v; return 1; } }
+  if (Z.d !== 1) { if (v < Z.lo) Z.lo = v; if (v - Z.lo > th && Z.hi - Z.lo > th) { Z.d = 1; Z.hi = v; return -1; } }
+  return 0;
+}
+function handStep(lm, T, asp, now) {
+  const P = K.pose, th = SENS[K.sens].h; let seen = false;
+  for (const s of ['L', 'R']) {
+    const w = lm[s === 'L' ? LM.wrL : LM.wrR], el = lm[s === 'L' ? 13 : 14];
+    if (!((w.visibility ?? 1) > .3 && (el.visibility ?? 1) > .2 && w.x > -.05 && w.x < 1.05 && w.y > -.05 && w.y < 1.05)) { P.wr[s] = null; continue; }
+    seen = true;
+    const x = w.x * asp / T, y = -w.y / T; // からだの 大きさで わる（上が ＋）
+    let W = P.wr[s];
+    if (!W) W = P.wr[s] = { x, y, X: {}, Y: {}, h: [], t: 0 };
+    W.x = W.x * .4 + x * .6; W.y = W.y * .4 + y * .6; // 少し なめらかに
+    W.h.push([now, W.x, W.y]); while (now - W.h[0][0] > 900) W.h.shift();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const e of W.h) { x0 = Math.min(x0, e[1]); x1 = Math.max(x1, e[1]); y0 = Math.min(y0, e[2]); y1 = Math.max(y1, e[2]); }
+    const rx = x1 - x0, ry = y1 - y0, zy = zig(W.Y, W.y, th), zx = zig(W.X, W.x, th * 1.2);
+    // 上下の ふりは 上で 折りかえした とき、左右の ふりは どちらで 折りかえしても（もう 片方の ふりの 方が 大きい ときは 数えない）
+    const hit = (zy === 1 && ry >= rx * .7) || (zx !== 0 && rx > ry * 1.3);
+    if (hit && now - W.t > 200 && now - P.hLast > 160 && now - P.lastStep > 700) {
+      W.t = now; P.hLast = now; P.hfl[s] = now;
+      if (window.__camHist) window.__camHist.push([now, 'hand' + s]);
+      emit(K.lastFoot === 'L' ? 'R' : 'L', now, 'hand');
+    }
+  }
+  return seen;
 }
 
 // ---- かんたんモード：映像の 動き（左右）。AI が 人を 見つけられない ときも これで 足ぶみを ひろう
 function motionFrame(v, now) {
   motionStep(v, now, true);
-  if (!K.el.classList.contains('load')) setMsg(K.steps ? `👣 ${K.steps}歩（かんたん）` : 'かんたんモード：その場で 足ぶみしてね');
+  if (!K.el.classList.contains('load')) setMsg(K.steps ? `👣 ${K.steps}歩（かんたん）` : 'かんたんモード：足ぶみ か 手を ふってね');
   K.lm = null; draw(now);
 }
 // live=false の ときは 動きを 見て おくだけ（数えない）
 // roi：見る ところ [x0, y0, x1, y1]（0〜1）。足の 位置が わかる ときは そこだけ 見る（うでの 動きを まぜず、小さく 映っていても 読める）
 function motionStep(v, now, live, roi = null) {
   const M = K.mo, W = 96, H = 72;
-  let r = roi ? roi.map((q, i) => Math.round(Math.max(0, Math.min(1, q)) * (i % 2 ? H : W))) : [0, K.mode === 'pose' && !K.lm ? 0 : Math.floor(H * .4), W, H]; // 人が 見えない ときは 画面 ぜんぶ（足だけ 映っていても OK）
+  let r = roi ? roi.map((q, i) => Math.round(Math.max(0, Math.min(1, q)) * (i % 2 ? H : W))) : [0, K.mode === 'pose' && !K.lm ? 0 : Math.floor(H * .15), W, H]; // 人が 見えない ときは 画面 ぜんぶ（足だけ 映っていても OK）。かんたんモードは 手も 入るように 上の 方まで
   if (r[2] - r[0] < 10) { const c = Math.min(W - 5, Math.max(5, (r[0] + r[2]) >> 1)); r[0] = c - 5; r[2] = c + 5; }
   if (r[3] - r[1] < 8) { const c = Math.min(H - 4, Math.max(4, (r[1] + r[3]) >> 1)); r[1] = c - 4; r[3] = c + 4; }
   if (M.r && r.every((q, i) => Math.abs(q - M.r[i]) < 3)) r = M.r;
@@ -294,23 +337,26 @@ function motionStep(v, now, live, roi = null) {
   for (let i = 0; i < n; i++) g[i] = (px[i * 4] * 3 + px[i * 4 + 1] * 6 + px[i * 4 + 2]) / 10;
   if (M.prev) {
     let a = 0, b = 0; const rows = n / rw;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < rw; x++) { const i = y * rw + x; if (Math.abs(g[i] - M.prev[i]) > 18) { if (x < rw / 2) a++; else b++; } }
+    for (let y = 0; y < rows; y++) for (let x = 0; x < rw; x++) { const i = y * rw + x; if (Math.abs(g[i] - M.prev[i]) > SENS[K.sens].g) { if (x < rw / 2) a++; else b++; } }
     const half = n / 2; // 映像の 右がわ ＝ 本人の 左足（カメラの 生の 映像は 鏡うつしでは ない。外カメでも 内カメでも 同じ）
     M.eL = M.eL * .4 + (b / half) * .6; M.eR = M.eR * .4 + (a / half) * .6;
     const lo = Math.min(M.eL, M.eR); M.nf = lo < M.nf ? M.nf * .8 + lo * .2 : M.nf * .995 + lo * .005;
     const th = SENS[K.sens].m, L = M.eL - M.nf, R = M.eR - M.nf;
     let fire = 0;
-    if (now - M.lastStep > 170) {
+    if (now - M.lastStep > 220) {
       // 片方の 足だけ 動いた とき（からだ ぜんたいの ゆれは 左右 同じに なるので 数えない）
       if (L > th && L > R * 1.3 && M.cur !== 1) fire = 1;
       else if (R > th && R > L * 1.3 && M.cur !== -1) fire = -1;
       else if (!roi && Math.max(L, R) > th * 1.3 && M.cur === 0) fire = L >= R ? 1 : -1; // 足の 場所が わからない ときは 大きな 動きも 1歩
     }
     if (fire) {
-      M.cur = fire; M.lastStep = now; M.fl[fire > 0 ? 'L' : 'R'] = now;
+      M.cur = fire; M.lastStep = now; M.pk = Math.max(L, R); M.fl[fire > 0 ? 'L' : 'R'] = now;
       // 動きでは 左右を まちがえやすいので、足は 交互に わりあてる
       if (live) emit(K.lastFoot === 'L' ? 'R' : 'L', now, 'mo');
     } else if (L < th * .6 && R < th * .6) M.cur = 0;
+    // 同じ がわが ずっと 動く とき（片手で バイバイ など）：動きが いったん 弱まって（折りかえし）、少し 間が あけば もう 1歩
+    else if (!roi && M.cur && now - M.lastStep > 550 && Math.max(L, R) < M.pk * .65) M.cur = 0;
+    if (!fire && M.cur) M.pk = Math.max(M.pk || 0, L, R);
   }
   M.prev = g;
 }
@@ -325,7 +371,10 @@ function draw(now) {
     const lm = K.lm, line = (ids, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); ids.forEach((i, k) => { const [a, b] = P(lm[i]); if (k) x.lineTo(a, b); else x.moveTo(a, b); }); x.stroke(); };
     x.lineCap = x.lineJoin = 'round';
     line([LM.shL, LM.shR, LM.hipR, LM.hipL, LM.shL], 'rgba(255,255,255,.55)', lw * .7);
-    line([LM.shL, 13, LM.wrL], 'rgba(255,200,140,.6)', lw * .7); line([LM.shR, 14, LM.wrR], 'rgba(140,200,255,.6)', lw * .7);
+    for (const [s, ids, col] of [['L', [LM.shL, 13, LM.wrL], '255,200,140'], ['R', [LM.shR, 14, LM.wrR], '140,200,255']]) { // 手を ふって 1歩に なったら 光る
+      const gl = Math.max(0, 1 - (now - K.pose.hfl[s]) / 260); line(ids, `rgba(${col},${.6 + gl * .4})`, lw * (.7 + gl * 1.3));
+      if (gl > 0) { const [a, b] = P(lm[ids[2]]); x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, lw * (1 + gl * 1.5), 0, 7); x.fill(); }
+    }
     for (const [s, ids, col] of [['L', [LM.hipL, LM.knL, LM.anL], '#ff9a2e'], ['R', [LM.hipR, LM.knR, LM.anR], '#46a8ff']]) {
       const gl = glow(s); line(ids, col, lw * (1.2 + gl * 1.3));
       for (const i of ids.slice(1)) { const [a, b] = P(lm[i]); x.fillStyle = gl > 0 ? '#fff' : col; x.beginPath(); x.arc(a, b, lw * (1 + gl), 0, 7); x.fill(); }
@@ -339,11 +388,12 @@ function draw(now) {
 }
 
 // テスト用：画像の 列を 同じ 判定に 通して、出た 足の 列（'LRLR…'）を かえす
-export async function camSelfTest(imgs, fps = 15) {
+export async function camSelfTest(imgs, fps = 15, motionOnly = false) { // motionOnly：かんたんモードで
   if (!K.el) build();
-  const keep = { h: K.h, mode: K.mode, pl: K.pl, t0: K.t0, steps: K.steps, seq: K.seq, pose: K.pose }, got = [];
-  K.pl = await loadPose(); K.mode = 'pose'; K.pose = fresh(); K.t0 = -1e9; K.seq = ''; K.h = { step: f => got.push(f), hand: s => got.push('手' + s) };
+  const keep = { h: K.h, mode: K.mode, pl: K.pl, t0: K.t0, steps: K.steps, seq: K.seq, pose: K.pose, mo: K.mo }, got = [];
+  if (!motionOnly) K.pl = await loadPose();
+  K.mode = motionOnly ? 'motion' : 'pose'; K.pose = fresh(); K.mo = freshMo(); K.t0 = -1e9; K.seq = ''; K.h = { step: f => got.push(f), hand: s => got.push('手' + s) };
   const base = K.ts + 1000;
-  try { imgs.forEach((im, i) => poseFrame(im, base + i * 1000 / fps)); } finally { const pl = K.pl; Object.assign(K, keep); if (!keep.pl) K.pl = pl; }
+  try { imgs.forEach((im, i) => motionOnly ? motionFrame(im, base + i * 1000 / fps) : poseFrame(im, base + i * 1000 / fps)); } finally { const pl = K.pl; Object.assign(K, keep); if (!keep.pl) K.pl = pl; }
   return got.join('');
 }
