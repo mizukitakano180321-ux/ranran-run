@@ -57,6 +57,7 @@ table.dt th,table.dt td{border:1px solid currentColor;padding:2px 7px;text-align
 .menu{display:grid;gap:10px}
 .menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:72px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:left;line-height:1.45}
 .menu b{font-size:1.15rem;color:var(--accent)}
+.menu button:disabled{opacity:.45;cursor:default}
 .menu small{color:var(--muted);font-size:.82rem}
 .menu button.has{border-color:var(--red);background:var(--redsoft)}
 .menu button.has b{color:var(--red)}
@@ -67,10 +68,11 @@ table.dt th,table.dt td{border:1px solid currentColor;padding:2px 7px;text-align
     <div class="seg big" id="course" role="group" aria-label="科目">
       <button type="button" id="c-1">数Ⅰ</button>
       <button type="button" id="c-A">数A</button>
+      <button type="button" id="c-mix">Ⅰ+A</button>
     </div>
     <nav class="menu" aria-label="メニュー">
-      <button type="button" id="m-pick"><b>番号でえらぶ</b><small>問題集と同じ番号で出す</small></button>
-      <button type="button" id="m-rand"><b>ランダム</b><small>単元をえらんでシャッフル</small></button>
+      <button type="button" id="m-pick"><b>番号でえらぶ</b><small id="pnote">問題集と同じ番号で出す</small></button>
+      <button type="button" id="m-rand"><b>ランダム</b><small id="rnote">単元をえらんでシャッフル</small></button>
       <button type="button" id="m-wrong"><b>間違えた問題</b><small id="wcount"></small></button>
       <button type="button" id="m-list"><b>一覧</b><small>単元ごとにまとめて見る</small></button>
     </nav>
@@ -770,12 +772,15 @@ const CHS = [...new Set(DATA.map(s=>s.ch))];
 const courseOf = c => c>=100 ? "A" : "1";
 const chName = c => (c===6||c>=100 ? "" : "第"+c+"章 ") + CHN[c];
 const chShort = c => (c===6||c>=100 ? "" : c+"章 ") + CHN[c];
-const inCourse = si => courseOf(DATA[si].ch)===state.course;
-const chsNow = ()=> CHS.filter(c=>courseOf(c)===state.course);
+const isMix = ()=> state.course==="mix";
+const inCourse = si => isMix() || courseOf(DATA[si].ch)===state.course;
+const chsNow = ()=> CHS.filter(c=>isMix() || courseOf(c)===state.course);
+const CNAME = {"1":"数Ⅰ", "A":"数A", "mix":"Ⅰ+A"};
+const pre = c => isMix() ? CNAME[courseOf(c)]+" " : "";  // まぜるときは、どっちの科目かを付ける
 const maxNo = ()=> Math.max(...PROBS.filter(x=>x.p.kind==="q" && inCourse(x.si)).map(x=>+x.p.no));
 /* sec: "all" か "c章番号" か "s単元番号" */
 const ukey = d => d.ch + ":" + d.title;
-const listSec = () => state.sec==="all" ? DATA.findIndex(s=>courseOf(s.ch)===state.course) : state.sec[0]==="c" ? DATA.findIndex(s=>s.ch===+state.sec.slice(1)) : +state.sec.slice(1);
+const listSec = () => state.sec==="all" ? DATA.findIndex((s,i)=>inCourse(i)) : state.sec[0]==="c" ? DATA.findIndex(s=>s.ch===+state.sec.slice(1)) : +state.sec.slice(1);
 const validSec = v => v==="all" || (typeof v==="string" && (v[0]==="c" ? CHS.includes(+v.slice(1)) : v[0]==="s" && !!DATA[+v.slice(1)]));
 let state = {mode:"home", rsel:{"1":[],"A":[]}, going:false, course:"1", sec:"all", ch:CHS[0], star:false, lv:[...LV], open:false, pi:0, ii:0};
 let deck = [], pos = 0;
@@ -914,7 +919,7 @@ function renderUnits(){
     const keys = units.map(x=>ukey(x.d));
     const all = keys.every(k=>set.has(k));
     const head = el("button","uch"); head.type="button";
-    head.append(el("b",null,chName(c)), el("span",null, all ? "まとめてはずす" : "まとめてえらぶ"));
+    head.append(el("b",null,pre(c)+chName(c)), el("span",null, all ? "まとめてはずす" : "まとめてえらぶ"));
     head.onclick = ()=> setUnits(keys, !all);
     const g = el("div","ugrid");
     units.forEach(({d,si})=>{
@@ -956,7 +961,7 @@ function renderWrong(){
   let si = -1, g;
   list.forEach((c,n)=>{
     const {p} = PROBS[c.pi];
-    if(PROBS[c.pi].si!==si){ si = PROBS[c.pi].si; g = el("div","grid"); box.append(el("h2",null,DATA[si].title), g); }
+    if(PROBS[c.pi].si!==si){ si = PROBS[c.pi].si; g = el("div","grid"); box.append(el("h2",null,pre(DATA[si].ch)+DATA[si].title), g); }
     const b = el("button",null,short(p) + (p.items.length>1 ? "("+(c.i+1)+")" : "")); b.type="button";
     b.onclick = ()=> startReview(n);
     g.append(b);
@@ -971,9 +976,9 @@ function startReview(n){
 }
 function clearRecord(){
   const b = $("w-clear");
-  if(!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "もう一度押すと、"+(state.course==="A"?"数A":"数Ⅰ")+"の記録が消えるよ"; return; }
+  if(!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "もう一度押すと、"+(isMix()?"数Ⅰと数A":CNAME[state.course])+"の記録が消えるよ"; return; }
   loadRecord();
-  Object.keys(record).forEach(k=>{ if(k.startsWith(state.course+":")) delete record[k]; });
+  Object.keys(record).forEach(k=>{ if(isMix() || k.startsWith(state.course+":")) delete record[k]; });
   try{ localStorage.setItem(RKEY, JSON.stringify(record)); }catch(e){}
   refresh();
 }
@@ -1010,7 +1015,8 @@ function renderStage(){
   const many = p.items.length>1;
   $("count").textContent = inDeck ? (pos+1) + " / " + deck.length + " 問目" : "";
   $("no").textContent = label(p) + (inDeck && many ? " (" + (cur.i+1) + ")" : "") + (p.star||it.star ? " ★" : "");
-  $("tag").textContent = lv(p); $("tag").hidden = !lv(p);
+  const tag = [isMix() ? CNAME[courseOf(DATA[PROBS[cur.pi].si].ch)] : "", lv(p)].filter(Boolean).join("・");
+  $("tag").textContent = tag; $("tag").hidden = !tag;
   const subs = $("subs"); subs.textContent = "";
   subs.hidden = inDeck || !many;
   if(!subs.hidden) v.forEach(({i})=>{
@@ -1077,7 +1083,7 @@ function fillSelect(){
   const s = $("sec"); s.textContent="";
   s.hidden = state.mode!=="list";
   chsNow().forEach(c=>{
-    const g = document.createElement("optgroup"); g.label = chName(c);
+    const g = document.createElement("optgroup"); g.label = pre(c)+chName(c);
     DATA.forEach((d,i)=>{ if(d.ch===c) g.append(new Option(d.title, "s"+i)); });
     s.append(g);
   });
@@ -1086,7 +1092,9 @@ function fillSelect(){
 const TITLE = {pick:"番号でえらぶ", rand:"ランダム", wrong:"間違えた問題", list:"一覧"};
 function refresh(){
   loadRecord();
-  ["1","A"].forEach(c=> $("c-"+c).setAttribute("aria-pressed", state.course===c));
+  if(isMix() && state.mode==="pick") state.mode = "home";  // 番号は数Ⅰと数Aでかぶる
+  if(isMix() && !state.rsel.mix) state.rsel.mix = unitKeys();  // 最初は全部の単元
+  ["1","A","mix"].forEach(c=> $("c-"+c).setAttribute("aria-pressed", state.course===c));
   if(state.mode==="pick" && state.open && !visible(PROBS[state.pi].p).length) state.open = false;
   if(state.mode==="pick" && state.open){
     const v = visible(PROBS[state.pi].p);
@@ -1097,7 +1105,7 @@ function refresh(){
   $("home").hidden = !home;
   $("top").hidden = home || stage;
   $("lvbox").hidden = stage || home || state.mode==="wrong";
-  $("title").textContent = home ? "" : TITLE[state.mode] + "・" + (state.course==="A" ? "数A" : "数Ⅰ");
+  $("title").textContent = home ? "" : TITLE[state.mode] + "・" + CNAME[state.course];
   $("units").hidden = !(state.mode==="rand" && !state.going);
   $("pick").hidden = !(state.mode==="pick" && !state.open);
   $("wrong").hidden = !(state.mode==="wrong" && !state.going);
@@ -1109,6 +1117,9 @@ function refresh(){
   fillSelect();
   if(home){
     const n = wrongList().length;
+    $("m-pick").disabled = isMix();
+    $("pnote").textContent = isMix() ? "数Ⅰか数Aを選んだときに使えるよ" : "問題集と同じ番号で出す";
+    $("rnote").textContent = isMix() ? "数Ⅰと数Aをごちゃまぜで出す" : "単元をえらんでシャッフル";
     $("wcount").textContent = n ? n+"問あるよ。解き直そう" : "まだないよ";
     $("m-wrong").classList.toggle("has", n>0);
   }
@@ -1132,7 +1143,7 @@ function setCourse(c){
   state.course = c; state.sec = "all"; state.ch = chsNow()[0]; state.open = false; state.going = false; $("num").value = "";
   refresh();
 }
-["1","A"].forEach(c=> $("c-"+c).onclick = ()=> setCourse(c));
+["1","A","mix"].forEach(c=> $("c-"+c).onclick = ()=> setCourse(c));
 ["pick","rand","wrong","list"].forEach(m=> $("m-"+m).onclick = ()=> openMode(m));
 $("home-btn").onclick = $("home-btn2").onclick = goHome;
 $("ng").onclick = ()=> mark(0);
@@ -1186,13 +1197,14 @@ function start(saved){
   if(s && ["home","pick","rand","wrong","list"].includes(s.mode)){
     let sec = typeof s.sec==="number" ? (s.sec>=0 ? "s"+s.sec : "all") : s.sec;
     const pi = PROBS[s.pi] ? s.pi : 0;
-    const course = s.course==="A" ? "A" : "1";
-    const chs = CHS.filter(c=>courseOf(c)===course);
+    const course = s.course==="A" || s.course==="mix" ? s.course : "1";
+    const chs = CHS.filter(c=>course==="mix" || courseOf(c)===course);
     if(!validSec(sec)) sec = "all";
-    if(sec!=="all"){ const c = sec[0]==="c" ? +sec.slice(1) : DATA[+sec.slice(1)].ch; if(courseOf(c)!==course) sec = "all"; }
+    if(sec!=="all"){ const c = sec[0]==="c" ? +sec.slice(1) : DATA[+sec.slice(1)].ch; if(course!=="mix" && courseOf(c)!==course) sec = "all"; }
     const keys = new Set(DATA.map(ukey));
     const rsel = {};
     ["1","A"].forEach(c=> rsel[c] = Array.isArray(s.rsel?.[c]) ? s.rsel[c].filter(k=>keys.has(k)) : []);
+    if(Array.isArray(s.rsel?.mix)) rsel.mix = s.rsel.mix.filter(k=>keys.has(k));
     state = {mode:s.mode, rsel, going:false, course, sec, ch:chs.includes(s.ch)?s.ch:chs[0], star:!!s.star,
       lv:Array.isArray(s.lv)?LV.filter(k=>s.lv.includes(k)):[...LV],
       open:!!s.open && !!PROBS[s.pi]?.p.items[s.ii] && courseOf(DATA[PROBS[pi].si].ch)===course, pi, ii:s.ii|0};
