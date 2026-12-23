@@ -27,16 +27,10 @@ button{cursor:pointer}
 <body>
 <style>
 .wrap{max-width:860px;margin:0 auto;padding:0 12px;height:100%;display:flex;flex-direction:column}
-.bar{display:flex;gap:6px;align-items:stretch;padding:6px 0 5px}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .seg{display:flex;border:1px solid var(--accent);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:var(--paper);padding:2px 8px;min-height:30px;color:var(--accent);font-weight:700;font-size:.82rem;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
-.check{display:flex;align-items:center;gap:6px;font-size:.9rem}
-#course button{padding:2px 9px}
-.seg.modes{flex:1}
-.seg.modes button{flex:1 0 auto}
-.check input{width:18px;height:18px;accent-color:var(--accent)}
 select,#num{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 #sec{width:100%;margin-bottom:8px}
 .lv{display:flex;flex-wrap:wrap;gap:4px;border:0;margin:0 0 5px;padding:0}
@@ -52,18 +46,41 @@ table.dt th,table.dt td{border:1px solid currentColor;padding:2px 7px;text-align
 </style>
 <main class="wrap">
   <h1>数学の類題ドリル</h1>
-  <div class="bar">
-    <div class="seg" id="course" role="group" aria-label="科目">
+<style>
+.top{display:flex;align-items:center;gap:8px;padding:6px 0;flex:none}
+.top b{font-size:1rem}
+.homebtn{border:1px solid var(--accent);background:var(--paper);color:var(--accent);border-radius:8px;padding:2px 12px;min-height:32px;font-weight:700;font-size:.85rem;white-space:nowrap}
+#home{padding-top:18px}
+.htitle{margin:0 0 14px;font-size:1.5rem;text-align:center;line-height:1.4}
+.seg.big{margin-bottom:14px;border-radius:12px}
+.seg.big button{flex:1;min-height:48px;font-size:1.1rem}
+.menu{display:grid;gap:10px}
+.menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:72px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:left;line-height:1.45}
+.menu b{font-size:1.15rem;color:var(--accent)}
+.menu small{color:var(--muted);font-size:.82rem}
+.menu button.has{border-color:var(--red);background:var(--redsoft)}
+.menu button.has b{color:var(--red)}
+.note{color:var(--muted);font-size:.78rem;text-align:center;margin:14px 0 0}
+</style>
+  <section id="home" class="scroll" hidden>
+    <p class="htitle"><b>数学の類題ドリル</b></p>
+    <div class="seg big" id="course" role="group" aria-label="科目">
       <button type="button" id="c-1">数Ⅰ</button>
       <button type="button" id="c-A">数A</button>
     </div>
-    <div class="seg modes" role="group" aria-label="出題のしかた">
-      <button type="button" id="m-pick">番号でえらぶ</button>
-      <button type="button" id="m-rand">ランダム</button>
-      <button type="button" id="m-list">一覧</button>
-    </div>
+    <nav class="menu" aria-label="メニュー">
+      <button type="button" id="m-pick"><b>番号でえらぶ</b><small>問題集と同じ番号で出す</small></button>
+      <button type="button" id="m-rand"><b>ランダム</b><small>単元をえらんでシャッフル</small></button>
+      <button type="button" id="m-wrong"><b>間違えた問題</b><small id="wcount"></small></button>
+      <button type="button" id="m-list"><b>一覧</b><small>単元ごとにまとめて見る</small></button>
+    </nav>
+    <p class="note">「できた・間違えた」の記録は、このスマホのブラウザの中だけに保存されるよ。</p>
+  </section>
+  <div class="top" id="top" hidden>
+    <button type="button" class="homebtn" id="home-btn">← ホーム</button>
+    <b id="title"></b>
   </div>
-  <fieldset class="lv">
+  <fieldset class="lv" id="lvbox">
     <legend>出すレベル</legend>
     <label><input type="checkbox" id="lv-A" value="A">A</label>
     <label><input type="checkbox" id="lv-B" value="B">B</label>
@@ -125,7 +142,7 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
 
 <style>
 #stage{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
-.stop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}
+.stop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;padding-top:6px}
 #count{color:var(--muted);font-size:.875rem;margin-left:auto;font-variant-numeric:tabular-nums}
 .subs{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;flex:none}
 .subs button{flex:none;min-width:46px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 10px;font-weight:700;color:var(--accent)}
@@ -144,6 +161,14 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
 .kai{margin-top:10px;text-align:left;font-size:.93rem;line-height:2;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);background:var(--paper);overflow-x:auto;overflow-y:hidden}
 .kai::before{content:"解説";display:block;font-weight:700;font-size:.8rem;color:var(--accent);line-height:1.6}
 .kai[hidden]{display:none}
+.mark{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px;flex:none}
+.mark button{border-radius:10px;font-weight:700;padding:9px 4px;border:1px solid;background:var(--paper)}
+.mark .ng{color:var(--red);border-color:var(--red)}
+.mark .ok{color:var(--accent);border-color:var(--accent)}
+.mark .ng[aria-pressed="true"]{background:var(--red);color:var(--paper)}
+.mark .ok[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
+.a .mark{padding-top:8px}
+.a .mark button{padding:5px 4px;font-size:.85rem}
 .act{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;padding-top:10px;flex:none}
 .act button{padding:14px 4px;border-radius:10px;font-weight:700;border:1px solid var(--accent);background:var(--paper);color:var(--accent)}
 .act button.main{background:var(--accent);color:var(--onaccent);font-size:1.15rem}
@@ -153,6 +178,7 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
     <div class="stop">
       <button type="button" class="link" id="back">← 番号をえらび直す</button>
       <span id="count"></span>
+      <button type="button" class="homebtn" id="home-btn2">ホーム</button>
     </div>
     <div class="subs" id="subs" aria-label="小問"></div>
     <div class="board" id="board">
@@ -166,11 +192,27 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
         <details id="hint"><summary>考え方</summary><div id="hinttext"></div></details>
       </div>
     </div>
+    <div class="mark" id="mark" role="group" aria-label="この問題はどうだった？" hidden>
+      <button type="button" class="ng" id="ng">✕ 間違えた</button>
+      <button type="button" class="ok" id="ok">○ できた</button>
+    </div>
     <div class="act">
       <button type="button" id="prev">前へ</button>
       <button type="button" id="show" class="main">答えを見る</button>
       <button type="button" id="next">次へ</button>
     </div>
+  </section>
+
+<style>
+#w-sum{margin:6px 0 10px}
+#w-start{width:100%;border:0;background:var(--accent);color:var(--onaccent);border-radius:10px;padding:14px 4px;font-weight:700;font-size:1.1rem}
+#w-clear{margin-top:28px;color:var(--muted)}
+</style>
+  <section id="wrong" class="scroll" hidden>
+    <p id="w-sum"></p>
+    <button type="button" id="w-start"></button>
+    <div id="w-list"></div>
+    <button type="button" class="link" id="w-clear">記録を全部消す</button>
   </section>
 
 <style>
@@ -735,8 +777,33 @@ const maxNo = ()=> Math.max(...PROBS.filter(x=>x.p.kind==="q" && inCourse(x.si))
 const ukey = d => d.ch + ":" + d.title;
 const listSec = () => state.sec==="all" ? DATA.findIndex(s=>courseOf(s.ch)===state.course) : state.sec[0]==="c" ? DATA.findIndex(s=>s.ch===+state.sec.slice(1)) : +state.sec.slice(1);
 const validSec = v => v==="all" || (typeof v==="string" && (v[0]==="c" ? CHS.includes(+v.slice(1)) : v[0]==="s" && !!DATA[+v.slice(1)]));
-let state = {mode:"pick", rsel:{"1":[],"A":[]}, going:false, course:"1", sec:"all", ch:CHS[0], star:false, lv:[...LV], open:false, pi:0, ii:0};
+let state = {mode:"home", rsel:{"1":[],"A":[]}, going:false, course:"1", sec:"all", ch:CHS[0], star:false, lv:[...LV], open:false, pi:0, ii:0};
 let deck = [], pos = 0;
+
+/* できた・間違えたの記録。番号がずれないように 科目:種類:番号:小問 で覚える。0=間違えた 1=できた */
+const RKEY = "suushiki-record";
+let record = {};
+function loadRecord(){
+  try{ const r = JSON.parse(localStorage.getItem(RKEY)); if(r && typeof r==="object") record = r; }catch(e){}
+}
+const rid = (pi,i)=> courseOf(DATA[PROBS[pi].si].ch) + ":" + PROBS[pi].p.kind + ":" + PROBS[pi].p.no + ":" + i;
+function setRecord(id, v){
+  loadRecord();  // 別のタブで付けた記録を消さない
+  if(record[id]===v) delete record[id]; else record[id] = v;  // もう一度押すと取り消し
+  try{ localStorage.setItem(RKEY, JSON.stringify(record)); }catch(e){}
+}
+function paintMark(ng, ok, id){
+  ng.setAttribute("aria-pressed", record[id]===0);
+  ok.setAttribute("aria-pressed", record[id]===1);
+}
+function wrongList(){
+  const out = [];
+  PROBS.forEach(({p,si},pi)=>{
+    if(!inCourse(si)) return;
+    p.items.forEach((it,i)=>{ if(record[rid(pi,i)]===0) out.push({pi,i}); });
+  });
+  return out;
+}
 
 const group = p => p.kind==="ex" || p.kind==="connect" ? "E" : p.level==="発展" ? "H" : p.level;
 const NONE = "条件に合う問題がありません。レベルや★のチェックを確認してね。";
@@ -767,6 +834,13 @@ function renderList(){
       const b = el("button","ab","答え"); b.type="button";
       const a = el("div","a",rich(it.a) + (it.af||"")); a.hidden = true;
       if(it.k) a.append(el("div","kai",rich(it.k)));
+      const id = rid(PROBS.findIndex(x=>x.p===p), i);
+      const mk = el("div","mark");
+      const ng = el("button","ng","✕ 間違えた"), ok = el("button","ok","○ できた");
+      ng.type = ok.type = "button";
+      ng.onclick = ()=>{ setRecord(id,0); paintMark(ng,ok,id); };
+      ok.onclick = ()=>{ setRecord(id,1); paintMark(ng,ok,id); };
+      paintMark(ng,ok,id); mk.append(ng,ok); a.append(mk);
       const set = open => { a.hidden=!open; b.textContent = open?"隠す":"答え"; b.setAttribute("aria-expanded",open); };
       set(false);
       b.onclick = ()=> set(a.hidden);
@@ -871,6 +945,39 @@ function newDeck(){
   pos = 0;
 }
 
+function renderWrong(){
+  const list = wrongList(), box = $("w-list"); box.textContent = "";
+  let ok = 0;
+  PROBS.forEach(({p,si},pi)=>{ if(inCourse(si)) p.items.forEach((it,i)=>{ if(record[rid(pi,i)]===1) ok++; }); });
+  $("w-sum").textContent = list.length ? "間違えた "+list.length+"問・できた "+ok+"問"
+    : "いまは間違えた問題はないよ。答えを見たあとに「✕ 間違えた」を押すと、ここに集まるよ。";
+  $("w-start").hidden = !list.length;
+  $("w-start").textContent = "まとめて解き直す（"+list.length+"問）";
+  let si = -1, g;
+  list.forEach((c,n)=>{
+    const {p} = PROBS[c.pi];
+    if(PROBS[c.pi].si!==si){ si = PROBS[c.pi].si; g = el("div","grid"); box.append(el("h2",null,DATA[si].title), g); }
+    const b = el("button",null,short(p) + (p.items.length>1 ? "("+(c.i+1)+")" : "")); b.type="button";
+    b.onclick = ()=> startReview(n);
+    g.append(b);
+  });
+  const clear = $("w-clear");
+  clear.hidden = !list.length && !ok;
+  clear.textContent = "記録を全部消す"; delete clear.dataset.sure;
+}
+function startReview(n){
+  deck = wrongList(); if(!deck.length) return;
+  pos = n; state.going = true; refresh();
+}
+function clearRecord(){
+  const b = $("w-clear");
+  if(!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "もう一度押すと、"+(state.course==="A"?"数A":"数Ⅰ")+"の記録が消えるよ"; return; }
+  loadRecord();
+  Object.keys(record).forEach(k=>{ if(k.startsWith(state.course+":")) delete record[k]; });
+  try{ localStorage.setItem(RKEY, JSON.stringify(record)); }catch(e){}
+  refresh();
+}
+
 /* 数式だけの行は、画面の幅に入る一番大きい字にする */
 const ONE = /^\$[^$]*\$([\s　]*\$[^$]*\$)*(（\d次式）)?$/;
 function put(box, s, max, min, plain, fig){
@@ -889,23 +996,23 @@ function fit(box){
 const refit = ()=>{ fit($("q")); fit($("ans")); };
 
 function renderStage(){
-  const rand = state.mode==="rand";
-  $("back").textContent = rand ? "← 単元をえらび直す" : "← 番号をえらび直す";
+  const rand = state.mode==="rand", review = state.mode==="wrong", inDeck = rand || review;
+  $("back").textContent = rand ? "← 単元をえらび直す" : review ? "← 間違えた一覧" : "← 番号をえらび直す";
   if(rand && !deck.length){
     ["no","inst","fig","q","subs"].forEach(i=>$(i).textContent="");
     $("count").textContent = ""; $("inst").textContent = NONE;
-    $("tag").hidden = $("ans").hidden = $("kai").hidden = $("hint").hidden = true;
+    $("tag").hidden = $("ans").hidden = $("kai").hidden = $("hint").hidden = $("mark").hidden = true;
     $("prev").disabled = $("show").disabled = $("next").disabled = true;
     return;
   }
-  const cur = rand ? deck[pos] : {pi:state.pi, i:state.ii};
+  const cur = inDeck ? deck[pos] : {pi:state.pi, i:state.ii};
   const {p} = PROBS[cur.pi], it = p.items[cur.i], v = visible(p);
   const many = p.items.length>1;
-  $("count").textContent = rand ? (pos+1) + " / " + deck.length + " 問目" : "";
-  $("no").textContent = label(p) + (rand && many ? " (" + (cur.i+1) + ")" : "") + (p.star||it.star ? " ★" : "");
+  $("count").textContent = inDeck ? (pos+1) + " / " + deck.length + " 問目" : "";
+  $("no").textContent = label(p) + (inDeck && many ? " (" + (cur.i+1) + ")" : "") + (p.star||it.star ? " ★" : "");
   $("tag").textContent = lv(p); $("tag").hidden = !lv(p);
   const subs = $("subs"); subs.textContent = "";
-  subs.hidden = rand || !many;
+  subs.hidden = inDeck || !many;
   if(!subs.hidden) v.forEach(({i})=>{
     const b = el("button",null,"("+(i+1)+")"); b.type="button";
     b.setAttribute("aria-current", i===cur.i);
@@ -916,16 +1023,16 @@ function renderStage(){
   $("inst").classList.toggle("big", !it.q && !it.qf && !p.fig && p.text.length<60);
   $("fig").innerHTML = p.fig || "";
   const wide = innerWidth > 700;
-  $("ans").hidden = $("kai").hidden = true;
+  $("ans").hidden = $("kai").hidden = $("mark").hidden = true;
   $("kai").innerHTML = it.k ? rich(it.k) : "";
   put($("q"), it.q, wide?56:40, 14, wide?30:23, it.qf);
   put($("ans"), it.a, wide?44:32, 17, wide?24:19, it.af);
   $("hint").hidden = !p.hint; $("hint").open = false; $("hinttext").innerHTML = rich(p.hint);
   $("show").disabled = false; $("show").textContent = "答えを見る";
-  const first = v[0].i===cur.i, last = v[v.length-1].i===cur.i;
-  $("prev").disabled = rand ? pos===0 : (first && step(-1)===null);
-  $("next").disabled = rand ? false : (last && step(1)===null);
-  $("next").textContent = rand ? "次の問題" : "次へ";
+  const first = !inDeck && v[0].i===cur.i, last = !inDeck && v[v.length-1].i===cur.i;
+  $("prev").disabled = inDeck ? pos===0 : (first && step(-1)===null);
+  $("next").disabled = inDeck ? false : (last && step(1)===null);
+  $("next").textContent = review && pos===deck.length-1 ? "おわり" : inDeck ? "次の問題" : "次へ";
   $("board").scrollTop = 0;
   fit($("q"));
   subs.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -935,7 +1042,18 @@ function step(d){
   for(let pi=state.pi+d; pi>=0 && pi<PROBS.length; pi+=d) if(inCourse(PROBS[pi].si) && visible(PROBS[pi].p).length) return pi;
   return null;
 }
+function current(){ return state.mode==="pick" ? {pi:state.pi, i:state.ii} : deck[pos]; }
+function mark(v){
+  const c = current(); if(!c) return;
+  const id = rid(c.pi, c.i);
+  setRecord(id, v); paintMark($("ng"), $("ok"), id);
+}
 function move(d){
+  if(state.mode==="wrong"){
+    if(d<0 && pos===0) return;
+    if(pos+d >= deck.length){ state.going = false; refresh(); return; }
+    pos += d; renderStage(); return;
+  }
   if(state.mode==="rand"){
     if(!deck.length || (d<0 && pos===0)) return;
     pos += d;
@@ -950,6 +1068,8 @@ function toggleAnswer(){
   if($("show").disabled) return;
   const a=$("ans"); a.hidden=!a.hidden; $("show").textContent = a.hidden?"答えを見る":"答えを隠す";
   $("kai").hidden = a.hidden || !$("kai").innerHTML;
+  $("mark").hidden = a.hidden;
+  if(!a.hidden){ const c = current(); loadRecord(); paintMark($("ng"), $("ok"), rid(c.pi, c.i)); }
   if(!a.hidden){ fit(a); a.scrollIntoView({block:"nearest"}); }
 }
 
@@ -963,28 +1083,49 @@ function fillSelect(){
   });
   s.value = "s"+listSec();
 }
+const TITLE = {pick:"番号でえらぶ", rand:"ランダム", wrong:"間違えた問題", list:"一覧"};
 function refresh(){
-  ["pick","rand","list"].forEach(m=> $("m-"+m).setAttribute("aria-pressed", state.mode===m));
+  loadRecord();
   ["1","A"].forEach(c=> $("c-"+c).setAttribute("aria-pressed", state.course===c));
   if(state.mode==="pick" && state.open && !visible(PROBS[state.pi].p).length) state.open = false;
   if(state.mode==="pick" && state.open){
     const v = visible(PROBS[state.pi].p);
     if(!v.some(x=>x.i===state.ii)) state.ii = v[0].i;
   }
-  const stage = (state.mode==="rand" && state.going) || (state.mode==="pick" && state.open);
+  const stage = ((state.mode==="rand" || state.mode==="wrong") && state.going) || (state.mode==="pick" && state.open);
+  const home = state.mode==="home";
+  $("home").hidden = !home;
+  $("top").hidden = home || stage;
+  $("lvbox").hidden = stage || home || state.mode==="wrong";
+  $("title").textContent = home ? "" : TITLE[state.mode] + "・" + (state.course==="A" ? "数A" : "数Ⅰ");
   $("units").hidden = !(state.mode==="rand" && !state.going);
   $("pick").hidden = !(state.mode==="pick" && !state.open);
+  $("wrong").hidden = !(state.mode==="wrong" && !state.going);
   $("stage").hidden = !stage;
   $("list").hidden = state.mode!=="list";
   $("star").checked = state.star;
   LV.forEach(k=> $("lv-"+k).checked = state.lv.includes(k));
   $("msg").textContent = "";
   fillSelect();
-  if(state.mode==="list") renderList();
+  if(home){
+    const n = wrongList().length;
+    $("wcount").textContent = n ? n+"問あるよ。解き直そう" : "まだないよ";
+    $("m-wrong").classList.toggle("has", n>0);
+  }
+  else if(state.mode==="list") renderList();
   else if(stage) renderStage();
   else if(state.mode==="rand") renderUnits();
+  else if(state.mode==="wrong") renderWrong();
   else renderPick();
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function goHome(){
+  state.mode="home"; state.open=false; state.going=false; $("num").value="";
+  refresh();
+}
+function openMode(m){
+  state.mode=m; state.open=false; state.going=false; refresh();
+  ["pick","ulist","list","wrong"].forEach(id=> $(id).scrollTop = 0);
 }
 function setCourse(c){
   if(state.course===c) return;
@@ -992,12 +1133,15 @@ function setCourse(c){
   refresh();
 }
 ["1","A"].forEach(c=> $("c-"+c).onclick = ()=> setCourse(c));
-$("m-pick").onclick = ()=>{ state.mode="pick"; state.open=false; refresh(); };
-$("m-rand").onclick = ()=>{ state.mode="rand"; state.going=false; refresh(); };
+["pick","rand","wrong","list"].forEach(m=> $("m-"+m).onclick = ()=> openMode(m));
+$("home-btn").onclick = $("home-btn2").onclick = goHome;
+$("ng").onclick = ()=> mark(0);
+$("ok").onclick = ()=> mark(1);
+$("w-start").onclick = ()=> startReview(0);
+$("w-clear").onclick = clearRecord;
 $("u-all").onclick = ()=> setUnits(unitKeys(), true);
 $("u-none").onclick = ()=> setUnits(unitKeys(), false);
 $("u-start").onclick = ()=>{ state.going=true; newDeck(); refresh(); };
-$("m-list").onclick = ()=>{ state.mode="list"; refresh(); };
 $("star").onchange = e=>{ state.star=e.target.checked; if(state.mode==="rand") newDeck(); refresh(); };
 LV.forEach(k=> $("lv-"+k).onchange = e=>{
   state.lv = LV.filter(x=> x===k ? e.target.checked : state.lv.includes(x));
@@ -1006,7 +1150,7 @@ LV.forEach(k=> $("lv-"+k).onchange = e=>{
 });
 $("sec").onchange = e=>{ state.sec=e.target.value; if(state.mode==="rand") newDeck(); refresh(); };
 $("back").onclick = ()=>{
-  if(state.mode==="rand") state.going = false;
+  if(state.mode!=="pick") state.going = false;
   else { state.open=false; $("num").value=""; }
   refresh();
 };
@@ -1037,8 +1181,9 @@ document.fonts?.addEventListener("loadingdone", ()=>{ if(!$("stage").hidden) ref
 
 function start(saved){
   let s = saved;
-  if(!s || !s.mode){ try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} }
-  if(s && ["pick","rand","list"].includes(s.mode)){
+  const fresh = !s || !s.mode;  // ふつうに開いたときはホームから
+  if(fresh){ try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} }
+  if(s && ["home","pick","rand","wrong","list"].includes(s.mode)){
     let sec = typeof s.sec==="number" ? (s.sec>=0 ? "s"+s.sec : "all") : s.sec;
     const pi = PROBS[s.pi] ? s.pi : 0;
     const course = s.course==="A" ? "A" : "1";
@@ -1053,8 +1198,11 @@ function start(saved){
       open:!!s.open && !!PROBS[s.pi]?.p.items[s.ii] && courseOf(DATA[PROBS[pi].si].ch)===course, pi, ii:s.ii|0};
   }
   if(!window.katex) $("nomath").hidden = false;
+  if(fresh){ state.mode = "home"; state.open = false; }
+  if(state.mode==="wrong") state.going = false;
   refresh();
 }
+addEventListener("storage", e=>{ if(e.key===RKEY){ loadRecord(); if(state.mode==="home") refresh(); } });
 window.claude?.hot?.snapshot?.(()=>state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 </script>
