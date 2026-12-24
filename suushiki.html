@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Yusei+Magic&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
 <style>
 /* 問題集のような1カラム。番号は左、答えは赤ペン色 */
@@ -22,46 +22,6 @@ button,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-<style>
-/* ---- ゲーム要素 ---- */
-#start-btn{position:relative;overflow:hidden}
-.floaters{position:absolute;inset:0;pointer-events:none}
-.floaters i{position:absolute;bottom:-3rem;font-style:normal;font-weight:700;color:var(--accent);opacity:.16;animation:rise linear infinite}
-@keyframes rise{to{transform:translateY(-110vh) rotate(300deg)}}
-.hrow{display:flex;align-items:center;justify-content:center;position:relative;margin:0 0 8px}
-.hrow .htitle{margin:0}
-#snd{position:absolute;right:0;border:1px solid var(--line);background:var(--paper);border-radius:999px;width:38px;height:32px;line-height:1}
-#lvcard{display:flex;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;flex:none}
-#plv{font-size:1.1rem;color:var(--accent);white-space:nowrap}
-#goal{font-size:.78rem;font-weight:700;background:var(--soft);border-radius:99px;padding:1px 10px;white-space:nowrap}
-#goal.done{background:#ffd54a;color:#3a2a00}
-.bar{flex:1;height:11px;background:var(--soft);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb400,#ff6f61);border-radius:99px;transition:width .5s}
-#home{padding-top:10px}
-.tiles{min-height:330px}
-.tiles button{transition:transform .1s}
-.tiles button:active:not(:disabled){transform:scale(.95)}
-.tiles .ico{font-size:1.9rem;line-height:1.1}
-#m-pick{background:linear-gradient(rgba(52,152,219,.13),rgba(52,152,219,.13)),var(--paper)}
-#m-rmenu{background:linear-gradient(rgba(155,89,182,.14),rgba(155,89,182,.14)),var(--paper)}
-#m-vmenu:not(.has){background:linear-gradient(rgba(243,156,18,.15),rgba(243,156,18,.15)),var(--paper)}
-#m-every{background:linear-gradient(rgba(46,204,113,.15),rgba(46,204,113,.15)),var(--paper)}
-#combo{font-weight:700;font-size:.8rem;background:#ffd54a;color:#3a2a00;border-radius:99px;padding:0 9px;white-space:nowrap}
-#ans:not([hidden]){animation:pop .25s ease}
-@keyframes pop{from{transform:scale(.92);opacity:0}}
-#toast{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;background:var(--paper);border:2px solid #ffb400;border-radius:999px;padding:6px 22px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;line-height:1.35;animation:toast 1.9s ease forwards}
-#toast.ng{border-color:var(--accent)}
-#toast b{display:block;font-size:1.05rem}
-#toast small{color:var(--muted);font-weight:700}
-@keyframes toast{0%{opacity:0;transform:translate(-50%,14px) scale(.85)}12%{opacity:1;transform:translate(-50%,0) scale(1.05)}20%,82%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-14px)}}
-.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
-#pop{position:fixed;inset:0;z-index:42;background:rgba(8,16,26,.6);display:flex;align-items:center;justify-content:center;padding:20px}
-#popbody{width:100%;max-width:360px;max-height:100%;overflow-y:auto;background:var(--paper);border-radius:22px;padding:18px;text-align:center;animation:pop .3s ease}
-#popbody h3{margin:0 0 4px;font-size:1.45rem;color:var(--accent)}
-#popbody p{margin:6px 0}
-#popclose{margin-top:10px;width:100%;border:0;background:var(--accent);color:var(--onaccent);border-radius:10px;padding:11px;font-weight:700}
-@media (prefers-reduced-motion:reduce){#toast{animation:none}.floaters{display:none}}
 </style>
 </head>
 <body>
@@ -120,28 +80,65 @@ table.dt th,table.dt td{border:1px solid currentColor;padding:2px 7px;text-align
 </style>
   <section id="splash" hidden>
     <button type="button" id="start-btn">
-      <span class="floaters" id="floaters" aria-hidden="true"></span>
-      <span class="s-sub">数学</span>
-      <span class="s-main">AIドリル</span>
+      <svg class="art chalk" viewBox="0 0 340 170" aria-hidden="true">
+        <path class="draw" pathLength="1" d="M14 120H152M145 115l7 5-7 5M80 156V14M75 21l5-7 5 7"/>
+        <path class="yl draw d2" pathLength="1" d="M34 30Q80 198 126 30"/>
+        <text class="yl" x="132" y="30">y=x²</text><text x="146" y="138">x</text><text x="90" y="20">y</text>
+        <path class="draw d2" pathLength="1" d="M205 72H325M263 134V12"/>
+        <circle class="bl draw d1" pathLength="1" cx="263" cy="72" r="46"/>
+        <path class="pk draw d3" pathLength="1" d="M263 72L298 42V72M281 72a18 18 0 0 0-4-12"/>
+        <text class="pk" x="283" y="66">θ</text>
+        <text class="bl" x="263" y="160" text-anchor="middle">sin²θ+cos²θ=1</text>
+        <path class="yl draw d4" pathLength="1" d="M172 34l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z"/>
+      </svg>
+      <span class="s-title">
+        <span class="s-sub">数学</span>
+        <span class="s-main">AIドリル</span>
+        <svg class="hana chalk" viewBox="-40 -40 80 80" aria-hidden="true"><path class="pk draw d3" pathLength="1" d="M1.5 0.0 L1.7 0.3 L1.8 0.7 L1.8 1.1 L1.8 1.5 L1.6 1.9 L1.4 2.3 L1.0 2.7 L0.5 3.1 L0.0 3.3 L-0.6 3.5 L-1.3 3.5 L-2.0 3.4 L-2.6 3.1 L-3.3 2.8 L-3.9 2.3 L-4.4 1.6 L-4.8 0.9 L-5.1 0.0 L-5.2 -0.9 L-5.2 -1.9 L-4.9 -2.9 L-4.5 -3.8 L-3.9 -4.7 L-3.2 -5.5 L-2.2 -6.1 L-1.2 -6.6 L-0.0 -6.9 L1.2 -7.0 L2.5 -6.9 L3.8 -6.5 L5.0 -5.9 L6.1 -5.1 L7.0 -4.1 L7.8 -2.8 L8.4 -1.5 L8.7 -0.0 L8.8 1.6 L8.6 3.1 L8.1 4.7 L7.3 6.1 L6.3 7.5 L5.0 8.6 L3.5 9.5 L1.8 10.2 L0.0 10.5 L-1.9 10.6 L-3.7 10.3 L-5.6 9.6 L-7.3 8.7 L-8.8 7.4 L-10.2 5.9 L-11.2 4.1 L-12.0 2.1 L-12.3 0.0 L-12.3 -2.2 L-12.0 -4.4 L-11.2 -6.5 L-10.1 -8.4 L-8.6 -10.2 L-6.8 -11.7 L-4.7 -12.9 L-2.4 -13.7 L-0.0 -14.1 L2.5 -14.1 L5.0 -13.7 L7.4 -12.8 L9.6 -11.5 L11.6 -9.7 L13.3 -7.7 L14.6 -5.3 L15.5 -2.7 L16.0 -0.0 L15.9 2.8 L15.4 5.6 L14.3 8.3 L12.8 10.8 L10.9 13.0 L8.6 14.9 L5.9 16.3 L3.0 17.3 L0.0 17.8 L-3.1 17.7 L-6.2 17.1 L-9.2 15.9 L-11.9 14.2 L-14.4 12.1 L-16.4 9.5 L-18.0 6.6 L-19.1 3.4 L-19.6 0.0"/><path class="pk draw d4" pathLength="1" d="M24.0 0.0 Q34.8 12.7 18.4 15.4 Q18.5 32.0 4.2 23.6 Q-6.4 36.4 -12.0 20.8 Q-28.3 23.8 -22.6 8.2 Q-37.0 0.0 -22.6 -8.2 Q-28.3 -23.8 -12.0 -20.8 Q-6.4 -36.4 4.2 -23.6 Q18.5 -32.0 18.4 -15.4 Q34.8 -12.7 24.0 -0.0"/></svg>
+        <svg class="uline chalk" viewBox="0 0 240 18" aria-hidden="true"><path class="yl draw d2" pathLength="1" d="M6 9C70 3 160 3 234 7M30 15C100 11 150 11 210 13"/></svg>
+      </span>
+      <span class="s-count" id="s-count"></span>
+      <svg class="art chalk" viewBox="0 0 340 180" aria-hidden="true">
+        <path class="bl draw d2" pathLength="1" d="M8 46C28 8 58 8 78 46S128 84 148 46S198 8 218 46S268 84 288 46S322 20 334 26"/>
+        <path class="draw d1" pathLength="1" d="M24 164H134V92L24 164ZM122 164v-12h12"/>
+        <text x="76" y="178">a</text><text x="142" y="132">b</text><text x="68" y="120">c</text>
+        <g transform="rotate(14 196 122)"><rect class="draw d3" pathLength="1" x="172" y="98" width="48" height="48" rx="11"/>
+          <g class="dot"><circle cx="184" cy="110" r="4"/><circle cx="208" cy="110" r="4"/><circle cx="196" cy="122" r="4"/><circle cx="184" cy="134" r="4"/><circle cx="208" cy="134" r="4"/></g></g>
+        <text class="yl big" x="256" y="122" text-anchor="middle">Σk=</text>
+        <text class="yl" x="311" y="110" text-anchor="middle">n(n+1)</text>
+        <path class="yl" d="M286 117h50"/>
+        <text class="yl" x="311" y="137" text-anchor="middle">2</text>
+        <text class="pk" x="196" y="174" text-anchor="middle">∫x²dx</text>
+      </svg>
       <span class="s-tap">タップでスタート</span>
+      <span class="tray" aria-hidden="true"><i class="ck"></i><i class="ck y"></i><i class="ck p"></i><i class="eraser"></i></span>
     </button>
   </section>
   <section id="home" hidden>
-    <div class="hrow"><p class="htitle"><b>数学AIドリル</b></p><button type="button" id="snd" aria-label="音のオン・オフ">🔊</button></div>
-    <div id="lvcard">
-      <b id="plv"></b>
-      <div class="bar"><i id="xpbar"></i></div>
-      <span id="goal"></span>
+    <div class="hwrap">
+      <div class="hhead">
+        <svg class="side chalk" viewBox="0 0 60 60" aria-hidden="true"><path d="M6 46H54M30 56V6"/><path class="yl draw d2" pathLength="1" d="M10 10Q30 78 50 10"/></svg>
+        <p class="htitle"><b>数学AIドリル</b></p>
+        <svg class="side chalk" viewBox="-40 -40 80 80" aria-hidden="true"><path class="pk draw d3" pathLength="1" d="M1.5 0.0 L1.7 0.3 L1.8 0.7 L1.8 1.1 L1.8 1.5 L1.6 1.9 L1.4 2.3 L1.0 2.7 L0.5 3.1 L0.0 3.3 L-0.6 3.5 L-1.3 3.5 L-2.0 3.4 L-2.6 3.1 L-3.3 2.8 L-3.9 2.3 L-4.4 1.6 L-4.8 0.9 L-5.1 0.0 L-5.2 -0.9 L-5.2 -1.9 L-4.9 -2.9 L-4.5 -3.8 L-3.9 -4.7 L-3.2 -5.5 L-2.2 -6.1 L-1.2 -6.6 L-0.0 -6.9 L1.2 -7.0 L2.5 -6.9 L3.8 -6.5 L5.0 -5.9 L6.1 -5.1 L7.0 -4.1 L7.8 -2.8 L8.4 -1.5 L8.7 -0.0 L8.8 1.6 L8.6 3.1 L8.1 4.7 L7.3 6.1 L6.3 7.5 L5.0 8.6 L3.5 9.5 L1.8 10.2 L0.0 10.5 L-1.9 10.6 L-3.7 10.3 L-5.6 9.6 L-7.3 8.7 L-8.8 7.4 L-10.2 5.9 L-11.2 4.1 L-12.0 2.1 L-12.3 0.0 L-12.3 -2.2 L-12.0 -4.4 L-11.2 -6.5 L-10.1 -8.4 L-8.6 -10.2 L-6.8 -11.7 L-4.7 -12.9 L-2.4 -13.7 L-0.0 -14.1 L2.5 -14.1 L5.0 -13.7 L7.4 -12.8 L9.6 -11.5 L11.6 -9.7 L13.3 -7.7 L14.6 -5.3 L15.5 -2.7 L16.0 -0.0 L15.9 2.8 L15.4 5.6 L14.3 8.3 L12.8 10.8 L10.9 13.0 L8.6 14.9 L5.9 16.3 L3.0 17.3 L0.0 17.8 L-3.1 17.7 L-6.2 17.1 L-9.2 15.9 L-11.9 14.2 L-14.4 12.1 L-16.4 9.5 L-18.0 6.6 L-19.1 3.4 L-19.6 0.0"/><path class="pk draw d4" pathLength="1" d="M24.0 0.0 Q34.8 12.7 18.4 15.4 Q18.5 32.0 4.2 23.6 Q-6.4 36.4 -12.0 20.8 Q-28.3 23.8 -22.6 8.2 Q-37.0 0.0 -22.6 -8.2 Q-28.3 -23.8 -12.0 -20.8 Q-6.4 -36.4 4.2 -23.6 Q18.5 -32.0 18.4 -15.4 Q34.8 -12.7 24.0 -0.0"/></svg>
+      </div>
+      <p class="hcall">きょうはどれでいく？</p>
+      <nav class="tiles" aria-label="メニュー">
+        <button type="button" id="m-pick"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="7" width="38" height="34" rx="6" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M5 16h38" stroke="#17232f" stroke-width="2.5"/><path d="M14 3v8M34 3v8" stroke="#17232f" stroke-width="3" stroke-linecap="round"/><text x="24" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1c64c8">123</text></svg><b>番号で確認</b><small>問題集と同じ番号</small></button>
+        <button type="button" id="m-rmenu"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-12 24 24)"><rect x="8" y="8" width="32" height="32" rx="8" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="#d93a5c"><circle cx="16" cy="16" r="3.2"/><circle cx="32" cy="16" r="3.2"/><circle cx="24" cy="24" r="3.2"/><circle cx="16" cy="32" r="3.2"/><circle cx="32" cy="32" r="3.2"/></g></g></svg><b>ランダム<br>モード</b><small>シャッフルで出す</small></button>
+        <button type="button" id="m-vmenu"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/></svg><b>まちがい直し<br>復習モード</b><small id="wcount"></small></button>
+        <button type="button" id="m-every"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="25" width="9" height="15" rx="2" fill="#3b82d6"/><rect x="20" y="9" width="9" height="31" rx="2" fill="#e5484d"/><rect x="33" y="18" width="9" height="22" rx="2" fill="#f2a900"/><path d="M3 41h42" stroke="#17232f" stroke-width="3" stroke-linecap="round"/></svg><b>みんなが<br>まちがえた問題</b><small id="ecount"></small></button>
+        <button type="button" disabled><b>Coming soon</b></button>
+        <button type="button" disabled><b>Coming soon</b></button>
+      </nav>
+      <svg class="doodle chalk" viewBox="0 0 340 46" aria-hidden="true">
+        <path class="bl draw d3" pathLength="1" d="M6 24C18 4 34 4 46 24S74 44 86 24S114 4 126 24"/>
+        <text class="yl" x="172" y="31" text-anchor="middle">a²+b²=c²</text>
+        <path class="pk draw d3" pathLength="1" d="M224 38L246 8L268 38Z"/>
+        <circle class="draw d4" pathLength="1" cx="306" cy="24" r="16"/><path d="M306 24L320 16"/>
+      </svg>
+      <p class="note" id="privacy"></p>
     </div>
-    <nav class="tiles" aria-label="メニュー">
-      <button type="button" id="m-pick"><span class="ico" aria-hidden="true">🔢</span><b>番号で確認</b><small>問題集と同じ番号</small></button>
-      <button type="button" id="m-rmenu"><span class="ico" aria-hidden="true">🎲</span><b>ランダム<br>モード</b><small>シャッフルで出す</small></button>
-      <button type="button" id="m-vmenu"><span class="ico" aria-hidden="true">🔁</span><b>まちがい直し<br>復習モード</b><small id="wcount"></small></button>
-      <button type="button" id="m-every"><span class="ico" aria-hidden="true">📊</span><b>みんなが<br>まちがえた問題</b><small id="ecount"></small></button>
-      <button type="button" disabled><span class="ico" aria-hidden="true">🔒</span><b>Coming soon</b></button>
-      <button type="button" disabled><span class="ico" aria-hidden="true">🔒</span><b>Coming soon</b></button>
-    </nav>
-    <p class="note" id="privacy"></p>
+    <span class="tray" aria-hidden="true"><i class="ck"></i><i class="ck y"></i><i class="ck p"></i><i class="eraser"></i></span>
   </section>
   <div class="top" id="top" hidden>
     <button type="button" class="homebtn" id="up-btn">← ホーム</button>
@@ -277,7 +274,6 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
     <div class="stop">
       <button type="button" class="link" id="back">← 番号をえらび直す</button>
       <span id="count"></span>
-      <span id="combo" hidden></span>
       <button type="button" class="homebtn" id="home-btn2">ホーム</button>
     </div>
     <div class="subs" id="subs" aria-label="小問"></div>
@@ -339,10 +335,82 @@ summary{color:var(--accent);cursor:pointer}
   <section id="list" class="scroll" hidden>
     <div id="cards"></div>
   </section>
-  <div id="pop" hidden role="dialog" aria-modal="true"><div id="popbody"></div></div>
   <p class="empty" id="nomath" hidden>数式の表示ライブラリを読み込めませんでした。ネット接続を確認して、ページを読み込み直してください。</p>
 </main>
 
+<style>
+/* ---- 放課後の黒板(最初の画面とメニュー) ---- */
+body.onboard{background:#173b31}
+#splash,#home{position:fixed;inset:0;padding:0;display:flex;flex-direction:column;color:#f4f7f2;border:9px solid #a9763f;border-bottom:0;
+  background:radial-gradient(ellipse 60% 22% at 22% 18%,rgba(255,255,255,.075),transparent 70%),radial-gradient(ellipse 55% 18% at 82% 68%,rgba(255,255,255,.06),transparent 70%),radial-gradient(ellipse at 50% 45%,#24594a,#163a30);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.3)}
+.chalk{fill:none;stroke:#f4f7f2;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.chalk text{fill:#f4f7f2;stroke:none;font:17px "Yusei Magic",var(--font)}
+.chalk text.big{font-size:27px}
+.chalk .yl{stroke:#ffe27a}.chalk text.yl{fill:#ffe27a;stroke:none}
+.chalk .pk{stroke:#ff9fb4}.chalk text.pk{fill:#ff9fb4;stroke:none}
+.chalk .bl{stroke:#9fd8ff}.chalk text.bl{fill:#9fd8ff;stroke:none}
+.chalk .dot{fill:#f4f7f2;stroke:none}
+.draw{stroke-dasharray:1 0;animation:draw .9s ease-in-out both}
+.d1{animation-delay:.15s}.d2{animation-delay:.35s}.d3{animation-delay:.6s}.d4{animation-delay:.95s}
+@keyframes draw{from{stroke-dasharray:0 1;opacity:0}8%{opacity:1}to{stroke-dasharray:1 0}}
+
+#start-btn{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;border:0;border-radius:0;background:none;color:inherit;padding:10px 8px 0;overflow:hidden}
+#start-btn:focus-visible{outline:3px solid #ffe27a;outline-offset:-6px}
+.art{flex:1 1 0;min-height:0;width:100%;max-width:460px}
+.s-title{position:relative;display:flex;flex-direction:column;align-items:center;font-family:"Yusei Magic",var(--font);text-shadow:0 0 1px rgba(255,255,255,.6)}
+.s-sub{font-size:2.3rem;font-weight:700;line-height:1.3}
+.s-main{font-size:3.6rem;font-weight:700;color:inherit;line-height:1.2;white-space:nowrap}
+.hana{position:absolute;width:74px;height:74px;top:-12px;right:-14px;stroke-width:2.8}
+.uline{width:230px;height:18px}
+.s-count{font:1rem/1.6 "Yusei Magic",var(--font);color:#9fd8ff;margin-top:4px}
+.s-tap{margin:4px 0 14px;font:700 1.25rem/1.5 "Yusei Magic",var(--font);color:#ffe27a;border:2.5px dashed #ffe27a;border-radius:99px;padding:8px 30px;animation:tap 1.8s ease-in-out infinite}
+@keyframes tap{50%{transform:scale(1.05)}}
+
+.tray{position:relative;display:block;flex:none;width:calc(100% + 18px);margin:0 -9px;height:17px;background:linear-gradient(#c99257,#8c5f30);box-shadow:0 -3px 6px rgba(0,0,0,.25)}
+#start-btn .tray{width:calc(100% + 16px);margin:0 -8px}
+.ck{position:absolute;bottom:13px;left:12%;width:42px;height:8px;border-radius:3px;background:#f4f7f2}
+.ck.y{left:calc(12% + 50px);width:30px;background:#ffe27a}
+.ck.p{left:calc(12% + 88px);width:36px;background:#ff9fb4}
+.eraser{position:absolute;bottom:13px;right:11%;width:66px;height:19px;border-radius:5px 5px 2px 2px;background:linear-gradient(#4a76b8 0 55%,#d9d3c4 55%)}
+
+#home{overflow:hidden}
+.hwrap{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;padding:10px 12px 14px}
+.hhead{display:flex;align-items:center;justify-content:center;gap:8px}
+.hhead .side{width:44px;height:44px;flex:none;position:static}
+#home .htitle{margin:0;font:700 1.55rem/1.4 "Yusei Magic",var(--font);white-space:nowrap}
+.hcall{margin:0 0 12px;text-align:center;font:.95rem/1.5 "Yusei Magic",var(--font);color:#ffe27a}
+.tiles{flex:1;min-height:350px;gap:13px 12px}
+.tiles button{position:relative;border:0;border-radius:6px;color:#17232f;gap:3px;box-shadow:0 5px 9px rgba(0,0,0,.35);transition:transform .1s}
+.tiles button:active:not(:disabled){transform:scale(.95)}
+.tiles button:focus-visible{outline-color:#ffe27a}
+.tiles b,.tiles button.has b{color:#17232f}
+.tiles small,.tiles button.has small{color:#3c4b57}
+.tiles button.has small{color:#b81f28;font-weight:700}
+.tiles .ico{width:46px;height:46px;flex:none}
+.mag{position:absolute;top:-8px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.4),inset 3px 3px 5px rgba(255,255,255,.5),inset -3px -3px 5px rgba(0,0,0,.2)}
+#m-pick{background:#d3e8ff;transform:rotate(-1.3deg)}#m-pick .mag{background:#e5484d}
+#m-rmenu{background:#ffd9e2;transform:rotate(1.2deg)}#m-rmenu .mag{background:#2f80ed}
+#m-vmenu,#m-vmenu.has{background:#ffeaa6;border:0;transform:rotate(.9deg)}#m-vmenu .mag{background:#2fa36b}
+#m-every{background:#cdf0d8;transform:rotate(-1deg)}#m-every .mag{background:#f08c1a}
+.tiles button:disabled{box-shadow:none;background:none;border:2px dashed rgba(244,247,242,.45)}
+.tiles button:disabled b{color:rgba(244,247,242,.65);font:1rem "Yusei Magic",var(--font)}
+.doodle{display:block;flex:none;width:100%;height:46px;margin-top:8px}
+#home .note{color:rgba(244,247,242,.75);margin-top:4px}
+.tiles{grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,.5fr)}
+.tiles button{padding:17px 6px 8px}
+.tiles button:disabled{padding:6px}
+@media (min-width:700px){
+  .hwrap{max-width:660px;justify-content:center}
+  .tiles{flex:0 0 620px}
+  .tiles b{font-size:1.6rem}.tiles small{font-size:1rem}.tiles .ico{width:84px;height:84px}
+  .tiles button:disabled b{font-size:1.3rem}
+  #home .htitle{font-size:2.3rem}.hcall{font-size:1.25rem}.hhead .side{width:64px;height:64px}
+  .art{max-width:620px}.s-sub{font-size:3.2rem}.s-main{font-size:5.4rem}.s-count{font-size:1.4rem}.s-tap{font-size:1.7rem}
+  .hana{width:108px;height:108px;top:-20px;right:-30px}.uline{width:340px;height:26px}
+}
+@media (max-height:640px){.doodle{display:none}.tiles{min-height:320px}.tiles .ico{width:36px;height:36px}}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
 <script>
 const DATA = [{"ch":1,"title":"多項式の加法と減法","problems":[{"no":"1","kind":"q","level":"A","star":false,"hint":"","text":"次の単項式の係数と次数をいえ。また、[　] 内の文字に着目したときの係数と次数をいえ。","items":[{"q":"$5by$　$[y]$","a":"全体：係数 $5$、次数 $2$<br>$y$ に着目：係数 $5b$、次数 $1$","star":true,"k":"数の部分が係数、かけてある文字の個数が次数。文字は $b,y$ の2個。$y$ に着目すると $b$ も数と同じ扱い。"},{"q":"$2a^4x$　$[x]$","a":"全体：係数 $2$、次数 $5$<br>$x$ に着目：係数 $2a^4$、次数 $1$","star":false,"k":"文字は $a$ が4個、$x$ が1個で次数5。$x$ に着目すると $2a^4$ が係数。"},{"q":"$-4bx$　$[b]$","a":"全体：係数 $-4$、次数 $2$<br>$b$ に着目：係数 $-4x$、次数 $1$","star":false,"k":"文字は $b,x$ の2個。$b$ に着目すると $-4x$ が係数。"},{"q":"$-3a^3b$　$[a]$","a":"全体：係数 $-3$、次数 $4$<br>$a$ に着目：係数 $-3b$、次数 $3$","star":true,"k":"次数は $3+1=4$。$a$ に着目すると $-3b$ が係数で、$a$ は3個。"},{"q":"$6cx^3y$　$[x \\text{ と } y]$","a":"全体：係数 $6$、次数 $5$<br>$x \\text{ と } y$ に着目：係数 $6c$、次数 $4$","star":false,"k":"次数は $1+3+1=5$。$x,y$ に着目すると $6c$ が係数で、次数は $3+1=4$。"},{"q":"$-8a^2bxy^2$　$[a \\text{ と } b]$","a":"全体：係数 $-8$、次数 $6$<br>$a \\text{ と } b$ に着目：係数 $-8xy^2$、次数 $3$","star":true,"k":"次数は $2+1+1+2=6$。$a,b$ に着目すると残りの $-8xy^2$ が係数で、次数は $2+1=3$。"}]},
@@ -1855,139 +1923,6 @@ function wrongList(course){
   return out;
 }
 
-/* ---------- ゲーム要素: レベル・コンボ・今日の目標 ---------- */
-const GKEY = "suushiki-game", GOAL = 10;
-let game = {xp:0, combo:0, day:"", today:{}, sound:true};
-function loadGame(){
-  try{ const g = JSON.parse(localStorage.getItem(GKEY)); if(g && typeof g==="object") Object.assign(game, g); }catch(e){}
-  if(!game.today || typeof game.today!=="object") game.today = {};
-  game.xp = +game.xp || 0; game.combo = +game.combo || 0;
-}
-const saveGame = ()=>{ try{ localStorage.setItem(GKEY, JSON.stringify(game)); }catch(e){} };
-const dayStr = (d=new Date()) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const todayCount = ()=> game.day===dayStr() ? Object.keys(game.today).length : 0;
-const need = L => 40 + 20*(L-1);  // そのレベルから次に上がるのに必要なXP
-function levelOf(xp){ let L=1, rest=xp; while(rest>=need(L)){ rest-=need(L); L++; } return {L, rest, next:need(L)}; }
-const pick1 = a => a[Math.random()*a.length|0];
-
-let actx = null;
-function tone(freqs, step=.09, vol=.12){
-  if(!game.sound) return;
-  try{
-    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
-    actx = actx || new AC(); actx.resume?.();
-    freqs.forEach((f,i)=>{
-      const o = actx.createOscillator(), a = actx.createGain(), t = actx.currentTime + i*step;
-      o.type = "triangle"; o.frequency.value = f;
-      a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t+step*1.8);
-      o.connect(a); a.connect(actx.destination); o.start(t); o.stop(t+step*2);
-    });
-  }catch(e){}
-}
-
-const calm = ()=> matchMedia("(prefers-reduced-motion:reduce)").matches;
-function confetti(n){
-  if(calm()) return;
-  const c = document.createElement("canvas"); c.className = "confetti"; document.body.append(c);
-  const dpr = Math.min(devicePixelRatio||1, 2), W = c.width = innerWidth*dpr, H = c.height = innerHeight*dpr, g = c.getContext("2d");
-  const colors = ["#ff5d5d","#ffb400","#2ecc71","#3498db","#a66bff","#ff7ac8"];
-  const ps = Array.from({length:n}, ()=>({x:W/2+(Math.random()-.5)*W*.4, y:H*.74, vx:(Math.random()-.5)*W*.026, vy:-H*(.010+Math.random()*.018),
-    s:(6+Math.random()*7)*dpr, r:Math.random()*6.3, vr:(Math.random()-.5)*.35, c:pick1(colors)}));
-  const t0 = performance.now(); let prev = t0;
-  requestAnimationFrame(function f(t){
-    const dt = t-t0, k = Math.min(3, Math.max(0, (t-prev)/16.7)); prev = t;
-    g.clearRect(0,0,W,H);
-    ps.forEach(p=>{
-      p.x += p.vx*k; p.y += p.vy*k; p.vy += H*.00045*k; p.r += p.vr*k;
-      g.save(); g.translate(p.x,p.y); g.rotate(p.r); g.fillStyle = p.c; g.globalAlpha = Math.max(0, Math.min(1, (1500-dt)/600));
-      g.fillRect(-p.s/2, -p.s/4, p.s, p.s/2); g.restore();
-    });
-    if(dt<1500) requestAnimationFrame(f); else c.remove();
-  });
-}
-
-function toast(msg, sub, good){
-  $("toast")?.remove();
-  const t = el("div", good ? null : "ng", `<span><b>${msg}</b><small>${sub}</small></span>`);
-  t.id = "toast"; t.setAttribute("role","status"); document.body.append(t);
-  setTimeout(()=> t.remove(), 2000);
-}
-function popup(html){
-  $("popbody").innerHTML = html + `<button type="button" id="popclose">つづける</button>`;
-  $("pop").hidden = false;
-}
-$("pop").onclick = e=>{ if(e.target.id==="pop" || e.target.id==="popclose") $("pop").hidden = true; };
-
-const basePoints = p => ({H:25, C:20, B:15})[group(p)] || 10;
-function reward(id, v, was, p){
-  loadGame();
-  const t = dayStr();
-  if(game.day!==t){ game.day = t; game.today = {}; game.combo = 0; }
-  const prev = game.today[id];
-  if(prev===1 || prev===v) return;  // 同じ小問の点は1日1回
-  const lvBefore = levelOf(game.xp).L, countBefore = Object.keys(game.today).length;
-  let gain, revenge = false;
-  if(v===1){
-    game.combo++;
-    revenge = was===0 && prev===undefined;
-    gain = basePoints(p) - (prev===0 ? 3 : 0) + Math.min(game.combo-1, 5)*2 + (revenge ? 10 : 0);
-  } else { game.combo = 0; gain = 3; }
-  game.today[id] = v; game.xp += gain;
-  saveGame(); paintCombo();
-  const c = game.combo;
-  if(v===1){
-    const msg = revenge ? "リベンジ成功！" : c>=10 ? "止まらない！！" : c>=5 ? "天才かも…！" : pick1(["ナイス！","いいね！","その調子！","かんぺき！","さすが！"]);
-    toast(msg, "+"+gain+" XP" + (c>=2 ? "　🔥"+c+"コンボ" : ""), true);
-    confetti(Math.min(40 + c*15, 160));
-    const up = Math.pow(2, Math.min(c-1, 7)/12);  // コンボが続くと音が高くなる
-    tone([659*up, 880*up, 1319*up]);
-  } else {
-    toast(pick1(["ドンマイ！","次はいける！","まちがいは伸びしろ！","解説を読めば勝ち！"]), "挑戦ボーナス +"+gain+" XP", false);
-    tone([330, 262], .12, .08);
-  }
-  const L = levelOf(game.xp).L, count = Object.keys(game.today).length;
-  if(L>lvBefore){
-    setTimeout(()=>{
-      popup(`<h3>レベルアップ！</h3><p><b>Lv.${L}</b></p>`);
-      confetti(160); tone([523,659,784,1047,784,1047], .11);
-    }, 900);
-  } else if(countBefore<GOAL && count>=GOAL){
-    setTimeout(()=>{
-      popup(`<h3>今日の目標クリア！</h3><p>${GOAL}問やりきった。えらい！</p>`);
-      confetti(160); tone([523,659,784,1047], .11);
-    }, 900);
-  }
-}
-function paintCombo(){
-  loadGame();
-  const on = game.day===dayStr() && game.combo>=2;
-  $("combo").hidden = !on; $("combo").textContent = on ? "🔥"+game.combo+"コンボ" : "";
-}
-function renderGameHome(){
-  loadGame();
-  const {L, rest, next} = levelOf(game.xp), n = todayCount();
-  $("plv").textContent = "Lv." + L;
-  $("xpbar").style.width = Math.round(rest/next*100) + "%";
-  $("goal").textContent = n>=GOAL ? "✅ 今日 "+n+"問" : "今日 "+n+" / "+GOAL+"問";
-  $("goal").classList.toggle("done", n>=GOAL);
-  $("snd").textContent = game.sound ? "🔊" : "🔇";
-}
-$("snd").onclick = ()=>{ loadGame(); game.sound = !game.sound; saveGame(); $("snd").textContent = game.sound ? "🔊" : "🔇"; tone([659,880]); };
-["π","√","Σ","∫","∞","θ","x²","△","＋","÷","log","!"].forEach((c,i)=>{
-  const f = el("i", null, c);
-  f.style.left = (i*8.3 + 2) + "%"; f.style.fontSize = (1.2 + (i*7%5)*.45) + "rem";
-  f.style.animationDuration = (9 + (i*5%7)*1.6) + "s"; f.style.animationDelay = "-" + (i*13%11)*1.3 + "s";
-  $("floaters").append(f);
-});
-
-/* ○✕を付ける。取り消しのときは点を増やさない */
-function markId(id, v, p){
-  loadRecord();
-  const was = record[id];
-  setRecord(id, v);
-  if(record[id]===v) reward(id, v, was, p);
-}
-
 const group = p => p.kind==="ex" || p.kind==="connect" ? "E" : p.level==="発展" ? "H" : p.level;
 const NONE = "条件に合う問題がありません。レベルや★のチェックを確認してね。";
 const starOn = ()=> state.mode==="star" || state.star;  // 重要問題は★だけ
@@ -2023,8 +1958,8 @@ function renderList(){
       const mk = el("div","mark");
       const ng = el("button","ng","✕ 間違えた"), ok = el("button","ok","○ できた");
       ng.type = ok.type = "button";
-      ng.onclick = ()=>{ markId(id,0,p); paintMark(ng,ok,id); };
-      ok.onclick = ()=>{ markId(id,1,p); paintMark(ng,ok,id); };
+      ng.onclick = ()=>{ setRecord(id,0); paintMark(ng,ok,id); };
+      ok.onclick = ()=>{ setRecord(id,1); paintMark(ng,ok,id); };
       paintMark(ng,ok,id); mk.append(ng,ok); a.append(mk);
       const set = open => { a.hidden=!open; b.textContent = open?"隠す":"答え"; b.setAttribute("aria-expanded",open); };
       set(false);
@@ -2264,7 +2199,6 @@ function renderStage(){
   $("next").disabled = inDeck ? false : (last && step(1)===null);
   $("next").textContent = inDeck && !endless && pos===deck.length-1 ? "おわり" : inDeck ? "次の問題" : "次へ";
   $("board").scrollTop = 0;
-  paintCombo();
   fit($("q"));
   subs.querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
 }
@@ -2277,7 +2211,7 @@ function current(){ return state.mode==="pick" ? {pi:state.pi, i:state.ii} : dec
 function mark(v){
   const c = current(); if(!c) return;
   const id = rid(c.pi, c.i);
-  markId(id, v, PROBS[c.pi].p); paintMark($("ng"), $("ok"), id);
+  setRecord(id, v); paintMark($("ng"), $("ok"), id);
 }
 function move(d){
   if(DECK.includes(state.mode)){
@@ -2332,6 +2266,7 @@ function refresh(){
   const stage = (DECK.includes(m) && state.going) || (m==="pick" && state.open);
   const top = !stage && m!=="splash" && m!=="home";
   $("splash").hidden = m!=="splash";
+  document.body.classList.toggle("onboard", m==="splash" || m==="home");
   $("home").hidden = m!=="home";
   $("top").hidden = !top;
   if(top){
@@ -2363,11 +2298,10 @@ function refresh(){
   fillSelect();
   const n = wrongList("all").length;
   if(m==="home"){
-    renderGameHome();
     $("wcount").textContent = n ? "まちがい "+n+"問" : "重要問題もここ";
     $("m-vmenu").classList.toggle("has", n>0);
     $("ecount").textContent = STATS_URL ? "多い順にならぶ" : "準備中";
-    $("privacy").textContent = "記録とレベルは、このスマホのブラウザの中に保存されるよ。" + (STATS_URL ? "みんなの集計には、問題番号と○✕だけが名前なしで送られるよ。" : "");
+    $("privacy").textContent = "「できた・間違えた」の記録は、このスマホのブラウザの中に保存されるよ。" + (STATS_URL ? "みんなの集計には、問題番号と○✕だけが名前なしで送られるよ。" : "");
   }
   else if(m==="vmenu") $("vcount").textContent = n ? n+"問あるよ。解き直そう" : "まだないよ";
   else if(m==="splash" || m==="rmenu") {}
@@ -2380,7 +2314,7 @@ function refresh(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
 }
 function goHome(){
-  state.mode="home"; state.open=false; state.going=false; $("num").value=""; $("pop").hidden = true; $("toast")?.remove();
+  state.mode="home"; state.open=false; state.going=false; $("num").value="";
   refresh();
 }
 function openMode(m){
@@ -2473,6 +2407,7 @@ function start(saved){
   refresh();
 }
 addEventListener("storage", e=>{ if(e.key===RKEY){ loadRecord(); if(state.mode==="home") refresh(); } });
+$("s-count").textContent = "数Ⅰ・A・Ⅱ・B　ぜんぶで" + PROBS.reduce((t,x)=>t+x.p.items.length, 0) + "問";
 window.claude?.hot?.snapshot?.(()=>state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 </script>
