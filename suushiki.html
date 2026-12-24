@@ -193,7 +193,7 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
   </section>
   <section id="vmenu" class="choose" hidden>
     <button type="button" id="v-wrong"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/></svg><b>まちがい<br>訂正</b><small id="vcount"></small></button>
-    <button type="button" id="v-star"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5.6 12 13 1.6-9.6 8.9 2.6 13L24 34l-11.6 6.500 2.6-13-9.600-8.900 13-1.600z" fill="#ffc93c" stroke="#17232f" stroke-width="2.5" stroke-linejoin="round"/></svg><b>重要<br>問題</b><small>★の付いた問題</small></button>
+    <button type="button" id="v-star"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5.6 12 13 1.6-9.6 8.9 2.6 13L24 34l-11.6 6.500 2.6-13-9.600-8.900 13-1.600z" fill="#ffc93c" stroke="#17232f" stroke-width="2.5" stroke-linejoin="round"/></svg><b>重要<br>問題</b><small id="icount"></small></button>
   </section>
 
 <style>
@@ -204,6 +204,23 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
 .soon{background:var(--paper);border:1px dashed var(--line);border-radius:14px;padding:24px 16px;text-align:center;margin-top:12px}
 </style>
   <section id="every" class="scroll" hidden></section>
+  <section id="imp" hidden>
+    <div class="ibar">
+      <div class="seg" role="group" aria-label="どの重要問題">
+        <button type="button" id="i-mine">じぶんの重要</button>
+        <button type="button" id="i-book">問題集の★</button>
+      </div>
+      <div class="seg" role="group" aria-label="見かた">
+        <button type="button" id="i-unit">単元ごと</button>
+        <button type="button" id="i-all">パッと見</button>
+      </div>
+    </div>
+    <div class="scroll" id="ibody"></div>
+    <div class="iact" id="iact">
+      <button type="button" id="i-start"></button>
+      <button type="button" id="i-shuffle">シャッフル</button>
+    </div>
+  </section>
 
 <style>
 #units{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
@@ -277,6 +294,7 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
     </div>
     <div class="subs" id="subs" aria-label="小問"></div>
     <div class="board" id="board">
+      <button type="button" class="impbtn" id="imp-btn" aria-pressed="false">☆ 重要</button>
       <div class="inner">
         <div class="who"><span id="no"></span><span class="tag" id="tag"></span></div>
         <p id="inst"></p>
@@ -473,6 +491,27 @@ h2,.uch b{color:var(--accent)}
   .choose b{font-size:1.8rem}.choose small{font-size:1.05rem}.choose .ico{width:88px;height:88px}
   .deco>svg{flex-basis:380px;max-width:640px}
 }
+
+/* ---- 重要ボタンと重要問題 ---- */
+.board{position:relative;padding-top:46px}
+.impbtn{position:absolute;top:9px;right:10px;border:2px solid rgba(244,247,242,.5);background:transparent;color:var(--ink);border-radius:99px;padding:0 12px;min-height:32px;font-weight:700;font-size:.85rem;line-height:1.5;white-space:nowrap}
+.impbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.ctl{display:flex;gap:6px;align-items:center}
+.ctl .impbtn{position:static;min-height:28px;padding:0 7px;border-width:1px;border-radius:6px;font-size:.75rem}
+#imp{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
+.ibar{display:flex;justify-content:space-between;gap:6px;flex:none;margin-bottom:4px}
+.ibar .seg button{min-height:34px;padding:2px 7px}
+.ihead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px}
+.ihead h2{margin:0}
+.igo{border:0;background:var(--accent);color:var(--onaccent);border-radius:99px;padding:1px 18px;font-weight:700;font-size:.85rem;white-space:nowrap}
+#ibody .card{padding:10px 12px 8px;margin-bottom:10px}
+.iact{display:grid;grid-template-columns:2fr 1fr;gap:8px;padding-top:8px;flex:none}
+.iact button{border-radius:10px;font-weight:700;padding:11px 4px;border:2px dashed rgba(244,247,242,.7);background:transparent}
+#i-start{border:0;background:var(--accent);color:var(--onaccent);font-size:1.05rem}
+/* 難易度の色 */
+h2[data-lv]::before{content:"";display:inline-block;width:13px;height:13px;margin-right:7px;border-radius:3px;background:var(--lvc)}
+[data-lv="A"]{--lvc:#d3e8ff}[data-lv="B"]{--lvc:#ffeaa6}[data-lv="C"]{--lvc:#ffd9e2}[data-lv="H"]{--lvc:#e6d9ff}[data-lv="E"]{--lvc:#cdf0d8}
+.grid button[data-lv]{background:var(--lvc)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
 <script>
@@ -1946,7 +1985,7 @@ const maxNo = ()=> Math.max(...PROBS.filter(x=>x.p.kind==="q" && inCourse(x.si))
 const ukey = d => d.ch + ":" + d.title;
 const listSec = () => state.sec==="all" ? DATA.findIndex((s,i)=>inCourse(i)) : state.sec[0]==="c" ? DATA.findIndex(s=>s.ch===+state.sec.slice(1)) : +state.sec.slice(1);
 const validSec = v => v==="all" || (typeof v==="string" && (v[0]==="c" ? CHS.includes(+v.slice(1)) : v[0]==="s" && !!DATA[+v.slice(1)]));
-let state = {mode:"splash", rsel:{"1":[],"A":[],"2":[],"B":[]}, ssel:{}, going:false, course:"1", wcourse:"all", sec:"all", ch:CHS[0], star:false, lv:[...LV], open:false, pi:0, ii:0};
+let state = {mode:"splash", rsel:{"1":[],"A":[],"2":[],"B":[]}, ssel:{}, isrc:"mine", icourse:"all", iview:"unit", going:false, course:"1", wcourse:"all", sec:"all", ch:CHS[0], star:false, lv:[...LV], open:false, pi:0, ii:0};
 let deck = [], pos = 0;
 
 /* できた・間違えたの記録。番号がずれないように 科目:種類:番号:小問 で覚える。0=間違えた 1=できた */
@@ -1961,6 +2000,21 @@ function setRecord(id, v){
   if(record[id]===v) delete record[id]; else record[id] = v;  // もう一度押すと取り消し
   try{ localStorage.setItem(RKEY, JSON.stringify(record)); }catch(e){}
   sendStat(id);
+}
+/* 自分でつけた「重要」。記録と同じ番号の付け方で覚える */
+const IKEY = "suushiki-important";
+let imp = {};
+function loadImp(){
+  try{ const r = JSON.parse(localStorage.getItem(IKEY)); if(r && typeof r==="object") imp = r; }catch(e){}
+}
+function toggleImp(id){
+  loadImp();
+  if(imp[id]) delete imp[id]; else imp[id] = 1;
+  try{ localStorage.setItem(IKEY, JSON.stringify(imp)); }catch(e){}
+}
+function paintImp(b, id){
+  b.setAttribute("aria-pressed", !!imp[id]);
+  b.textContent = imp[id] ? "★ 重要" : "☆ 重要";
 }
 /* みんなの集計。STATS_URL が空のあいだは、何も送らない */
 const STATS_URL = "";
@@ -1988,65 +2042,141 @@ function wrongList(course){
 
 const group = p => p.kind==="ex" || p.kind==="connect" ? "E" : p.level==="発展" ? "H" : p.level;
 const NONE = "条件に合う問題がありません。レベルや★のチェックを確認してね。";
-const starOn = ()=> state.mode==="star" || state.star;  // 重要問題は★だけ
+const starOn = ()=> state.star;
 function visible(p){
   if(state.mode==="all") return p.items.map((it,i)=>({it,i}));  // 完全ランダムは全部
   if(!state.lv.includes(group(p))) return [];
   return p.items.map((it,i)=>({it,i})).filter(({it})=> !starOn() || p.star || it.star);
 }
 
+function makeCard(pi, items){
+  const p = PROBS[pi].p;
+  const card = el("article","card");
+  const head = el("div","head");
+  head.append(el("span","no",label(p)));
+  if(lv(p)) head.append(el("span","tag",lv(p)));
+  if(p.star) head.append(el("span","st","★"));
+  card.append(head, el("p","inst",rich(p.text)));
+  if(p.fig) card.append(el("div",null,p.fig));
+  const ol = el("ol"), pairs = [];
+  items.forEach(({it,i})=>{
+    const li = el("li");
+    const name = p.items.length>1 ? (it.star?"★":"") + "(" + (i+1) + ")" : (it.star?"★":"");
+    const q = el("div","q",rich(it.q) + (it.qf||""));
+    const b = el("button","ab","答え"); b.type="button";
+    const a = el("div","a",rich(it.a) + (it.af||"")); a.hidden = true;
+    if(it.k) a.append(el("div","kai",rich(it.k)));
+    const id = rid(pi, i);
+    const mk = el("div","mark");
+    const ng = el("button","ng","✕ 間違えた"), ok = el("button","ok","○ できた");
+    ng.type = ok.type = "button";
+    ng.onclick = ()=>{ setRecord(id,0); paintMark(ng,ok,id); };
+    ok.onclick = ()=>{ setRecord(id,1); paintMark(ng,ok,id); };
+    paintMark(ng,ok,id); mk.append(ng,ok); a.append(mk);
+    const set = open => { a.hidden=!open; b.textContent = open?"隠す":"答え"; b.setAttribute("aria-expanded",open); };
+    set(false);
+    b.onclick = ()=> set(a.hidden);
+    pairs.push({a,set});
+    const sb = el("button","impbtn"); sb.type="button";
+    paintImp(sb, id);
+    sb.onclick = ()=>{ toggleImp(id); paintImp(sb, id); };
+    const ctl = el("span","ctl"); ctl.append(sb, b);
+    li.append(el("span","lbl",name), q, ctl, a);
+    ol.append(li);
+  });
+  card.append(ol);
+  const tools = el("div","tools");
+  if(pairs.length>1){
+    const all = el("button","link","この問題の答えを全部見る / 隠す"); all.type="button";
+    all.onclick = ()=>{ const open = pairs.some(x=>x.a.hidden); pairs.forEach(x=>x.set(open)); };
+    tools.append(all);
+  }
+  if(p.hint){ const d=el("details"); d.append(el("summary",null,"考え方"), el("div",null,rich(p.hint))); tools.append(d); }
+  if(tools.children.length) card.append(tools);
+  return card;
+}
 function renderList(){
-  const sec = DATA[listSec()];
+  const si = listSec();
   const cards = $("cards");
   cards.textContent = "";
-  sec.problems.forEach((p, n)=>{
-    const items = visible(p);
-    if(!items.length) return;
-    const card = el("article","card");
-    const head = el("div","head");
-    head.append(el("span","no",label(p)));
-    if(lv(p)) head.append(el("span","tag",lv(p)));
-    if(p.star) head.append(el("span","st","★"));
-    card.append(head, el("p","inst",rich(p.text)));
-    if(p.fig) card.append(el("div",null,p.fig));
-    const ol = el("ol"), pairs = [];
-    items.forEach(({it,i})=>{
-      const li = el("li");
-      const name = p.items.length>1 ? (it.star?"★":"") + "(" + (i+1) + ")" : (it.star?"★":"");
-      const q = el("div","q",rich(it.q) + (it.qf||""));
-      const b = el("button","ab","答え"); b.type="button";
-      const a = el("div","a",rich(it.a) + (it.af||"")); a.hidden = true;
-      if(it.k) a.append(el("div","kai",rich(it.k)));
-      const id = rid(PROBS.findIndex(x=>x.p===p), i);
-      const mk = el("div","mark");
-      const ng = el("button","ng","✕ 間違えた"), ok = el("button","ok","○ できた");
-      ng.type = ok.type = "button";
-      ng.onclick = ()=>{ setRecord(id,0); paintMark(ng,ok,id); };
-      ok.onclick = ()=>{ setRecord(id,1); paintMark(ng,ok,id); };
-      paintMark(ng,ok,id); mk.append(ng,ok); a.append(mk);
-      const set = open => { a.hidden=!open; b.textContent = open?"隠す":"答え"; b.setAttribute("aria-expanded",open); };
-      set(false);
-      b.onclick = ()=> set(a.hidden);
-      pairs.push({a,set});
-      li.append(el("span","lbl",name), q, b, a);
-      ol.append(li);
-    });
-    card.append(ol);
-    const tools = el("div","tools");
-    if(pairs.length>1){
-      const all = el("button","link","この問題の答えを全部見る / 隠す"); all.type="button";
-      all.onclick = ()=>{ const open = pairs.some(x=>x.a.hidden); pairs.forEach(x=>x.set(open)); };
-      tools.append(all);
-    }
-    if(p.hint){ const d=el("details"); d.append(el("summary",null,"考え方"), el("div",null,rich(p.hint))); tools.append(d); }
-    if(tools.children.length) card.append(tools);
-    cards.append(card);
+  loadImp();
+  PROBS.forEach((x,pi)=>{
+    if(x.si!==si) return;
+    const items = visible(x.p);
+    if(items.length) cards.append(makeCard(pi, items));
   });
   if(!cards.children.length) cards.append(el("p","empty",NONE));
 }
 
+/* 重要問題。じぶんでつけたものか、問題集の★を、章ごとに見る */
+function impGroups(){
+  const list = [];
+  PROBS.forEach(({p,si},pi)=>{
+    if(state.icourse!=="all" && !chIn(DATA[si].ch, state.icourse)) return;
+    p.items.forEach((it,i)=>{ if(state.isrc==="book" ? (p.star||it.star) : imp[rid(pi,i)]) list.push({pi,i}); });
+  });
+  return CHS.map(c=>({c, list:list.filter(x=>DATA[PROBS[x.pi].si].ch===c)})).filter(g=>g.list.length);
+}
+function startImp(list, n, mix){
+  if(!list.length) return;
+  deck = list.slice(); if(mix) shuffle(deck);
+  pos = n; state.going = true; refresh();
+}
+let impGen = 0, impTop = 0, impKey = "";
+function renderImp(){
+  loadImp();
+  const box = $("ibody");
+  [["mine",state.isrc],["book",state.isrc],["unit",state.iview],["all",state.iview]].forEach(([k,v])=> $("i-"+k).setAttribute("aria-pressed", k===v));
+  const groups = impGroups(), flat = groups.flatMap(g=>g.list);
+  $("iact").hidden = !flat.length;
+  $("i-start").textContent = "順番に解く（"+flat.length+"問）";
+  const key = [state.isrc, state.icourse, state.iview].join();
+  let want = key===impKey ? impTop : 0;  // 解いてもどったら、同じ所から見られるように
+  impKey = key;
+  box.textContent = ""; box.scrollTop = 0;
+  const gen = ++impGen;
+  if(!flat.length){
+    box.append(el("p","empty", state.isrc==="mine" ? "まだないよ。問題の右上の「☆ 重要」を押すと、ここに集まるよ。" : "この科目には★の問題がないよ。"));
+    return;
+  }
+  const jobs = [];
+  groups.forEach(g=>{
+    jobs.push(()=>{
+      const h = el("div","ihead");
+      h.append(el("h2",null,(state.icourse==="all" ? CNAME[courseOf(g.c)]+" " : "")+chName(g.c)+"（"+g.list.length+"問）"));
+      const go = el("button","igo","解く"); go.type="button"; go.onclick = ()=> startImp(g.list, 0);
+      h.append(go); box.append(h);
+    });
+    if(state.iview==="unit") jobs.push(()=>{
+      const grid = el("div","grid");
+      g.list.forEach((x,n)=>{
+        const p = PROBS[x.pi].p;
+        const b = el("button",null,short(p) + (p.items.length>1 ? "("+(x.i+1)+")" : "")); b.type="button";
+        b.dataset.lv = group(p);
+        b.onclick = ()=> startImp(g.list, n);
+        grid.append(b);
+      });
+      box.append(grid);
+    });
+    else {
+      const by = new Map();
+      g.list.forEach(x=>{ if(!by.has(x.pi)) by.set(x.pi, []); by.get(x.pi).push({it:PROBS[x.pi].p.items[x.i], i:x.i}); });
+      by.forEach((items,pi)=> jobs.push(()=> box.append(makeCard(pi, items))));
+    }
+  });
+  let k = 0;
+  const run = ()=>{  // 数が多いときに固まらないように、少しずつ並べる
+    if(gen!==impGen) return;
+    for(let n=0; n<8 && k<jobs.length; n++) jobs[k++]();
+    if(want && (k>=jobs.length || box.scrollHeight-box.clientHeight>=want)){ box.scrollTop = want; want = 0; }
+    if(k<jobs.length) setTimeout(run, 0);
+  };
+  run();
+}
+
 const short = p => label(p).replace("CONNECT ","C").replace("例題 ","例").replace("演習 ","演").replace("総合 ","総");
 
+const LVNAME = {A:"A問題", B:"B問題", C:"C問題", H:"発展", E:"例題"};
 function renderPick(){
   const box = $("grids"); box.textContent = "";
   const chs = $("chs"); chs.textContent = "";
@@ -2057,18 +2187,20 @@ function renderPick(){
     chs.append(b);
   });
   $("num").placeholder = "何番？（1〜" + maxNo() + "）";
-  DATA.forEach((d,si)=>{
-    if(d.ch!==state.ch) return;
-    const list = PROBS.map((x,pi)=>({...x,pi})).filter(x=> x.si===si && visible(x.p).length);
-    if(!list.length) return;
+  const list = PROBS.map((x,pi)=>({...x,pi})).filter(x=> DATA[x.si].ch===state.ch && visible(x.p).length);
+  LV.forEach(k=>{
+    const part = list.filter(x=> group(x.p)===k);
+    if(!part.length) return;
     const g = el("div","grid");
-    list.forEach(({p,pi})=>{
+    part.forEach(({p,pi})=>{
       const b = el("button",null,short(p)); b.type="button";
+      b.dataset.lv = k;
       b.setAttribute("aria-label", label(p) + " を出す");
       b.onclick = ()=> openProblem(pi);
       g.append(b);
     });
-    box.append(el("h2",null,d.title), g);
+    const h = el("h2",null,LVNAME[k] + "（" + part.length + "問）"); h.dataset.lv = k;
+    box.append(h, g);
   });
   if(!box.children.length) box.append(el("p","empty",NONE));
 }
@@ -2226,7 +2358,7 @@ function renderStage(){
   if(inDeck && !deck.length){
     ["no","inst","fig","q","subs"].forEach(i=>$(i).textContent="");
     $("count").textContent = ""; $("inst").textContent = NONE;
-    $("tag").hidden = $("ans").hidden = $("kai").hidden = $("hint").hidden = $("mark").hidden = true;
+    $("tag").hidden = $("ans").hidden = $("kai").hidden = $("hint").hidden = $("mark").hidden = $("imp-btn").hidden = true;
     $("prev").disabled = $("show").disabled = $("next").disabled = true;
     return;
   }
@@ -2235,7 +2367,7 @@ function renderStage(){
   const many = p.items.length>1;
   $("count").textContent = inDeck ? (pos+1) + " / " + deck.length + " 問目" : "";
   $("no").textContent = label(p) + (inDeck && many ? " (" + (cur.i+1) + ")" : "") + (p.star||it.star ? " ★" : "");
-  const mixed = state.mode==="all" || state.mode==="every" || (state.mode==="wrong" && state.wcourse==="all") || ((state.mode==="rand"||state.mode==="star") && isMix());
+  const mixed = state.mode==="all" || state.mode==="every" || (state.mode==="wrong" && state.wcourse==="all") || (state.mode==="rand" && isMix()) || (state.mode==="star" && state.icourse==="all");
   const tag = [mixed ? CNAME[courseOf(DATA[PROBS[cur.pi].si].ch)] : "", lv(p)].filter(Boolean).join("・");
   $("tag").textContent = tag; $("tag").hidden = !tag;
   const subs = $("subs"); subs.textContent = "";
@@ -2246,6 +2378,7 @@ function renderStage(){
     b.onclick = ()=>{ state.ii=i; refresh(); };
     subs.append(b);
   });
+  loadImp(); $("imp-btn").hidden = false; paintImp($("imp-btn"), rid(cur.pi, cur.i));
   $("inst").innerHTML = rich(p.text);
   $("inst").classList.toggle("big", !it.q && !it.qf && !p.fig && p.text.length<60);
   $("fig").innerHTML = p.fig || "";
@@ -2311,15 +2444,14 @@ function fillSelect(){
 const TITLE = {pick:"番号で確認", list:"一覧", rmenu:"ランダムモード", rand:"問題指定", vmenu:"復習モード", wrong:"まちがい訂正", star:"重要問題", every:"みんながまちがえた問題"};
 const PARENT = {pick:"home", list:"pick", rmenu:"home", rand:"rmenu", all:"rmenu", vmenu:"home", wrong:"vmenu", star:"vmenu", every:"home"};
 const DECK = ["rand","all","wrong","star","every"];
-const BACK = {pick:"← 番号をえらび直す", rand:"← 単元をえらび直す", all:"← ランダムにもどる", wrong:"← 間違えた一覧", star:"← 単元をえらび直す", every:"← みんなの一覧"};
-const TABS = {pick:["1","A","2","B","3"], list:["1","A","2","B","3"], rand:["1","A","2","B","3","mix"], star:["1","A","2","B","3","mix"], wrong:["all","1","A","2","B","3"]};
+const BACK = {pick:"← 番号をえらび直す", rand:"← 単元をえらび直す", all:"← ランダムにもどる", wrong:"← 間違えた一覧", star:"← 重要問題にもどる", every:"← みんなの一覧"};
+const TABS = {pick:["1","A","2","B","3"], list:["1","A","2","B","3"], rand:["1","A","2","B","3","mix"], star:["all","1","A","2","B","3"], wrong:["all","1","A","2","B","3"]};
 const hasCourse = c => CHS.some(x=>chIn(x, c));
 function refresh(){
   loadRecord();
   if(state.mode==="all" && !state.going) state.mode = "rmenu";
   if((state.mode==="pick" || state.mode==="list") && isMix()){ state.course="1"; state.sec="all"; state.ch=chsNow()[0]; state.open=false; }  // 番号は数Ⅰと数Aでかぶる
   if(isMix() && !state.rsel.mix) state.rsel.mix = unitKeys();  // 最初は全部の単元
-  if(state.mode==="star" && !state.ssel[state.course]) state.ssel[state.course] = unitKeys();
   if(state.mode==="pick" && state.open && !visible(PROBS[state.pi].p).length) state.open = false;
   if(state.mode==="pick" && state.open){
     const v = visible(PROBS[state.pi].p);
@@ -2343,11 +2475,11 @@ function refresh(){
     const b = $("c-"+c);
     b.hidden = !tabs || !tabs.includes(c);
     b.disabled = c==="3" || (c!=="all" && !hasCourse(c));
-    b.setAttribute("aria-pressed", (m==="wrong" ? state.wcourse : state.course)===c);
+    b.setAttribute("aria-pressed", (m==="wrong" ? state.wcourse : m==="star" ? state.icourse : state.course)===c);
   });
-  $("lvbox").hidden = !top || !["pick","list","rand","star"].includes(m);
-  $("star").parentElement.hidden = m==="star";
-  $("units").hidden = !((m==="rand" || m==="star") && !state.going);
+  $("lvbox").hidden = !top || !["pick","list","rand"].includes(m);
+  $("units").hidden = !(m==="rand" && !state.going);
+  $("imp").hidden = !(m==="star" && !state.going);
   $("rmenu").hidden = m!=="rmenu";
   $("vmenu").hidden = m!=="vmenu";
   $("every").hidden = !(m==="every" && !state.going);
@@ -2364,13 +2496,18 @@ function refresh(){
     $("wcount").textContent = n ? "まちがい "+n+"問" : "重要問題もここ";
     $("m-vmenu").classList.toggle("has", n>0);
     $("ecount").textContent = STATS_URL ? "多い順にならぶ" : "準備中";
-    $("privacy").textContent = "「できた・間違えた」の記録は、このスマホのブラウザの中に保存されるよ。" + (STATS_URL ? "みんなの集計には、問題番号と○✕だけが名前なしで送られるよ。" : "");
+    $("privacy").textContent = "「できた・間違えた」と「重要」の記録は、このスマホのブラウザの中に保存されるよ。" + (STATS_URL ? "みんなの集計には、問題番号と○✕だけが名前なしで送られるよ。" : "");
   }
-  else if(m==="vmenu") $("vcount").textContent = n ? n+"問あるよ。解き直そう" : "まだないよ";
+  else if(m==="vmenu"){
+    $("vcount").textContent = n ? n+"問あるよ。解き直そう" : "まだないよ";
+    loadImp(); const k = Object.keys(imp).filter(id=>byId.has(id)).length;
+    $("icount").textContent = k ? "じぶんの重要 "+k+"問" : "☆をつけた問題と、問題集の★";
+  }
   else if(m==="splash" || m==="rmenu") {}
   else if(m==="list") renderList();
   else if(stage) renderStage();
-  else if(m==="rand" || m==="star") renderUnits();
+  else if(m==="rand") renderUnits();
+  else if(m==="star") renderImp();
   else if(m==="wrong") renderWrong();
   else if(m==="every") renderEvery();
   else renderPick();
@@ -2383,9 +2520,11 @@ function goHome(){
 function openMode(m){
   state.mode=m; state.open=false; state.going=false; refresh();
   ["pick","ulist","list","wrong","every"].forEach(id=> $(id).scrollTop = 0);
+  impTop = 0; impKey = "";
 }
 function setCourse(c){
   if(state.mode==="wrong"){ state.wcourse = c; refresh(); return; }
+  if(state.mode==="star"){ state.icourse = c; refresh(); return; }
   if(state.course===c) return;
   state.course = c; state.sec = "all"; state.ch = chsNow()[0]; state.open = false; state.going = false; $("num").value = "";
   refresh();
@@ -2400,6 +2539,16 @@ $("v-star").onclick = ()=> openMode("star");
 $("to-list").onclick = ()=> openMode("list");
 $("up-btn").onclick = ()=> openMode(PARENT[state.mode]);
 $("home-btn").onclick = $("home-btn2").onclick = goHome;
+$("imp-btn").onclick = ()=>{
+  const c = current(); if(!c) return;
+  const id = rid(c.pi, c.i);
+  toggleImp(id); paintImp($("imp-btn"), id);
+};
+["mine","book"].forEach(k=> $("i-"+k).onclick = ()=>{ state.isrc = k; refresh(); });
+["unit","all"].forEach(k=> $("i-"+k).onclick = ()=>{ state.iview = k; refresh(); });
+$("ibody").onscroll = ()=>{ impTop = $("ibody").scrollTop; };
+$("i-start").onclick = ()=> startImp(impGroups().flatMap(g=>g.list), 0);
+$("i-shuffle").onclick = ()=> startImp(impGroups().flatMap(g=>g.list), 0, true);
 $("ng").onclick = ()=> mark(0);
 $("ok").onclick = ()=> mark(1);
 $("w-start").onclick = ()=> startReview(0);
@@ -2461,7 +2610,8 @@ function start(saved){
     const clean = o => Object.fromEntries(["1","A","2","B","mix"].filter(c=>Array.isArray(o?.[c])).map(c=>[c, o[c].filter(k=>keys.has(k))]));
     const rsel = {"1":[],"A":[],"2":[],"B":[], ...clean(s.rsel)};
     const mode = s.mode==="home" || TITLE[s.mode] ? s.mode : "splash";
-    state = {mode, rsel, ssel:clean(s.ssel), going:false, course, wcourse, sec, ch:chs.includes(s.ch)?s.ch:chs[0], star:!!s.star,
+    const icourse = ["1","A","2","B"].includes(s.icourse) && hasCourse(s.icourse) ? s.icourse : "all";
+    state = {mode, rsel, ssel:clean(s.ssel), isrc:s.isrc==="book"?"book":"mine", icourse, iview:s.iview==="all"?"all":"unit", going:false, course, wcourse, sec, ch:chs.includes(s.ch)?s.ch:chs[0], star:!!s.star,
       lv:Array.isArray(s.lv)?LV.filter(k=>s.lv.includes(k)):[...LV],
       open:!!s.open && !!PROBS[s.pi]?.p.items[s.ii] && courseOf(DATA[PROBS[pi].si].ch)===course, pi, ii:s.ii|0};
   }
