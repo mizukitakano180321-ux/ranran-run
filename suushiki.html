@@ -6,14 +6,13 @@
 <meta name="claude:search" content="高校数学I（数と式・集合と命題・2次関数など）の練習問題アプリ。番号を選ぶかランダム出題で、1問ずつ画面に大きく表示される。ボタンを押すと赤字で答えが出る。番号順の一覧もある。">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#173b31">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Yusei+Magic&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
 <style>
 /* 問題集のような1カラム。番号は左、答えは赤ペン色 */
-:root{--bg:#eef1f4;--paper:#fff;--ink:#17232f;--muted:#5a6875;--line:#d3dae2;--accent:#1d5c8f;--soft:#e3eef7;--red:#b81f28;--redsoft:#fdeeee;--onaccent:#fff;--font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161c;--paper:#19212a;--ink:#e6edf3;--muted:#9aa8b5;--line:#2e3b48;--accent:#7abbee;--soft:#1d3045;--red:#ff9a9e;--redsoft:#382025;--onaccent:#0c1620;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#11161c;--paper:#19212a;--ink:#e6edf3;--muted:#9aa8b5;--line:#2e3b48;--accent:#7abbee;--soft:#1d3045;--red:#ff9a9e;--redsoft:#382025;--onaccent:#0c1620;color-scheme:dark}
+:root{--bg:#1b4539;--paper:#1c493d;--ink:#f4f7f2;--muted:#bfd3ca;--line:rgba(244,247,242,.3);--accent:#ffe27a;--soft:rgba(255,255,255,.1);--red:#ffb3c4;--redsoft:rgba(255,159,180,.14);--onaccent:#17232f;--font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--font)}
@@ -189,12 +188,12 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
   </section>
 
   <section id="rmenu" class="choose" hidden>
-    <button type="button" id="r-all"><b>完全<br>ランダム</b><small>全部の科目からどんどん出る</small></button>
-    <button type="button" id="r-spec"><b>問題<br>指定</b><small>科目と単元をえらんで出す</small></button>
+    <button type="button" id="r-all"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-12 24 24)"><rect x="8" y="8" width="32" height="32" rx="8" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="#d93a5c"><circle cx="16" cy="16" r="3.2"/><circle cx="32" cy="16" r="3.2"/><circle cx="24" cy="24" r="3.2"/><circle cx="16" cy="32" r="3.2"/><circle cx="32" cy="32" r="3.2"/></g></g></svg><b>完全<br>ランダム</b><small>全部の科目からどんどん出る</small></button>
+    <button type="button" id="r-spec"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="6" width="34" height="36" rx="6" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="none" stroke="#1c64c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16l3 3 5-6M13 31l3 3 5-6"/></g><path d="M26 17h9M26 32h9" stroke="#17232f" stroke-width="3" stroke-linecap="round"/></svg><b>問題<br>指定</b><small>科目と単元をえらんで出す</small></button>
   </section>
   <section id="vmenu" class="choose" hidden>
-    <button type="button" id="v-wrong"><b>まちがい<br>訂正</b><small id="vcount"></small></button>
-    <button type="button" id="v-star"><b>重要<br>問題</b><small>★の付いた問題</small></button>
+    <button type="button" id="v-wrong"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/></svg><b>まちがい<br>訂正</b><small id="vcount"></small></button>
+    <button type="button" id="v-star"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5.6 12 13 1.6-9.6 8.9 2.6 13L24 34l-11.6 6.500 2.6-13-9.600-8.900 13-1.600z" fill="#ffc93c" stroke="#17232f" stroke-width="2.5" stroke-linejoin="round"/></svg><b>重要<br>問題</b><small>★の付いた問題</small></button>
   </section>
 
 <style>
@@ -335,6 +334,17 @@ summary{color:var(--accent);cursor:pointer}
   <section id="list" class="scroll" hidden>
     <div id="cards"></div>
   </section>
+  <div class="deco" aria-hidden="true">
+    <svg class="chalk" viewBox="0 0 340 180">
+      <path class="bl draw d2" pathLength="1" d="M8 46C28 8 58 8 78 46S128 84 148 46S198 8 218 46S268 84 288 46S322 20 334 26"/>
+      <path class="draw d1" pathLength="1" d="M34 164H144V92L34 164ZM132 164v-12h12"/>
+      <text x="86" y="178">a</text><text x="152" y="132">b</text><text x="78" y="120">c</text>
+      <path class="yl draw d3" pathLength="1" d="M215 96l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z"/>
+      <text class="pk" x="290" y="120" text-anchor="middle">∫x²dx</text>
+      <text class="yl" x="282" y="158" text-anchor="middle">a²+b²=c²</text>
+    </svg>
+    <span class="tray"><i class="ck"></i><i class="ck y"></i><i class="ck p"></i><i class="eraser"></i></span>
+  </div>
   <p class="empty" id="nomath" hidden>数式の表示ライブラリを読み込めませんでした。ネット接続を確認して、ページを読み込み直してください。</p>
 </main>
 
@@ -410,6 +420,59 @@ body.onboard{background:#173b31}
   .hana{width:108px;height:108px;top:-20px;right:-30px}.uline{width:340px;height:26px}
 }
 @media (max-height:640px){.doodle{display:none}.tiles{min-height:320px}.tiles .ico{width:36px;height:36px}}
+
+/* ---- 黒板の雰囲気を全部の画面に ---- */
+body{background:radial-gradient(ellipse 60% 22% at 22% 14%,rgba(255,255,255,.06),transparent 70%),radial-gradient(ellipse 55% 18% at 82% 74%,rgba(255,255,255,.05),transparent 70%),radial-gradient(ellipse at 50% 45%,#23564a,#163a30)}
+body.onboard{background:#173b31}
+body:not(.onboard)::before{content:"";position:fixed;inset:0;border:6px solid #a9763f;box-shadow:inset 0 0 0 2px rgba(0,0,0,.3);pointer-events:none;z-index:50}
+body:not(.onboard) .wrap{padding:6px 12px 0}
+.top b,.stop,#no,h2,.uch b,.choose b,#w-sum,.soon b{font-family:"Yusei Magic",var(--font)}
+.top b{font-size:1.15rem}
+h2,.uch b{color:var(--accent)}
+.uhead h2{color:var(--ink)}
+.link,summary,.uch span{color:#9fd8ff}
+.homebtn{border:2px solid rgba(244,247,242,.6);background:transparent;color:var(--ink);border-radius:99px}
+.seg{border:2px solid rgba(244,247,242,.6);border-radius:10px}
+.seg button{background:transparent;color:var(--ink)}
+.tabs button+button{border-left:1px solid rgba(244,247,242,.4)}
+.tabs button:disabled{background:transparent}
+.chs button{background:transparent;border:2px solid var(--accent)}
+.grid{gap:10px 8px;padding:2px}
+.grid button{border:0;border-radius:4px;background:#d3e8ff;color:#17232f;box-shadow:0 3px 5px rgba(0,0,0,.35);transform:rotate(-1deg)}
+.grid button:nth-child(4n+2){background:#ffd9e2;transform:rotate(1deg)}
+.grid button:nth-child(4n+3){background:#ffeaa6}
+.grid button:nth-child(4n){background:#cdf0d8;transform:rotate(1deg)}
+.grid button:active{transform:scale(.93)}
+.ugrid button{border:2px solid rgba(244,247,242,.4);background:rgba(255,255,255,.05)}
+.board{border:2.5px solid rgba(244,247,242,.6);border-radius:16px 12px 18px 11px}
+.card{border:2px solid rgba(244,247,242,.4)}
+#no{color:var(--accent)}
+.kai{border:2px dashed rgba(244,247,242,.45);background:rgba(255,255,255,.05)}
+.subs button{background:transparent;border:2px solid rgba(244,247,242,.5);color:var(--ink)}
+.act button{border:2px dashed rgba(244,247,242,.7);background:transparent;color:var(--ink)}
+.act button.main{border:0;background:var(--accent);color:var(--onaccent);box-shadow:0 4px 7px rgba(0,0,0,.35)}
+.mark button{background:transparent;border-width:2px}
+.mark .ok{color:#9fd8ff;border-color:#9fd8ff}
+.mark .ok[aria-pressed="true"]{background:#9fd8ff;color:#17232f}
+.choose{flex:none;height:min(42vh,330px);min-height:190px;gap:14px 12px;padding:18px 2px 6px}
+.choose button{position:relative;border:0;border-radius:6px;color:#17232f;gap:6px;padding:16px 8px 10px;box-shadow:0 5px 9px rgba(0,0,0,.35)}
+.choose button:active{transform:scale(.95)}
+.choose b{color:#17232f}
+.choose small{color:#3c4b57}
+.choose .ico{width:52px;height:52px;flex:none}
+#r-all{background:#ffd9e2;transform:rotate(-1.2deg)}#r-all .mag{background:#2f80ed}
+#r-spec{background:#d3e8ff;transform:rotate(1.1deg)}#r-spec .mag{background:#e5484d}
+#v-wrong{background:#ffeaa6;transform:rotate(-1deg)}#v-wrong .mag{background:#2fa36b}
+#v-star{background:#cdf0d8;transform:rotate(1.2deg)}#v-star .mag{background:#f08c1a}
+.deco{display:none;flex:1;min-height:0;flex-direction:column;justify-content:flex-end;gap:8px}
+#rmenu:not([hidden])~.deco,#vmenu:not([hidden])~.deco,#every:not([hidden])~.deco{display:flex}
+#every{flex:0 1 auto}
+.deco>svg{flex:0 1 260px;min-height:0;width:100%;max-width:460px;margin:0 auto}
+.deco .tray{width:calc(100% + 12px);margin:0 -6px 6px}
+@media (min-width:700px){
+  .choose b{font-size:1.8rem}.choose small{font-size:1.05rem}.choose .ico{width:88px;height:88px}
+  .deco>svg{flex-basis:380px;max-width:640px}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
 <script>
