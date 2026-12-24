@@ -155,11 +155,11 @@ table.dt th,table.dt td{border:1px solid currentColor;padding:2px 7px;text-align
   </div>
   <fieldset class="lv" id="lvbox">
     <legend>出すレベル</legend>
-    <label><input type="checkbox" id="lv-A" value="A">A</label>
-    <label><input type="checkbox" id="lv-B" value="B">B</label>
-    <label><input type="checkbox" id="lv-C" value="C">C</label>
-    <label><input type="checkbox" id="lv-H" value="H">発展</label>
-    <label><input type="checkbox" id="lv-E" value="E">例題</label>
+    <label data-lv="A"><input type="checkbox" id="lv-A" value="A">A</label>
+    <label data-lv="B"><input type="checkbox" id="lv-B" value="B">B</label>
+    <label data-lv="C"><input type="checkbox" id="lv-C" value="C">C</label>
+    <label data-lv="H"><input type="checkbox" id="lv-H" value="H">発展</label>
+    <label data-lv="E"><input type="checkbox" id="lv-E" value="E">例題</label>
     <label><input type="checkbox" id="star">★だけ</label>
   </fieldset>
   <select id="sec" aria-label="単元"></select>
@@ -509,8 +509,9 @@ h2,.uch b{color:var(--accent)}
 .iact button{border-radius:10px;font-weight:700;padding:11px 4px;border:2px dashed rgba(244,247,242,.7);background:transparent}
 #i-start{border:0;background:var(--accent);color:var(--onaccent);font-size:1.05rem}
 /* 難易度の色 */
-h2[data-lv]::before{content:"";display:inline-block;width:13px;height:13px;margin-right:7px;border-radius:3px;background:var(--lvc)}
-[data-lv="A"]{--lvc:#d3e8ff}[data-lv="B"]{--lvc:#ffeaa6}[data-lv="C"]{--lvc:#ffd9e2}[data-lv="H"]{--lvc:#e6d9ff}[data-lv="E"]{--lvc:#cdf0d8}
+.lv label[data-lv]{background:var(--lvc);border-color:var(--lvc);color:#17232f}
+.lv label[data-lv] input{accent-color:#17232f}
+[data-lv="A"]{--lvc:#d3e8ff}[data-lv="B"]{--lvc:#ffeaa6}[data-lv="C"]{--lvc:#ffc6d4}[data-lv="H"]{--lvc:#dcc9ff}[data-lv="E"]{--lvc:#cdf0d8}
 .grid button[data-lv]{background:var(--lvc)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
@@ -2176,7 +2177,6 @@ function renderImp(){
 
 const short = p => label(p).replace("CONNECT ","C").replace("例題 ","例").replace("演習 ","演").replace("総合 ","総");
 
-const LVNAME = {A:"A問題", B:"B問題", C:"C問題", H:"発展", E:"例題"};
 function renderPick(){
   const box = $("grids"); box.textContent = "";
   const chs = $("chs"); chs.textContent = "";
@@ -2187,20 +2187,19 @@ function renderPick(){
     chs.append(b);
   });
   $("num").placeholder = "何番？（1〜" + maxNo() + "）";
-  const list = PROBS.map((x,pi)=>({...x,pi})).filter(x=> DATA[x.si].ch===state.ch && visible(x.p).length);
-  LV.forEach(k=>{
-    const part = list.filter(x=> group(x.p)===k);
-    if(!part.length) return;
+  DATA.forEach((d,si)=>{
+    if(d.ch!==state.ch) return;
+    const list = PROBS.map((x,pi)=>({...x,pi})).filter(x=> x.si===si && visible(x.p).length);
+    if(!list.length) return;
     const g = el("div","grid");
-    part.forEach(({p,pi})=>{
+    list.forEach(({p,pi})=>{
       const b = el("button",null,short(p)); b.type="button";
-      b.dataset.lv = k;
+      b.dataset.lv = group(p);  // 難易度は色で分ける
       b.setAttribute("aria-label", label(p) + " を出す");
       b.onclick = ()=> openProblem(pi);
       g.append(b);
     });
-    const h = el("h2",null,LVNAME[k] + "（" + part.length + "問）"); h.dataset.lv = k;
-    box.append(h, g);
+    box.append(el("h2",null,d.title), g);
   });
   if(!box.children.length) box.append(el("p","empty",NONE));
 }
@@ -2284,6 +2283,7 @@ function renderWrong(){
       box.append(el("h2",null,(state.wcourse==="all" ? CNAME[courseOf(DATA[si].ch)]+" " : "")+DATA[si].title), g);
     }
     const b = el("button",null,short(p) + (p.items.length>1 ? "("+(c.i+1)+")" : "")); b.type="button";
+    b.dataset.lv = group(p);
     b.onclick = ()=> startReview(n);
     g.append(b);
   });
