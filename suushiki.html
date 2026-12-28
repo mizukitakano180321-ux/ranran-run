@@ -138,7 +138,7 @@ table.dt th,table.dt td{border:1px solid currentColor;padding:2px 7px;text-align
         <button type="button" id="m-wtest"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="5" width="32" height="39" rx="5" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="none" stroke="#1c64c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16l3 3 5-6"/></g><path d="M25 17h9M25 28h9M25 37h9" stroke="#17232f" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="28" r="3.5" fill="none" stroke="#17232f" stroke-width="2.5"/><g stroke="#d93a5c" stroke-width="3" stroke-linecap="round"><path d="M14 34l6 6M20 34l-6 6"/></g></svg><b>単語テスト</b><small>4択でチェック</small></button>
         <button type="button" id="m-gram"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 10c7-3 13-2 19 3 6-5 12-6 19-3v28c-7-2-13-1-19 3-6-4-12-5-19-3z" fill="#fff" stroke="#17232f" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 13v28" stroke="#17232f" stroke-width="2.5"/><g stroke="#1c64c8" stroke-width="2.5" stroke-linecap="round"><path d="M10 17c4-1 7 0 9 1M10 24c4-1 7 0 9 1M10 31c4-1 7 0 9 1"/></g><g stroke="#d93a5c" stroke-width="2.5" stroke-linecap="round"><path d="M29 18c2-1 5-2 9-1M29 25c2-1 5-2 9-1"/></g></svg><b>文法テキスト</b><small>be動詞から</small></button>
         <button type="button" id="m-gq"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="6" width="28" height="37" rx="4" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g stroke="#17232f" stroke-width="2.5" stroke-linecap="round"><path d="M13 15h16M13 23h11M13 31h7"/></g><path d="M38 10l6 5-17 23-8 4 2-9z" fill="#ffd23f" stroke="#17232f" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 42l2-9 6 5z" fill="#17232f"/></svg><b>文法の確認</b><small>4択と解説</small></button>
-        <button type="button" disabled><b>Coming soon</b></button>
+        <button type="button" id="m-read"><i class="mag" aria-hidden="true"></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="6" width="34" height="37" rx="4" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M13 14h22" stroke="#d93a5c" stroke-width="4" stroke-linecap="round"/><rect x="13" y="21" width="10" height="9" rx="1.5" fill="#d3e8ff" stroke="#17232f" stroke-width="2"/><g stroke="#17232f" stroke-width="2.5" stroke-linecap="round"><path d="M28 22h7M28 28h7M13 35h22"/></g></svg><b>長文</b><small>基本・標準・発展</small></button>
         <button type="button" disabled><b>Coming soon</b></button>
       </nav>
     </div>
@@ -294,6 +294,16 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
     <div class="board" id="gr-board" aria-live="polite"></div>
     <div id="gr-choices"></div>
     <button type="button" id="gr-next">次へ</button>
+  </section>
+  <section id="read" class="scroll" hidden></section>
+  <section id="rtext" hidden>
+    <div class="rbar">
+      <div class="seg rtabs" role="group" aria-label="本文と問題"><button type="button" id="rt-p">本文</button><button type="button" id="rt-q">問題</button></div>
+      <button type="button" id="r-small" aria-label="文字を小さく">A−</button>
+      <button type="button" id="r-big" aria-label="文字を大きく">A＋</button>
+      <button type="button" id="r-paper"></button>
+    </div>
+    <div class="rbody"><div class="rpane" id="r-pass" lang="en"></div><div class="rpane" id="r-qs"></div></div>
   </section>
   <section id="formula" class="scroll" hidden>
     <form id="fgo"><input id="fnum" inputmode="numeric" autocomplete="off" aria-label="公式番号" placeholder="公式番号"><button type="submit">さがす</button></form>
@@ -563,6 +573,57 @@ body.onboard{background:#173b31}
 #gr-choices button.bad{opacity:1;border-color:#ff9db4;background:#ff9db4;color:#3d0f1c}
 #gr-next{flex:none;margin-top:9px;border:0;border-radius:10px;padding:13px 4px;background:var(--accent);color:var(--onaccent);font-weight:700;font-size:1.1rem}
 #gr-board>button{flex:none;margin-top:8px}
+#m-read{background:#e9defc;transform:rotate(.8deg)}#m-read .mag{background:#e8702a}
+#read{flex:1;min-height:0;padding-bottom:28px}
+.rcard{display:block;width:100%;margin:0 0 11px;padding:13px 14px;text-align:left;border:2px solid rgba(244,247,242,.55);border-radius:13px;background:rgba(255,255,255,.06);color:var(--ink)}
+.rcard i{display:flex;justify-content:space-between;font-style:normal;font-size:.82rem;font-weight:700;color:#9fd8ff}
+.rcard i em{font-style:normal;color:var(--muted)}
+.rcard i em.done{color:#8ef0a7}
+.rcard b{display:block;margin-top:3px;font-size:1.12rem;line-height:1.45}
+#rtext{flex:1;min-height:0;display:flex;flex-direction:column;--rfs:17px}
+#rtext.paper .rpane{--ink:#1d1f21;--muted:#5d6468;--accent:#8a5200}
+.rbar{flex:none;display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
+.rbar .rtabs{flex:1;margin:0}
+.rbar .rtabs button{flex:1;min-height:36px;font-size:.95rem}
+.rbar>button{flex:none;min-width:40px;padding:0 8px;border:2px solid rgba(244,247,242,.55);border-radius:9px;background:none;color:#f4f7f2;font-weight:700;font-size:.82rem}
+.rbar>button:disabled{opacity:.35}
+.rbody{position:relative;flex:1;min-height:0;margin-bottom:8px}
+.rpane{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 11px 30px;border-radius:12px;border:2px solid rgba(244,247,242,.35);color:var(--ink);font-size:var(--rfs);-webkit-overflow-scrolling:touch}
+#rtext.paper .rpane{background:#fbfaf6;border-color:#fbfaf6}
+.rpane.off{visibility:hidden}
+.rh{margin:0 0 6px;font:700 1.18em/1.4 Georgia,"Times New Roman",serif;color:var(--accent)}
+.rlead{margin:0 0 .7em;font:italic .92em/1.55 Georgia,"Times New Roman",serif;color:var(--muted)}
+.rpane .en{font-family:Georgia,"Times New Roman",serif;line-height:1.72}
+.rp{margin:0 0 .55em;text-indent:1.2em}
+.rbox{margin:0 0 .8em;padding:.6em .65em;border:1.5px solid rgba(244,247,242,.5);border-radius:9px}
+#rtext.paper .rbox{border-color:#b9b4a6}
+.rbox h3{margin:0 0 .35em;font-size:.88em;color:var(--accent)}
+.rbox p{margin:0 0 .45em}
+.rbox table{width:100%;border-collapse:collapse;font-size:min(.8em,14px);line-height:1.4}
+.rbox th,.rbox td{border:1px solid rgba(244,247,242,.45);padding:.35em .25em;text-align:left;vertical-align:top;overflow-wrap:break-word}
+.rbox td:nth-child(3){white-space:nowrap}
+#rtext.paper .rbox th,#rtext.paper .rbox td{border-color:#b9b4a6}
+.rgo{display:block;width:100%;margin-top:12px;border:0;border-radius:10px;padding:12px 4px;background:#ffe27a;color:#3a2c00;font-weight:700;font-size:1rem}
+.rq{margin:0 0 1.3em}
+.rq>p{margin:0 0 .45em;font-weight:700}
+.rq ul{margin:0 0 .5em;padding:0;list-style:none;font-size:.95em}
+.rq li{margin:0;padding:2px 0;border:0}
+.rq button{display:flex;gap:.5em;width:100%;margin:0 0 7px;padding:.6em .65em;text-align:left;border:2px solid rgba(244,247,242,.5);border-radius:10px;background:none;color:var(--ink);font:inherit;font-family:Georgia,"Times New Roman",serif;line-height:1.45}
+#rtext.paper .rq button{border-color:#c4c0b4}
+.rq button:disabled{cursor:default;opacity:.55}
+.rq button.right,#rtext.paper .rq button.right{opacity:1;border-color:#8ef0a7;background:#8ef0a7;color:#0f2e1e}
+.rq button.bad,#rtext.paper .rq button.bad{opacity:1;border-color:#ff9db4;background:#ff9db4;color:#3d0f1c}
+.rq .rwhy{margin:0;font:400 .84em/1.7 var(--font);border:2px dashed rgba(244,247,242,.45);border-radius:10px;padding:.5em .7em}
+#rtext.paper .rq .rwhy{border-color:#c4c0b4}
+.rsum{text-align:center;font-weight:700;font-size:1.15em;color:var(--accent)}
+@media (min-width:760px){
+  .rbar .rtabs{visibility:hidden}
+  .rpane,.rpane.off{visibility:visible}
+  #r-pass{right:calc(45% + 5px)}
+  #r-qs{left:calc(55% + 5px)}
+  #r-pass .rgo{display:none}
+}
+
 .gw{list-style:none;margin:12px 0 4px;padding:0;text-align:left;width:100%}
 .gw li{display:block;padding:8px 2px;border-bottom:1px dashed rgba(244,247,242,.3);line-height:1.55}
 .gw li>div{overflow-wrap:anywhere}
@@ -3258,8 +3319,8 @@ function fillSelect(){
   });
   s.value = "s"+listSec();
 }
-const TITLE = {gram:"文法テキスト", gread:"文法テキスト", gtest:"文法の確認", grun:"文法の確認", words:"単語帳", wcard:"単語帳", wtest:"単語テスト", wrun:"単語テスト", pick:"番号で確認", list:"一覧", rmenu:"ランダムモード", rand:"問題指定", vmenu:"復習モード", wrong:"まちがい訂正", star:"重要問題", every:"みんながまちがえた問題", formula:"公式集", kyotsu:"共通テスト対策", kdai:"共通テスト対策"};
-const PARENT = {gram:"ehome", gread:"gram", gtest:"ehome", grun:"gtest", words:"ehome", wcard:"words", wtest:"ehome", wrun:"wtest", pick:"home", list:"pick", rmenu:"home", rand:"rmenu", all:"rmenu", vmenu:"home", wrong:"vmenu", star:"vmenu", every:"home", formula:"home", kyotsu:"home", kdai:"kyotsu"};
+const TITLE = {read:"長文", rtext:"長文", gram:"文法テキスト", gread:"文法テキスト", gtest:"文法の確認", grun:"文法の確認", words:"単語帳", wcard:"単語帳", wtest:"単語テスト", wrun:"単語テスト", pick:"番号で確認", list:"一覧", rmenu:"ランダムモード", rand:"問題指定", vmenu:"復習モード", wrong:"まちがい訂正", star:"重要問題", every:"みんながまちがえた問題", formula:"公式集", kyotsu:"共通テスト対策", kdai:"共通テスト対策"};
+const PARENT = {read:"ehome", rtext:"read", gram:"ehome", gread:"gram", gtest:"ehome", grun:"gtest", words:"ehome", wcard:"words", wtest:"ehome", wrun:"wtest", pick:"home", list:"pick", rmenu:"home", rand:"rmenu", all:"rmenu", vmenu:"home", wrong:"vmenu", star:"vmenu", every:"home", formula:"home", kyotsu:"home", kdai:"kyotsu"};
 const DECK = ["rand","all","wrong","star","every"];
 const BACK = {pick:"← 番号をえらび直す", rand:"← 単元をえらび直す", all:"← ランダムにもどる", wrong:"← 間違えた一覧", star:"← 重要問題にもどる", every:"← みんなの一覧"};
 const TABS = {pick:["1","A","2","B","C","3"], list:["1","A","2","B","C","3"], rand:["1","A","2","B","C","3","mix"], star:["all","1","A","2","B","C","3"], wrong:["all","1","A","2","B","C","3"], formula:["1","A","2","B","C","3"]};
@@ -3287,7 +3348,7 @@ function refresh(){
   $("wcard").hidden = m!=="wcard";
   $("wtest").hidden = m!=="wtest";
   $("wrun").hidden = m!=="wrun";
-  ["gram","gread","gtest","grun"].forEach(k=> $(k).hidden = m!==k);
+  ["gram","gread","gtest","grun","read","rtext"].forEach(k=> $(k).hidden = m!==k);
   document.body.classList.toggle("onboard", m==="splash" || m==="home" || m==="subjects" || m==="ehome");
   $("home").hidden = m!=="home";
   $("top").hidden = !top;
@@ -3344,6 +3405,8 @@ function refresh(){
   else if(m==="gread") renderLesson();
   else if(m==="gtest") renderGtest();
   else if(m==="grun") renderGquiz();
+  else if(m==="read") renderReadList();
+  else if(m==="rtext") renderRead();
   else if(m==="list") renderList();
   else if(m==="formula") renderFormula();
   else if(m==="kyotsu") renderKyotsu();
@@ -3671,7 +3734,7 @@ $("m-words").onclick = ()=> openMode("words");
 $("en-subjects").onclick = ()=> openMode("subjects");
 
 /* 単語テスト(4択)。まちがえた単語は、単語帳の「まだ」に入れる */
-const SYN = [["fantastic","wonderful","enjoyable"],["due","deadline"],["instructor","coach"],["route","track"],["rank","rate","grade"],["task","project"],["topic","theme","subject","title"],["visible","visual"],["massive","vast","tremendous","huge"],["permanent","lifelong"],["unusual","odd","weird","uncommon"],["temporary","temporarily"],["demonstrate","present"],["modify","adjust"],["complete","accomplish","achieve","realize","manage"],["quit","abandon"],["reduce","decrease","decline","relieve","moderate","control","calm"],["increase","expand","magnify","extend","stretch","spread","grow","raise","rise","lift"],["refuse","decline","deny"],["accept","admit","recognize","approve","support","authorize","permit","allow","forgive","excuse","agree","adopt"],["protect","preserve","save"],["harm","damage","injure","hurt","destroy","ruin","break"],["prevent","disturb","discourage","prohibit","ban"],["gain","obtain","earn","receive","catch","grasp"],["provide","supply","offer","present","donate","contribute","lend"],["indicate","reveal","expose","explain","describe","express","state","claim","argue","insist","declare","announce","report","inform","mention","refer","imply"],["consider","regard","suppose","assume","guess","suspect","wonder","imagine","infer","doubt"],["anticipate","expect","forecast"],["examine","check","confirm"],["discover","identify","locate"],["change","adjust","vary","differ","shift"],["combine","join","connect","link","associate","relate"],["gather","collect"],["eliminate","remove"],["observe","monitor"],["force","require","demand"],["demand","order"],["persuade","convince"],["encourage","inspire","motivate"],["annoy","frustrate","upset","disturb"],["amaze","fascinate","attract","delight"],["create","produce","build","construct","form","establish","found","design","invent"],["cause","induce","arise"],["continue","last","remain","maintain"],["bear","stand","suffer","resist"],["happen","occur","arise","emerge","appear"],["disappear","vanish"],["fix","repair","improve","refresh","renew","cure"],["employ","hire"],["hide","bury"],["assist","enable"],["hold","own","contain","include","involve"],["depend","rely"],["search","seek","pursue","explore"],["share","spread"],["transfer","transport","carry","bring","replace","deliver"],["decide","determine","conclude","settle","solve"],["feed","grow","raise"],["prepare","arrange","organize"],["manage","handle","deal","treat","operate","control"],["participate","attend","engage","join"],["soak","dive"],["strike","beat","attack","defeat","overcome"],["boil","burn"],["enter","join"],["tie","stick","fix"],["ability","skill","gift"],["factor","source","origin","ingredient","element"],["consequence","outcome","effect","impact","influence"],["goal","purpose","object","destination"],["benefit","profit","advantage"],["danger","risk","crisis","emergency"],["chance","opportunity","occasion"],["effort","labor"],["appetite","hunger","passion"],["concept","opinion","belief","theory","principle"],["argument","debate","discussion","conversation"],["career","occupation","duty","assignment","mission","role","responsibility"],["area","region","field","location","extent"],["method","means","manner","process"],["custom","habit","practice","tradition","etiquette"],["fee","fare","expense","payment"],["amount","quantity","degree","extent","level"],["crowd","community","society","committee","council"],["shortage","loss"],["damage","injury"],["evidence","proof"],["exhibition","performance"],["comfort","pleasure"],["security","safety"],["incident","event","phenomenon","accident"],["advice","clue","feedback","instruction"],["feature","aspect","quality","character"],["category","variety","species","brand"],["component","element","ingredient"],["fund","property"],["product","goods"],["principle","policy","criterion","law","code"],["knowledge","information","data","intelligence"],["disease","illness"],["conference","appointment","encounter"],["company","firm"],["individual","character"],["growth","development","progress"],["award","reward"],["emotion","passion","sympathy"],["material","matter","substance","ingredient","data"],["image","figure"],["trend","pattern","fashion"],["difference","distance"],["response","reaction"],["attitude","behavior"],["crucial","vital","essential","critical","necessary","major","primary","central","influential"],["sufficient","suitable","appropriate","proper"],["apparent","evident","obvious"],["exact","genuine","actual","certain"],["unique","extraordinary","rare"],["excellent","ideal"],["gentle","helpful"],["severe","strict","cruel","drastic","extreme","intensive"],["rapid","immediate"],["constant","stable","regular"],["ancient","former","previous","traditional","historic"],["recent","current","modern","fresh"],["serious","eager","anxious","willing"],["nervous","anxious"],["common","normal","general","typical","regular","public","popular"],["particular","specific","unique"],["similar","equal"],["fair","reasonable","logical"],["precious","valuable"],["convenient","practical","helpful","valuable","effective","efficient"],["potential","likely","available","capable"],["internal","domestic"],["therefore","thus","consequently","accordingly"],["moreover","furthermore","besides"],["however","nevertheless","yet","still","though","although","while","whereas","despite"],["similarly","likewise"],["mainly","mostly","generally","especially","particularly"],["nearly","almost","barely","hardly","rarely","merely","simply"],["completely","altogether","exactly","quite","fairly","rather","relatively","directly"],["indeed","actually","certainly","obviously","apparently"],["perhaps","possibly","probably"],["finally","eventually","immediately","suddenly","already","recently","currently","previously","originally","once","since","until","meanwhile","occasionally","frequently","gradually"],["across","along","toward","beyond","throughout","within","between","among","behind"],["without","except","unless","unlike","against"],["whether","whenever","while","until"],["workload","burden","duty"],["interpretation","translation","explanation"],["ahead","forward"],["fight","struggle","battle"],["tool","appliance","device"],["contribute to","result in","lead to"],["participate in","take part in"],["concentrate on","focus on","work on"],["search for","look for"],["a variety of","a couple of","a number of","a range of","plenty of"],["stop by","drop by"],["in order to","so that"],["after all","at last"],["thanks to","due to"],["regardless of","in spite of"],["point out","find out"],["look after","deal with"],["on the other hand","in contrast","instead of"],["turn into","turn out"],["depend on","rely on"],["stop by","drop by"],["one another","each other"],["in other words","in short"],["be worried about","be afraid of"],["result from","come from"],["get in touch","get together"]];  // 意味が近い語のまとまり
+const SYN = [["fantastic","wonderful","enjoyable"],["due","deadline"],["instructor","coach"],["route","track"],["rank","rate","grade"],["task","project"],["topic","theme","subject","title"],["visible","visual"],["massive","vast","tremendous","huge"],["permanent","lifelong"],["unusual","odd","weird","uncommon"],["temporary","temporarily"],["demonstrate","present"],["modify","adjust"],["complete","accomplish","achieve","realize","manage"],["quit","abandon"],["reduce","decrease","decline","relieve","moderate","control","calm"],["increase","expand","magnify","extend","stretch","spread","grow","raise","rise","lift"],["refuse","decline","deny"],["accept","admit","recognize","approve","support","authorize","permit","allow","forgive","excuse","agree","adopt"],["protect","preserve","save"],["harm","damage","injure","hurt","destroy","ruin","break"],["prevent","disturb","discourage","prohibit","ban"],["gain","obtain","earn","receive","catch","grasp"],["provide","supply","offer","present","donate","contribute","lend"],["indicate","reveal","expose","explain","describe","express","state","claim","argue","insist","declare","announce","report","inform","mention","refer","imply"],["consider","regard","suppose","assume","guess","suspect","wonder","imagine","infer","doubt"],["anticipate","expect","forecast"],["examine","check","confirm"],["discover","identify","locate"],["change","adjust","vary","differ","shift"],["combine","join","connect","link","associate","relate"],["gather","collect"],["eliminate","remove"],["observe","monitor"],["force","require","demand"],["demand","order"],["persuade","convince"],["encourage","inspire","motivate"],["annoy","frustrate","upset","disturb"],["amaze","fascinate","attract","delight"],["create","produce","build","construct","form","establish","found","design","invent"],["cause","induce","arise"],["continue","last","remain","maintain"],["bear","stand","suffer","resist"],["happen","occur","arise","emerge","appear"],["disappear","vanish"],["fix","repair","improve","refresh","renew","cure"],["employ","hire"],["hide","bury"],["assist","enable"],["hold","own","contain","include","involve"],["depend","rely"],["search","seek","pursue","explore"],["share","spread"],["transfer","transport","carry","bring","replace","deliver"],["decide","determine","conclude","settle","solve"],["feed","grow","raise"],["prepare","arrange","organize"],["manage","handle","deal","treat","operate","control"],["participate","attend","engage","join"],["soak","dive"],["strike","beat","attack","defeat","overcome"],["boil","burn"],["enter","join"],["tie","stick","fix"],["ability","skill","gift"],["factor","source","origin","ingredient","element"],["consequence","outcome","effect","impact","influence"],["goal","purpose","object","destination"],["benefit","profit","advantage"],["danger","risk","crisis","emergency"],["chance","opportunity","occasion"],["effort","labor"],["appetite","hunger","passion"],["concept","opinion","belief","theory","principle"],["argument","debate","discussion","conversation"],["career","occupation","duty","assignment","mission","role","responsibility"],["area","region","field","location","extent"],["method","means","manner","process"],["custom","habit","practice","tradition","etiquette"],["fee","fare","expense","payment"],["amount","quantity","degree","extent","level"],["crowd","community","society","committee","council"],["shortage","loss"],["damage","injury"],["evidence","proof"],["exhibition","performance"],["comfort","pleasure"],["security","safety"],["incident","event","phenomenon","accident"],["advice","clue","feedback","instruction"],["feature","aspect","quality","character"],["category","variety","species","brand"],["component","element","ingredient"],["fund","property"],["product","goods"],["principle","policy","criterion","law","code"],["knowledge","information","data","intelligence"],["disease","illness"],["conference","appointment","encounter"],["company","firm"],["individual","character"],["growth","development","progress"],["award","reward"],["emotion","passion","sympathy"],["material","matter","substance","ingredient","data"],["image","figure"],["trend","pattern","fashion"],["difference","distance"],["response","reaction"],["attitude","behavior"],["crucial","vital","essential","critical","necessary","major","primary","central","influential"],["sufficient","suitable","appropriate","proper"],["apparent","evident","obvious"],["exact","genuine","actual","certain"],["unique","extraordinary","rare"],["excellent","ideal"],["gentle","helpful"],["severe","strict","cruel","drastic","extreme","intensive"],["rapid","immediate"],["constant","stable","regular"],["ancient","former","previous","traditional","historic"],["recent","current","modern","fresh"],["serious","eager","anxious","willing"],["nervous","anxious"],["common","normal","general","typical","regular","public","popular"],["particular","specific","unique"],["similar","equal"],["fair","reasonable","logical"],["precious","valuable"],["convenient","practical","helpful","valuable","effective","efficient"],["potential","likely","available","capable"],["internal","domestic"],["therefore","thus","consequently","accordingly"],["moreover","furthermore","besides"],["however","nevertheless","yet","still","though","although","while","whereas","despite"],["similarly","likewise"],["mainly","mostly","generally","especially","particularly"],["nearly","almost","barely","hardly","rarely","merely","simply"],["completely","altogether","exactly","quite","fairly","rather","relatively","directly"],["indeed","actually","certainly","obviously","apparently"],["perhaps","possibly","probably"],["finally","eventually","immediately","suddenly","already","recently","currently","previously","originally","once","since","until","meanwhile","occasionally","frequently","gradually"],["across","along","toward","beyond","throughout","within","between","among","behind"],["without","except","unless","unlike","against"],["whether","whenever","while","until"],["workload","burden","duty"],["interpretation","translation","explanation"],["ahead","forward"],["fight","struggle","battle"],["tool","appliance","device"],["contribute to","result in","lead to"],["participate in","take part in"],["concentrate on","focus on","work on"],["search for","look for"],["a variety of","a number of","a couple of","a range of","plenty of"],["stop by","drop by"],["in order to","so that"],["after all","at last"],["thanks to","due to"],["regardless of","in spite of"],["point out","find out"],["look after","deal with"],["on the other hand","in contrast","instead of"],["turn into","turn out"],["depend on","rely on"],["stop by","drop by"],["one another","each other"],["in other words","in short"],["be worried about","be afraid of"],["result from","come from"],["get together","get in touch"]];  // 意味が近い語のまとまり
 const TKEY = "eigo-test", POSNAME = {動:"動詞",名:"名詞",形:"形容詞",副:"副詞",接:"接続詞",前:"前置詞",代:"代名詞",熟:"熟語"};
 const synOf = new Map();
 SYN.forEach((g,i)=> g.forEach(w=>{ if(!synOf.has(w)) synOf.set(w,[]); synOf.get(w).push(i); }));
@@ -3949,6 +4012,87 @@ $("gt-none").onclick = ()=> setGsel(GU.map(u=>u.t), false);
 $("gt-start").onclick = ()=> startGquiz(GQ.filter(x=>gst.sel.includes(GU[x.u].t)), gst.num);
 $("m-gram").onclick = ()=> openMode("gram");
 $("m-gq").onclick = ()=> openMode("gtest");
+
+/* 長文。文字の大きさ・背景・答えた内容は、このスマホに残す */
+const READS = [{"id":"ino","level":"基本","title":"A New Start at Fifty","lead":"","size":"約100語","blocks":[["p","Is fifty too old to start something new? Ino Tadataka did not think so. He ran a successful family business in what is now Chiba. At about fifty, he left it to his son and moved to Edo to study astronomy. His teacher was 19 years younger than he was, but Ino did not mind and studied hard."],["p","In 1800, at the age of 55, he began measuring the land, starting in Ezo, now Hokkaido. He kept walking and measuring for more than fifteen years. Ino died in 1818, before the map of Japan was finished. His team completed it in 1821."]],"qs":[{"q":"Why did Ino move to Edo?","c":["To start a new business","To study astronomy","To teach at a school","To sell maps"],"a":1,"why":"本文の moved to Edo to study astronomy（天文学を学ぶために江戸へ出た）が根拠。"},{"q":"Which is true about Ino?","c":["His teacher was older than he was.","He began measuring the land in his thirties.","The map was completed after he died.","He finished the map by himself."],"a":2,"why":"亡くなったのは1818年、地図の完成は1821年。先生は19歳年下で、測量を始めたのは55歳、仕上げたのは仲間たち。"}]},{"id":"shelf","level":"標準","title":"The Shelf by the Front Door","lead":"This article appeared in your school's English newsletter.","size":"約220語","blocks":[["p","Last April, a small wooden shelf appeared near the front door of Midori High School. On it were six umbrellas, three calculators and a sign that said, \"Take what you need. Bring it back when you can.\" There was no form to fill in and no teacher watching."],["p","The idea came from Rina, a second-year student who had walked home in heavy rain more than once. When she proposed it to the student council, several members doubted it would work. \"Things will just disappear,\" one of them said. Rina did not argue. Instead, she asked for a one-month trial."],["p","During the first week, hardly anyone touched the shelf. Some students assumed the items were lost property. Rina then added a short note explaining who the shelf was for, and things began to change. By the end of May, it had been used 74 times. Only two items had not come back, while eleven new ones had been left there by students and parents."],["p","The council has now decided to keep the shelf. Rina says its real value is not the umbrellas themselves. \"People are usually careful with something when they feel they are trusted,\" she explains. These days the shelf is rarely empty, and neither is the box next to it, where students leave thank-you notes."]],"qs":[{"q":"What made Rina think of the shelf?","c":["She found many lost umbrellas at school.","She had experienced getting wet on her way home.","The student council asked her for a new service.","Her parents wanted to give away old calculators."],"a":1,"why":"had walked home in heavy rain（大雨の中を歩いて帰った）を getting wet on her way home に言い換えている。"},{"q":"Put the events in the correct order.","list":["A: More items were added to the shelf.","B: Some people expressed doubts.","C: Rina explained the purpose in writing.","D: A test period was requested."],"c":["B → D → C → A","D → B → C → A","B → C → D → A","C → B → D → A"],"a":0,"why":"疑う声（B）→ 1か月のお試しを頼む（D）→ 説明の紙を足す（C）→ 物が増える（A）。"},{"q":"Which is an opinion, not a fact, in the article?","c":["The shelf had been used 74 times by the end of May.","Being trusted tends to make people treat things well.","The student council decided to continue the shelf.","Some students thought the items had been lost by others."],"a":1,"why":"「信頼されると大事に扱う」は Rina の考え。ほかは回数や出来事なので事実。"}]},{"id":"science","level":"発展","title":"A Saturday at the Science Center","lead":"Your friend Mia, an exchange student, has sent you an e-mail. You also check the center's website.","size":"約400語","blocks":[["box","E-mail from Mia",["Hi Ken,","Thanks for suggesting the Hoshino Science Center. I'm really looking forward to Saturday, though there are a few things you should know.","My host family expects me home by five, and the trip back takes 50 minutes door to door. I have a Japanese lesson in the morning, so I won't arrive until 11:30. Money is a bit tight this month, and I'd rather not spend more than 1,500 yen altogether. I'll bring my student ID.","Honestly, sitting and listening isn't really my thing. I'd love to go home with something I've put together myself. Also, my Japanese is still limited, so it would help a lot if at least some of the instructions were in English.","Which workshop do you think would work for me?","Mia"]],["box","Saturday Workshops",["Admission: adults 800 yen, high school students 500 yen (with student ID). Workshop fees are extra. In every workshop except B, you take home what you make. Please arrive 10 minutes before your workshop begins.",["table",["Workshop","Time","Fee","Language"],["A: Build a Tiny Robot","10:30–12:30","900","Japanese (English instruction sheet)"],["B: Stars Above Us (talk)","13:00–14:00","free","Japanese / English"],["C: Natural Soap Making","13:30–15:00","700","Japanese / English"],["D: Solar Car Challenge","14:30–16:30","800","Japanese / English"],["E: Crystal Garden","15:00–16:00","1,200","Japanese (English instruction sheet)"]]]],["box","Latest News (posted Thursday)",["We can no longer accept applications for Workshop C. Because of repair work, Workshop D will now start 30 minutes earlier and finish at 4:00. In addition, high school students can join Workshop E for 300 yen less than the usual fee this month."]]],"qs":[{"q":"What kind of activity is Mia looking for?","c":["One where she can hear an expert talk about space","One where she can make something with her own hands","One where she can practice Japanese with visitors","One where she can study for her Japanese lesson"],"a":1,"why":"go home with something I've put together myself（自分で組み立てた物を持ち帰りたい）の言い換え。"},{"q":"What is the latest time Mia can leave the center?","c":["3:00","4:10","4:50","5:00"],"a":1,"why":"5時までに帰宅、帰りは50分。5:00 − 50分 ＝ 4:10。"},{"q":"According to all the information, which workshop(s) can Mia join?","c":["C only","D only","E only","Either D or E"],"a":3,"why":"Aは開始に間に合わず、Bは講演、Cは受付終了。Dは2:00〜4:00で合計1,300円、Eは値引き後で合計1,400円。どちらも行ける。"},{"q":"If Mia chooses Workshop E, how much will she pay in total?","c":["900 yen","1,200 yen","1,400 yen","1,700 yen"],"a":2,"why":"入館料500円 ＋（1,200円 − 300円）＝ 1,400円。"}]}];
+const DKEY = "eigo-dokkai", RSIZE = [15,17,19.5,22];
+let rst = {i:0, fs:1, paper:false, ans:{}}, rtab = "p", rshown = null;
+try{ const s = JSON.parse(localStorage.getItem(DKEY)) || {};
+  if(READS[s.i]) rst.i = s.i; if(RSIZE[s.fs]) rst.fs = s.fs; rst.paper = !!s.paper; if(s.ans && typeof s.ans==="object") rst.ans = s.ans; }catch(e){}
+const rsave = ()=>{ try{ localStorage.setItem(DKEY, JSON.stringify(rst)); }catch(e){} };
+const rans = it => { const a = rst.ans[it.id]; return Array.isArray(a) ? a : []; };
+function renderReadList(){
+  const box = $("read"); box.textContent = ""; rshown = null;
+  READS.forEach((it,i)=>{
+    const a = rans(it), n = it.qs.filter((q,k)=>a[k]!=null).length, ok = it.qs.filter((q,k)=>a[k]===q.a).length;
+    const b = el("button","rcard"); b.type="button";
+    const head = el("i", null, it.level+"　"+it.size);
+    head.append(n===it.qs.length ? el("em","done","✓ "+it.qs.length+"問中 "+ok+"問") : el("em",null, n ? "とちゅう" : "まだ"));
+    const t = el("b",null,it.title); t.lang="en";
+    b.append(head, t);
+    b.onclick = ()=>{ rst.i = i; rtab = "p"; rshown = null; rsave(); openMode("rtext"); };
+    box.append(b);
+  });
+}
+function rlook(){
+  const sec = $("rtext");
+  sec.style.setProperty("--rfs", RSIZE[rst.fs]+"px"); sec.classList.toggle("paper", rst.paper);
+  $("r-small").disabled = rst.fs===0; $("r-big").disabled = rst.fs===RSIZE.length-1;
+  $("r-paper").textContent = rst.paper ? "黒板" : "白地";
+  $("r-pass").classList.toggle("off", rtab!=="p"); $("r-qs").classList.toggle("off", rtab!=="q");
+  $("rt-p").setAttribute("aria-pressed", rtab==="p"); $("rt-q").setAttribute("aria-pressed", rtab==="q");
+}
+function rtable(t){
+  const tb = el("table");
+  t.slice(1).forEach((row,r)=>{ const tr = el("tr"); row.forEach(c=> tr.append(el(r ? "td" : "th", null, c))); tb.append(tr); });
+  return tb;
+}
+function renderRead(){
+  const it = READS[rst.i]; rlook();
+  if(rshown===it.id) return;          // 読んでいた位置はそのまま
+  rshown = it.id;
+  const p = $("r-pass"); p.textContent = "";
+  p.append(el("h2","rh",it.title));
+  if(it.lead) p.append(el("p","rlead",it.lead));
+  it.blocks.forEach(b=>{
+    if(b[0]==="p") p.append(el("p","rp en",b[1]));
+    else{ const d = el("div","rbox"); d.append(el("h3",null,b[1]));
+      b[2].forEach(x=> d.append(Array.isArray(x) ? rtable(x) : el("p","en",x))); p.append(d); }
+  });
+  const go = el("button","rgo","問題へ →"); go.type="button"; go.lang="ja"; go.onclick = ()=>{ rtab = "q"; rlook(); };
+  p.append(go); p.scrollTop = 0;
+  renderQs(); $("r-qs").scrollTop = 0;
+}
+function renderQs(){
+  const it = READS[rst.i], a = rans(it), box = $("r-qs"), top = box.scrollTop; box.textContent = "";
+  it.qs.forEach((q,k)=>{
+    const d = el("div","rq"), done = a[k]!=null;
+    const head = el("p","en","Q"+(k+1)+". "+q.q); head.lang="en"; d.append(head);
+    if(q.list){ const ul = el("ul","en"); ul.lang="en"; q.list.forEach(x=> ul.append(el("li",null,x))); d.append(ul); }
+    q.c.forEach((c,n)=>{
+      const b = el("button"); b.type="button"; b.lang="en";
+      const mark = done ? (n===q.a ? "○" : n===a[k] ? "✕" : "①②③④"[n]) : "①②③④"[n];
+      b.append(el("span",null,mark), el("span",null,c));
+      if(done){ b.disabled = true; if(n===q.a) b.className="right"; else if(n===a[k]) b.className="bad"; }
+      b.onclick = ()=>{ const x = rans(it).slice(); x[k] = n; rst.ans[it.id] = x; rsave(); renderQs(); };
+      d.append(b);
+    });
+    if(done) d.append(el("p","rwhy",q.why));
+    box.append(d);
+  });
+  if(it.qs.every((q,k)=>a[k]!=null)){
+    box.append(el("p","rsum", it.qs.length+"問中 "+it.qs.filter((q,k)=>a[k]===q.a).length+"問せいかい"));
+    const b = el("button","rgo","もう一回とく"); b.type="button"; b.onclick = ()=>{ delete rst.ans[it.id]; rsave(); renderQs(); box.scrollTop = 0; };
+    box.append(b);
+  }
+  box.scrollTop = top;
+}
+$("rt-p").onclick = ()=>{ rtab = "p"; rlook(); };
+$("rt-q").onclick = ()=>{ rtab = "q"; rlook(); };
+$("r-small").onclick = ()=>{ if(rst.fs>0) rst.fs--; rsave(); rlook(); };
+$("r-big").onclick = ()=>{ if(rst.fs<RSIZE.length-1) rst.fs++; rsave(); rlook(); };
+$("r-paper").onclick = ()=>{ rst.paper = !rst.paper; rsave(); rlook(); };
+$("m-read").onclick = ()=> openMode("read");
 
 function start(saved){
   let s = saved;
