@@ -254,8 +254,8 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
     <div class="board" id="en-card" role="button" tabindex="0" aria-live="polite"></div>
     <div class="act en-act" id="en-act">
       <button type="button" id="en-prev">前へ</button>
-      <button type="button" id="en-ng">まだ</button>
-      <button type="button" id="en-ok" class="main">覚えた</button>
+      <button type="button" id="en-ng">✕ まだ</button>
+      <button type="button" id="en-ok">✓ 覚えた</button>
       <button type="button" id="en-next">次へ</button>
     </div>
   </section>
@@ -482,10 +482,26 @@ body.onboard{background:#173b31}
 .en-lv button{flex:1;padding:4px 0;font-size:1rem}
 .en-lv button small{display:block;font-weight:400;font-size:.72rem}
 .en-lv button:disabled{opacity:.45;cursor:default}
-#en-weak{flex:none;margin-top:8px;padding:13px;border:0;border-radius:10px;background:var(--accent);color:var(--onaccent);font-weight:700}
+#en-weak{flex:none;margin-top:8px;padding:13px;border:0;border-radius:10px;background:#ff9db4;color:#3d0f1c;font-weight:700}
 #wcard{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:10px}
 .en-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;color:var(--muted);font-variant-numeric:tabular-nums}
-#en-card{justify-content:safe center;gap:6px;cursor:pointer;padding:20px 16px}
+#en-card{justify-content:safe center;gap:6px;cursor:pointer;padding:56px 16px 20px}
+#en-card.is-ok{border:4px solid #8ef0a7}
+#en-card.is-ng{border:4px solid #ff9db4}
+.en-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);margin:0;padding:3px 18px;border-radius:99px;font-weight:700;white-space:nowrap}
+.en-badge.ok{background:#8ef0a7;color:#0f2e1e}
+.en-badge.ng{background:#ff9db4;color:#3d0f1c}
+.en-badge.none{border:2px dashed rgba(244,247,242,.45);color:var(--muted);font-weight:400;font-size:.85rem}
+.en-stamp{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;font:700 2.8rem/1.3 "Yusei Magic",var(--font)}
+.en-stamp.ok{background:#8ef0a7;color:#0f2e1e}
+.en-stamp.ng{background:#ff9db4;color:#3d0f1c}
+.c-ok{color:#8ef0a7;font-weight:700}
+.c-ng{color:#ff9db4;font-weight:700}
+.en-bar{display:flex;height:6px;margin-top:3px;border-radius:9px;background:rgba(244,247,242,.18);overflow:hidden}
+.en-bar i{display:block}
+.en-bar .ok{background:#8ef0a7}
+.en-bar .ng{background:#ff9db4}
+.ugrid button.done{border-color:#8ef0a7;background:rgba(142,240,167,.18)}
 .en-word{margin:0;font:700 2.7rem/1.3 "Yusei Magic",var(--font);color:var(--accent);overflow-wrap:anywhere}
 .en-word.long{font-size:2rem}
 .en-note{margin:8px 2px 0;color:var(--muted);font-size:.82rem;line-height:1.5}
@@ -494,8 +510,12 @@ body.onboard{background:#173b31}
 .en-ex{margin:22px 0 0;font-size:1.15rem;line-height:1.6}
 .en-ja{margin:6px 0 0;color:var(--muted);font-size:.92rem;line-height:1.6}
 .en-tap{margin:28px 0 0;color:#9fd8ff;font-size:.9rem}
-.en-act{grid-template-columns:1fr 1.5fr 1.5fr 1fr}
-.en-act button[aria-pressed="true"]{box-shadow:0 0 0 3px #f4f7f2}
+.en-act{grid-template-columns:.8fr 1.6fr 1.6fr .8fr}
+.en-act #en-ok,.en-act #en-ng{border:2.5px solid;background:transparent;box-shadow:none;font-size:1.1rem;white-space:nowrap}
+.en-act #en-ok{border-color:#8ef0a7;color:#8ef0a7}
+.en-act #en-ng{border-color:#ff9db4;color:#ff9db4}
+.en-act #en-ok[aria-pressed="true"]{background:#8ef0a7;color:#0f2e1e}
+.en-act #en-ng[aria-pressed="true"]{background:#ff9db4;color:#3d0f1c}
 #subjects .htitle{margin:4px 0 0;font:700 1.9rem/1.4 "Yusei Magic",var(--font);text-align:center}
 #subjects .tiles{grid-template-rows:repeat(3,minmax(0,1fr));min-height:360px;max-height:540px;margin-top:4px}
 #subjects .tiles button{padding:16px 6px 8px}
@@ -3442,7 +3462,9 @@ let known = {}, wlevel = 0, wdeck = [], wpos = 0, wshow = false, wtitle = "";
 const loadKnown = ()=>{ try{ known = JSON.parse(localStorage.getItem(WKEY)) || {}; }catch(e){} };
 const saveKnown = ()=>{ try{ localStorage.setItem(WKEY, JSON.stringify(known)); }catch(e){} };
 const wcount = i => WLEVELS[i].sets.reduce((t,s)=>t+s.words.length, 0);
-function startCards(words, title){ wdeck = words.slice(); wpos = 0; wshow = false; wtitle = title; openMode("wcard"); }
+let wtimer = 0;   // 「覚えた／まだ」の表示を見せている間
+const wstop = ()=>{ clearTimeout(wtimer); wtimer = 0; };
+function startCards(words, title){ wstop(); wdeck = words.slice(); wpos = 0; wshow = false; wtitle = title; openMode("wcard"); }
 function renderWords(){
   loadKnown();
   const box = $("en-list"); box.textContent = "";
@@ -3454,9 +3476,14 @@ function renderWords(){
     for(let i=0; i<set.words.length; i+=WSIZE){
       const words = set.words.slice(i, i+WSIZE), range = (i+1) + "〜" + (i+words.length);
       const ok = words.filter(w=>known[w[0]]===1).length;
+      const ng = words.filter(w=>known[w[0]]===0).length;
       const b = el("button"); b.type="button";
-      b.append(el("b",null,range), el("small",null,"覚えた "+ok+" / "+words.length));
-      if(ok===words.length) b.setAttribute("aria-pressed","true");
+      const sm = el("small");
+      if(ok===words.length){ b.className = "done"; sm.append(el("span","c-ok","✓ 全部覚えた")); }
+      else sm.append(el("span","c-ok","✓覚えた "+ok), " ", el("span","c-ng","✕まだ "+ng));
+      const bar = el("span","en-bar"), bo = el("i","ok"), bn = el("i","ng");
+      bo.style.width = ok*100/words.length+"%"; bn.style.width = ng*100/words.length+"%"; bar.append(bo,bn);
+      b.append(el("b",null,range), sm, bar);
       b.onclick = ()=> startCards(words, set.name+" "+range);
       g.append(b);
     }
@@ -3464,24 +3491,30 @@ function renderWords(){
   });
   const weak = WLEVELS[wlevel].sets.flatMap(s=>s.words).filter(w=>known[w[0]]===0);
   $("en-weak").hidden = !weak.length;
-  $("en-weak").textContent = "「まだ」の単語をやる（"+weak.length+"語）";
+  $("en-weak").textContent = "✕「まだ」の単語をやる（"+weak.length+"語）";
   $("en-weak").onclick = ()=> startCards(weak, "まだの単語");
 }
 function renderCard(){
   $("title").textContent = wtitle;
   const done = wpos >= wdeck.length, card = $("en-card");
-  card.textContent = ""; card.scrollTop = 0;
+  card.textContent = ""; card.scrollTop = 0; card.classList.remove("is-ok","is-ng");
   $("en-act").hidden = done; $("en-shuffle").hidden = done;
   if(done){
     const ok = wdeck.filter(w=>known[w[0]]===1).length, ng = wdeck.filter(w=>known[w[0]]===0);
     $("en-count").textContent = "";
-    card.append(el("p","en-word","おわり！"), el("p","en-mean","覚えた "+ok+"　まだ "+ng.length));
+    const sum = el("p","en-mean"), rest = wdeck.length-ok-ng.length;
+    sum.append(el("span","c-ok","✓覚えた "+ok), "　", el("span","c-ng","✕まだ "+ng.length));
+    card.append(el("p","en-word","おわり！"), sum);
+    if(rest) card.append(el("p","en-ja","未チェック "+rest));
     if(ng.length){ const b = el("button","kshow","「まだ」だけもう一回"); b.type="button"; b.onclick = e=>{ e.stopPropagation(); startCards(ng, "まだの単語"); }; card.append(b); }
     const back = el("button","link","単語帳にもどる"); back.type="button"; back.onclick = e=>{ e.stopPropagation(); openMode("words"); }; card.append(back);
     return;
   }
   const [w,pos,mean,ex,ja] = wdeck[wpos];
   $("en-count").textContent = (wpos+1) + " / " + wdeck.length;
+  const st = known[w]===1 ? "ok" : known[w]===0 ? "ng" : "none";
+  if(st!=="none") card.classList.add("is-"+st);
+  card.append(el("p","en-badge "+st, {ok:"✓ 覚えた", ng:"✕ まだ", none:"未チェック"}[st]));
   card.append(el("p", w.length>12 ? "en-word long" : "en-word", w), el("p","en-pos",{動:"動詞",名:"名詞",形:"形容詞",副:"副詞",接:"接続詞",前:"前置詞",熟:"熟語"}[pos]));
   if(wshow) card.append(el("p","en-mean",mean), el("p","en-ex",ex), el("p","en-ja",ja));
   else card.append(el("p","en-tap","タップで意味と例文"));
@@ -3489,15 +3522,20 @@ function renderCard(){
   $("en-ok").setAttribute("aria-pressed", known[w]===1);
   $("en-ng").setAttribute("aria-pressed", known[w]===0);
 }
-const wmove = d => { wpos = Math.max(0, Math.min(wdeck.length, wpos+d)); wshow = false; renderCard(); };
-const wmark = v => { if(wpos>=wdeck.length) return; loadKnown(); known[wdeck[wpos][0]] = v; saveKnown(); wmove(1); };
-const wflip = ()=>{ if(wpos<wdeck.length){ wshow = !wshow; renderCard(); } };
+const wmove = d => { wstop(); wpos = Math.max(0, Math.min(wdeck.length, wpos+d)); wshow = false; renderCard(); };
+const wmark = v => {
+  if(wtimer || wpos>=wdeck.length) return;
+  loadKnown(); known[wdeck[wpos][0]] = v; saveKnown(); renderCard();
+  $("en-card").append(el("p","en-stamp "+(v?"ok":"ng"), v?"✓ 覚えた":"✕ まだ"));   // どっちを押したか大きく見せてから次へ
+  wtimer = setTimeout(()=>{ if(state.mode==="wcard") wmove(1); else wstop(); }, 550);
+};
+const wflip = ()=>{ if(!wtimer && wpos<wdeck.length){ wshow = !wshow; renderCard(); } };
 $("en-card").onclick = wflip;
 $("en-prev").onclick = ()=> wmove(-1);
 $("en-next").onclick = ()=> wmove(1);
 $("en-ok").onclick = ()=> wmark(1);
 $("en-ng").onclick = ()=> wmark(0);
-$("en-shuffle").onclick = ()=>{ shuffle(wdeck); wpos = 0; wshow = false; renderCard(); };
+$("en-shuffle").onclick = ()=>{ wstop(); shuffle(wdeck); wpos = 0; wshow = false; renderCard(); };
 $("en-card").addEventListener("keydown", e=>{ if(e.target!==$("en-card")) return; if(e.key===" " || e.key==="Enter"){ e.preventDefault(); wflip(); } if(e.key==="ArrowRight") wmove(1); if(e.key==="ArrowLeft") wmove(-1); });
 [0,1,2].forEach(i=> $("wl-"+i).onclick = ()=>{ wlevel = i; refresh(); $("en-list").scrollTop = 0; });
 $("m-words").onclick = ()=> openMode("words");
