@@ -3230,7 +3230,7 @@ function kbtn(cls, html, fn){ const b = el("button", cls, html); b.type = "butto
 function renderKyotsu(){
   const box = $("kyotsu"), keep = box.scrollTop;
   box.textContent = "";
-  box.append(el("p","knote","2021〜2026年の本試験の出題や文章の形を参考にした、オリジナルの予想問題。出る内容を保証するものではないよ。答えを見たら ○✕ をつけると、点数が出る。"));
+  box.append(el("p","knote","オリジナルの予想問題。出る内容を保証するものではないよ。答えを見たら ○✕ をつけると、点数が出る。"));
   const total1 = s => KYOTSU[s].daimon.reduce((t,d,di)=> t + (kused(s,di) ? ksum(s,di).got : 0), 0);
   const nav = el("div","krounds");
   ROUNDS.forEach(r=>{
