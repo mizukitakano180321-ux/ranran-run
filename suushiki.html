@@ -1162,8 +1162,6 @@ h2{font:700 1.12rem/1.4 var(--hand);margin:18px 0 8px;color:var(--accent);scroll
 .gu.ready{border-color:var(--accent)}
 
 /* ---- 6つのタイル・公式集・番号 ---- */
-.jump{flex:none}
-.onb .jump{margin:8px 0 6px}
 .tiles.six{flex-basis:560px;min-height:400px}
 .tiles.six b{font-size:1.12rem;line-height:1.35}
 .fcard{border:2px solid rgba(244,247,242,.35);border-radius:11px;padding:8px 11px 9px;margin-bottom:8px}
@@ -2391,7 +2389,6 @@ function board(back, onBack, title, call, tiles, g){
     nav.append(b);
   });
   w.append(h);
-  if(g) w.append(jumpBar(g, ""));
   w.append(el("p","hcall",call), nav);
   if(!g) w.insertAdjacentHTML("beforeend", APP.doodle);
   w.append(el("p","note","「できた・まちがえた」の記録は、このブラウザの中だけに保存されるよ。"));
@@ -2415,16 +2412,9 @@ const sixTiles = g => [
 ];
 const SIX = {sim:listPage, koshiki:formulaPage, mondai:gridPage, random:randomPage, naoshi:reviewPage};
 let from = null;  // 単元の画面から「←」でもどる所
-/* 物理・化学・生物に、どこからでも飛べるボタン */
-function jumpBar(g, page){
-  const j = el("div","seg jump"); j.setAttribute("role","group"); j.setAttribute("aria-label","科目");
-  GROUPS.forEach(x=>{ const b = btn("", x.name, ()=>{ if(x!==g) go(x.id+page); }); b.setAttribute("aria-pressed", x===g); j.append(b); });
-  return j;
-}
 const homeOf = g => APP.six ? [g.name, g.id] : ["ホーム", ""];
 function listPage(g){
   topBar(...homeOf(g), APP.six ? "シミュレーター（内容理解）" : g.name);
-  if(APP.six) app.append(jumpBar(g, "/sim"));
   from = APP.six ? ["もどる", g.id+"/sim"] : [g.short || g.name, g.id];
   const box = el("div","scroll");
   if(g.lead) box.append(el("p","lead",g.lead));
@@ -2568,7 +2558,6 @@ function question(card, u, i, repaint, toSim){
 let veil = false;
 function formulaPage(g){
   topBar(...homeOf(g), g.formName || "公式集");
-  app.append(jumpBar(g, "/koshiki"));
   const box = el("div","scroll"), nav = el("div","unav"), chs = el("div","chs"), sw = btn("kshow sub","",()=>{ veil = !veil; paint(); });
   nav.append(chs); box.append(nav, el("p","lead",g.formLead||"文字の意味と、使う時もいっしょに見よう。"), sw);
   let n = 0; const cards = [];
@@ -2587,7 +2576,6 @@ function formulaPage(g){
 /* 番号で問題。5−2 は、5番目の単元の問2 */
 function gridPage(g){
   topBar(...homeOf(g), "番号で問題");
-  app.append(jumpBar(g, "/mondai"));
   from = ["もどる", g.id+"/mondai"];
   const box = el("div","scroll");
   box.append(el("p","lead","前の数字が単元、後ろの数字が問題の番号。緑は「できた」、ピンクは「まちがえた」。"));
@@ -2606,7 +2594,6 @@ function gridPage(g){
 let rlv = {A:true,B:true,H:true};
 function randomPage(g){
   topBar(...homeOf(g), "ランダム");
-  app.append(jumpBar(g, "/random"));
   const bar = el("div","chips"); bar.style.flex = "none"; app.append(bar);
   const box = el("div","scroll"); box.style.paddingTop = "10px"; app.append(box);
   let deck = [], cur = 0;
@@ -2629,7 +2616,6 @@ function randomPage(g){
 }
 function reviewPage(only){
   topBar(...(only ? homeOf(only) : ["ホーム",""]), "まちがい直し");
-  if(only) app.append(jumpBar(only, "/naoshi"));
   const box = el("div","scroll"), list = wrongs(only);
   box.append(el("p","lead", list.length ? "まちがえた問題が "+list.length+"問あるよ。解き直して正解すると、ここから消えるよ。" : "いまは、まちがえた問題がないよ。問題をといて ✕ がつくと、ここに出るよ。"));
   let last = null;
