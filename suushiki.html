@@ -1704,7 +1704,7 @@ SIMS.gene = host=>{
 };
 
 /* ==== 理科の中身 ====
-   単元を足す時は、「準備中」の soon(…) を、U_MOTION のような {id,name,sub,sim,do,learn,qs} にかえるだけ。
+   単元を足す時は、下の add("id", {sim,do,learn,qs}) を書くだけ。soon("id",…) の所に自動で入る。
    シミュレーター・番号で問題・ランダム・まちがい直しの全部に、自動で出てくる。
    do    … うごく図でためすこと  {t:題, set:図の最初の形, q:やること, a:答え, why:くわしく}
    learn … しくみの説明          {t:題, h:文, set:広い画面で横に出す図の形}
@@ -2026,7 +2026,870 @@ const FORMS_SEIBUTSU = [
   {t:"暖かさの指数", f:"月の平均気温が 5℃をこえる月の（気温 − 5）を合計", n:"バイオームを予想する時に使う。"},
   {t:"ハーディー・ワインベルグの法則", f:`${V("p")} + ${V("q")} = 1　　${V("p")}² + 2${V("p")}${V("q")} + ${V("q")}² = 1`, n:"p、q：遺伝子 A、a の割合。AA が p²、Aa が 2pq、aa が q²。大きな集団で、選択や出入りがない時に成り立つ。"}]}];
 
-const soon = (id,name,sub)=> ({id,name,sub});  // 準備中の単元
+/* ---- 単元を短く書くための部品 ----
+   文の書き方　1行が1つの段落。　{v_0} 文字式　[[上|下]] 分数　**だいじ** 黄色
+   # 小見出し　= 式　1. 順番　- 点　! 題：囲み　| 表 | の | 行（1行めが見出し）　<…> はそのまま */
+const inl = s=> s.replace(/\{([^{}]*)\}/g, (m,x)=> x.replace(/([^\s_^+−×÷=()·/,]+)(?:_(\w+'?))?/g, (m,a,b)=> (/^[\d.½πΔ²³']+$/.test(a) ? a : "<var>"+a+"</var>")+(b ? "<sub>"+b+"</sub>" : "")))
+  .replace(/\[\[(.+?)\|(.+?)\]\]/g, (m,a,b)=> fr(a,b)).replace(/\*\*(.+?)\*\*/g, "<mark>$1</mark>");
+function md(s){
+  let out = "", now = "";
+  const end = {ol:"</ol>", ul:"</ul>", eq:"</p>", table:"</table></div>"}, begin = {ol:'<ol class="steps">', ul:"<ul>", eq:'<p class="eq">', table:'<div class="tw"><table>'};
+  const to = k=>{ if(now!==k){ if(now) out += end[now]; if(k) out += begin[k]; now = k; return true; } };
+  s.trim().split("\n").map(x=>x.trim()).filter(Boolean).forEach(l=>{
+    let m;
+    if(m = l.match(/^\d+\. (.*)/)){ to("ol"); out += "<li>"+inl(m[1])+"</li>"; }
+    else if(l.startsWith("- ")){ to("ul"); out += "<li>"+inl(l.slice(2))+"</li>"; }
+    else if(l.startsWith("= ")){ const first = to("eq"); out += (first ? "" : "<br>")+inl(l.slice(2)); }
+    else if(l.startsWith("| ")){ const t = to("table") ? "th" : "td"; out += "<tr>"+l.replace(/^\||\|$/g,"").split(/ \| | \|$/).map(c=>"<"+t+">"+inl(c.trim())+"</"+t+">").join("")+"</tr>"; }
+    else{
+      to("");
+      if(l[0]==="<") out += l;
+      else if(l.startsWith("# ")) out += '<p class="sub">'+inl(l.slice(2))+"</p>";
+      else if(l.startsWith("! ")){ const i = l.indexOf("："); out += '<p class="tip"><b>'+l.slice(2,i)+"</b>"+inl(l.slice(i+1))+"</p>"; }
+      else out += "<p>"+inl(l)+"</p>";
+    }
+  });
+  to("");
+  return out;
+}
+const UNITS = {};
+/* 単元を登録する。文は開く前に1回だけHTMLにする */
+function add(id, u){
+  UNITS[id] = {...u,
+    do: u.do.map(d=>({...d, q:md(d.q), a:inl(d.a), why:md(d.why)})),
+    learn: u.learn.map(d=>({...d, h:md(d.h)})),
+    qs: u.qs.map(q=>({...q, q:md(q.q), ch:q.ch.map(inl), why:q.why.map(inl), no:q.no && q.no.map(inl)}))};
+}
+
+/* ---- うごく図を短く書くための部品 ---- */
+function lab(host, h, label){
+  const svg = sv("svg",{viewBox:"0 0 360 "+h, class:"main", role:"img", "aria-label":label},host), read = el("div","read"); host.append(read);
+  const L = {svg, read, say:s=>{ read.innerHTML = s; },
+    g:p=> sv("g",{},p||svg),
+    line:(c,w=2,o={},p)=>{ const e = sv("path",{fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round",...o},p||svg); e.to = d=> e.setAttribute("d",d); return e; },
+    text:(x,y,t,o={},p)=>{ const {c,...r} = o, e = sv("text",{x,y,"font-size":12,...r},p||svg,t); if(c) e.style.fill = c; return e; },
+    /* 矢印。座標とことばを入れると動く。長さが0なら消える */
+    arrow:(c,w=3.2,p)=>{ const e = L.line(c,w,{},p), t = L.text(0,0,"",{c,"font-weight":700,"font-size":12.5},p);
+      return (x1,y1,x2,y2,name="",dx=6,dy=-5,anc="start")=>{ const n = Math.hypot(x2-x1,y2-y1); if(n<1.5){ e.to(""); t.textContent = ""; return; }
+        const ux = (x2-x1)/n, uy = (y2-y1)/n, k = Math.min(8,n*.7), P = (a,b)=> (x2-ux*a-uy*b).toFixed(1)+" "+(y2-uy*a+ux*b).toFixed(1);
+        e.to(`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}M${P(k,k*.6)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${P(k,-k*.6)}`); t.textContent = name; setA(t,{x:clamp(x2+dx,4,356),y:clamp(y2+dy,11,h-3),"text-anchor":anc}); }; },
+    /* グラフ。X・Y は [はじめ,おわり]。set で目もりをかえられる */
+    graph:o=>{ const base = L.g(), G = {o,
+        X:v=> G.o.x+(v-G.o.X[0])/(G.o.X[1]-G.o.X[0])*G.o.w, Y:v=> G.o.y+G.o.h-(v-G.o.Y[0])/(G.o.Y[1]-G.o.Y[0])*G.o.h,
+        set(n){ G.o = {...G.o,...n}; const {x,y,w,h,xt=[],yt=[],xl="",yl="",X:[xa,xb],Y:[ya,yb],fx=v=>minus(v),fy=v=>minus(v)} = G.o; base.textContent = "";
+          xt.forEach(v=>{ sv("path",{d:`M${G.X(v)} ${y}v${h}`,stroke:"rgba(244,247,242,.15)"},base); L.text(G.X(v),y+h+13,fx(v),{"font-size":10.5,"text-anchor":"middle"},base); });
+          yt.forEach(v=>{ sv("path",{d:`M${x} ${G.Y(v)}h${w}`,stroke:"rgba(244,247,242,.15)"},base); L.text(x-4,G.Y(v)+4,fy(v),{"font-size":10.5,"text-anchor":"end"},base); });
+          const z = clamp(0,ya,yb), zx = clamp(0,xa,xb); sv("path",{d:`M${G.X(zx)} ${y-4}V${y+h}M${x} ${G.Y(z)}h${w}`,stroke:C.ink,"stroke-width":1.7},base);
+          L.text(x+w,y+h+(xt.length?26:14),xl,{"font-size":11,"text-anchor":"end"},base); L.text(x-(yt.length?22:4),y-8,yl,{"font-size":11.5,"font-weight":700},base); return G; },
+        curve:(c,w=2.8,dash)=>{ const e = L.line(c,w,dash?{"stroke-dasharray":"4 5"}:{}); return ps=> e.to(ps.length ? "M"+ps.map(([a,b])=> G.X(a).toFixed(1)+" "+clamp(G.Y(b),G.o.y-3,G.o.y+G.o.h+3).toFixed(1)).join("L") : ""); },
+        fill:c=>{ const e = sv("path",{fill:c},svg); return ps=> e.setAttribute("d", ps.length ? "M"+ps.map(([a,b])=> G.X(a).toFixed(1)+" "+clamp(G.Y(b),G.o.y-3,G.o.y+G.o.h+3).toFixed(1)).join("L")+"Z" : ""); },
+        dot:(c=C.yl,r=5)=>{ const e = sv("circle",{r,fill:c,stroke:"#17232f","stroke-width":1},svg); return (a,b)=> setA(e,{cx:G.X(a),cy:clamp(G.Y(b),G.o.y-3,G.o.y+G.o.h+3)}); }};
+      return G.set({}); },
+    cap:t=> host.append(el("p","cap",t))};
+  return L;
+}
+/* 時間を進めるボタンとスライダー。paint(t) を呼ぶ */
+function player(host, o){
+  let t = 0; const end = ()=> typeof o.end==="function" ? o.end() : o.end;
+  const go = o.label||"▶ 動かす", tick = ticker(dt=>{ t += dt*(o.rate ? (o.rate.call ? o.rate() : o.rate) : 1); if(t>=end()){ if(o.loop) t %= end(); else { t = end(); halt(); } } show(); });
+  const show = ()=>{ if(sT) sT.set(t); o.paint(t); }, halt = ()=>{ tick.stop(); run.textContent = go; };
+  const bs = el("div","sbtns"), run = btn("main",go,()=>{ if(tick.on){ halt(); return; } if(t>=end()-1e-9) t = 0; tick.start(); run.textContent = "❙❙ とめる"; });
+  bs.append(run, btn("","はじめから",()=>{ halt(); t = 0; show(); })); host.append(bs);
+  const sT = o.fmt ? slider(host, o.name||"時間 <var>t</var>", {min:0,max:end(),step:o.step||.01,value:0,fmt:o.fmt,on:v=>{ halt(); t = v; o.paint(t); }}) : null;
+  return {get t(){ return t; }, get on(){ return tick.on; }, set(v){ halt(); t = v; if(sT) sT.max(end()); show(); }, show, play(){ if(!tick.on) run.click(); }, stop:()=> tick.stop()};
+}
+/* スライダーをまとめて作る。names = {キー:[名前,min,max,step,字]}。st のキーが変わると paint */
+function knobs(host, st, names, on){
+  const s = {}; for(const k in names){ const [name,min,max,step,fmt] = names[k]; s[k] = slider(host,name,{min,max,step,value:st[k],fmt:fmt||(v=>minus(v)),on:v=>{ st[k] = v; on(k); }}); }
+  return ()=>{ for(const k in s) s[k].set(st[k]); };
+}
+const sig = (v,n=2)=>{ if(!v) return "0"; const s = Number(v.toPrecision(n)); return minus(Math.abs(s)>=1e5||Math.abs(s)<1e-3 ? s.toExponential(n-1).replace(/e([+-])(\d+)/,(m,a,b)=>"×10"+(a==="-"?"⁻":"")+[...b].map(d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join("")) : s); };
+const range = (a,b,n)=> [...Array(n+1)].map((_,i)=> a+(b-a)*i/n);
+
+/* ---- 物理：電磁誘導と交流 ---- */
+SIMS.yudo = host=>{
+  const st = {mode:"pass", v:.2, B:.5, dir:1, f:1}, L0 = .1, W = .2, R = .1, N = 100, S = .01, B2 = .2;
+  const seg = segs(host,"図の種類",[["pass","磁場を通りぬける"],["spin","回す（発電機）"]],m=>{ st.mode = m; pl.set(0); build(); });
+  const L = lab(host,318,"磁場の中でコイルを動かす図と、磁束・電流のグラフ"), top = L.g(), coil = L.g();
+  const cur = L.arrow(C.yl), force = L.arrow(C.pk), vel = L.arrow(C.bl);
+  const g1 = L.graph({x:34,y:206,w:134,h:80,X:[0,4],Y:[0,10]}), g2 = L.graph({x:216,y:206,w:134,h:80,X:[0,4],Y:[-.4,.4]});
+  const c1d = g1.curve(C.bl,1.6,1), c1 = g1.curve(C.bl), c2d = g2.curve(C.yl,1.6,1), c2 = g2.curve(C.yl), d1 = g1.dot(), d2 = g2.dot();
+  const pass = t=>{ const s = -.04+st.v*t, w = Math.max(0, Math.min(s,W)-Math.max(s-L0,0)), k = s>0&&s<L0 ? 1 : s>W&&s<W+L0 ? -1 : 0; return {s, phi:st.B*w*L0, i:k*st.dir*st.B*L0*st.v/R, k}; };
+  const spin = t=>{ const a = 2*Math.PI*st.f*t; return {a, phi:B2*S*Math.cos(a), V:N*B2*S*2*Math.PI*st.f*Math.sin(a)}; };
+  const end = ()=> st.mode==="pass" ? .38/st.v : 2;
+  function build(){
+    seg.set(st.mode); top.textContent = coil.textContent = ""; const P = st.mode==="pass";
+    [kb1,kb2].forEach((k,i)=> k.hidden = P!==(i===0));
+    if(P){
+      sv("rect",{x:130,y:22,width:100,height:134,fill:"rgba(159,216,255,.13)",stroke:C.bl,"stroke-width":1.4,"stroke-dasharray":"5 4"},top);
+      for(let x=142;x<230;x+=19) for(let y=34;y<152;y+=19) if(st.dir>0) L.line("rgba(159,216,255,.75)",1.4,{},top).to(`M${x-3} ${y-3}l6 6M${x+3} ${y-3}l-6 6`); else sv("circle",{cx:x,cy:y,r:2.2,fill:"rgba(159,216,255,.85)"},top);
+      L.text(180,14,"磁場は紙の"+(st.dir>0?"奥向き（×）":"手前向き（・）"),{"text-anchor":"middle",c:C.bl,"font-size":11.5},top);
+      sv("rect",{x:-50,y:64,width:50,height:50,fill:"rgba(255,226,122,.16)",stroke:C.yl,"stroke-width":4,"stroke-linejoin":"round"},coil);
+      const m = st.B*100, i = 1.1*st.B*L0*st.v/R;
+      g1.set({X:[0,4],Y:[0,10],xt:[0,1,2,3,4],yt:[0,5,10],xl:"時間 [s]",yl:"コイルを通る磁束 [×10⁻³ Wb]"}); g2.set({X:[0,4],Y:[-.4,.4],xt:[1,2,3,4],yt:[-.4,-.2,0,.2,.4],xl:"時間 [s]",yl:"電流 [A]（反時計回りが＋）"});
+      const ts = range(0,end(),240); c1d(ts.map(t=>[t,pass(t).phi*1e3])); c2d(ts.map(t=>[t,pass(t).i]));
+    }else{
+      sv("rect",{x:20,y:46,width:64,height:84,fill:"#d9534f",rx:4},top); sv("rect",{x:276,y:46,width:64,height:84,fill:"#4a7fd0",rx:4},top);
+      L.text(52,96,"N",{"text-anchor":"middle","font-size":26,"font-weight":700},top); L.text(308,96,"S",{"text-anchor":"middle","font-size":26,"font-weight":700},top);
+      [58,88,118].forEach(y=> L.line("rgba(159,216,255,.5)",1.5,{},top).to(`M90 ${y}H268m-6 -4l6 4l-6 4`));
+      L.text(180,14,"コイルを横から見たところ（100回まき）",{"text-anchor":"middle","font-size":11.5},top);
+      L.line(C.yl,6,{},coil).to("M0 -38V38"); sv("circle",{r:5,fill:"#17232f",stroke:C.yl,"stroke-width":2},coil);
+      g1.set({X:[0,2],Y:[-2,2],xt:[.5,1,1.5,2],yt:[-2,0,2],xl:"時間 [s]",yl:"1回分の磁束 [×10⁻³ Wb]"}); g2.set({X:[0,2],Y:[-3,3],xt:[.5,1,1.5,2],yt:[-3,0,3],xl:"時間 [s]",yl:"電圧 [V]"});
+      const ts = range(0,2,240); c1d(ts.map(t=>[t,spin(t).phi*1e3])); c2d(ts.map(t=>[t,spin(t).V]));
+    }
+    pl.show();
+  }
+  const paint = t=>{
+    if(st.mode==="pass"){
+      const o = pass(t), x = 130+o.s*500, ts = range(0,t,160); coil.setAttribute("transform",`translate(${x} 0)`);
+      c1(ts.map(s=>[s,pass(s).phi*1e3])); c2(ts.map(s=>[s,pass(s).i])); d1(t,o.phi*1e3); d2(t,o.i);
+      vel(x,50,x+st.v*150,50,"速度"); const up = o.i>0 ? 1 : -1, n = Math.abs(o.i);
+      cur(x+9,89+up*Math.min(20,8+n*50),x+9,89-up*(n?Math.min(20,8+n*50):-20*0),"",0,0); if(!n) cur(0,0,0,0);
+      const F = o.k ? st.B*L0*n : 0, fx = o.k>0 ? x : x-50; force(fx,140,fx-(F?18+F*1200:0),140,F?"磁場から受ける力":"",-4,29,"start");
+      L.say(o.k ? `<p>${o.k>0?"入っている":"出ている"}ところ。奥への磁束が<b>${o.k>0?"増える":"へる"}</b>ので、それをじゃまする向きに電流が流れる。</p><p>起電力 <var>BLv</var> = ${st.B.toFixed(1)}×0.10×${st.v.toFixed(2)} = <b>${sig(st.B*L0*st.v)}</b> V　電流 <b>${sig(n)}</b> A（${o.i>0?"反時計回り":"時計回り"}）</p>` .replace("奥への磁束", st.dir>0?"奥への磁束":"手前への磁束")
+        : `<p>${o.s>=L0&&o.s<=W?"コイルが全部、磁場の中。動いていても、通る磁束は<b>変わらない</b>。だから電流は 0。":"コイルが磁場の外。磁束は 0 のままなので、電流も 0。"}</p>`);
+    }else{
+      const o = spin(t), ts = range(0,t,160); cur(0,0,0,0); force(0,0,0,0); vel(0,0,0,0);
+      coil.setAttribute("transform",`translate(180 88) rotate(${o.a*180/Math.PI})`);
+      c1(ts.map(s=>[s,spin(s).phi*1e3])); c2(ts.map(s=>[s,spin(s).V])); d1(t,o.phi*1e3); d2(t,o.V);
+      L.say(`<p>${Math.abs(Math.cos(o.a))>.97?"磁束が一番大きい向き。でも、変わり方は一番ゆるやか → 電圧は 0 に近い。":Math.abs(Math.sin(o.a))>.97?"磁束は 0 に近い。でも、変わり方は一番はげしい → 電圧が一番大きい。":"磁束が変わり続けるので、電圧が出る。"}</p><p>周波数 <b>${st.f.toFixed(1)}</b> Hz　いまの電圧 <b>${f1(o.V)}</b> V　最大 <b>${f1(N*B2*S*2*Math.PI*st.f)}</b> V</p>`);
+    }
+  };
+  const pl = player(host,{end, rate:()=> st.mode==="pass" ? 1 : .5, paint}), kb1 = el("div"), kb2 = el("div"); host.append(kb1,kb2);
+  const k1 = knobs(kb1, st, {v:["速さ <var>v</var>",.1,.4,.1,v=>v.toFixed(1)+" m/s"], B:["磁場 <var>B</var>",.2,1,.1,v=>v.toFixed(1)+" T"]}, ()=>{ pl.set(0); build(); });
+  const flip = el("div","sbtns"); flip.append(btn("","磁場の向きを逆にする",()=>{ st.dir *= -1; build(); })); kb1.append(flip);
+  const k2 = knobs(kb2, st, {f:["1秒に回る数",.5,2,.5,v=>v.toFixed(1)+" 回"]}, ()=>{ pl.set(0); build(); });
+  const set = o=>{ Object.assign(st,{mode:"pass",v:.2,B:.5,dir:1,f:1},o); k1(); k2(); pl.set(o.t||0); build(); };
+  L.cap("コイルは1辺 0.10 m の正方形、抵抗は 0.10 Ω。磁場のはばは 0.20 m。");
+  set({}); return {set, stop:pl.stop};
+};
+add("yudo", {sim:"yudo", name:"電磁誘導と交流", sub:"コイルを動かして、電流が流れる時をさがす",
+do:[
+ {t:"電流が流れるのはいつ？", set:{t:0}, q:`コイルを一定の速さで、磁場の中へ通す。**▶ 動かす**を押そう。
+  「入る時」「全部中にある時」「出る時」のうち、電流が流れるのはどれ？`, a:"入る時と、出る時だけ",
+  why:`磁場の中で動いていても、全部入っている間は電流が 0 だね。
+  電流が流れるのは、コイルを通る**磁束が変わる時**。左のグラフのかたむきがある所だけ、右のグラフに電流が出ているよ。`},
+ {t:"入る時と出る時で、向きは？", set:{t:.5}, q:`入る時の電流は反時計回り（黄色の矢印が上向き）。
+  出る時は、どちら回りになる？ ピンクの力の向きも見よう。`, a:"時計回り。でも力はどちらも左向き",
+  why:`入る時は磁束が増えるので、増えるのをじゃまする向き。出る時はへるので、へるのをじゃまする向き。だから電流は逆になる。
+  力はどちらも**動きをじゃまする向き**（左）。だから、一定の速さで動かすには、手で押し続けないといけない。`},
+ {t:"速さを2倍にすると？", set:{v:.4,t:0}, q:`速さを 0.4 m/s にしたよ。0.2 m/s の時とくらべて、電流の大きさと、流れる時間はどう変わる？
+  スライダーで 0.2 にもどして、くらべてみよう。`, a:"電流は2倍、時間は半分",
+  why:`起電力は {V} = {B}{L}{v} なので、速さに比例する。通りぬける時間は半分。
+  だから「電流×時間」（流れた電気の量）は、どちらも同じになる。`},
+ {t:"コイルを回すと？", set:{mode:"spin",f:1,t:0}, q:`発電機のように、磁場の中でコイルを回す。
+  電圧が一番大きいのは、磁束が一番大きい時？ それとも 0 の時？`, a:"磁束が 0 の時",
+  why:`大事なのは磁束の大きさではなく、**変わり方のはやさ**。磁束のグラフが一番急なのは、0 を通る時だね。
+  電圧はプラスとマイナスをくり返す。これが**交流**。回る数を2倍にすると、最大の電圧も2倍になるよ。`}],
+learn:[
+ {t:"磁束は「通りぬける磁場の量」", h:`コイルを通りぬける磁場の量を**磁束**という。
+  = {Φ} = {B}{S}
+  {B} は磁場の強さ（磁束密度。単位 T テスラ）、{S} は磁場に垂直な面積。磁束の単位は Wb（ウェーバ）。
+  # 磁束が変わるのは3つの時
+  - 磁場 {B} が強く・弱くなる（磁石を近づける、遠ざける）
+  - 磁場の中に入っている面積 {S} が変わる（コイルが出入りする、棒が動く）
+  - コイルの向きが変わる（回す）
+  ! 大事：磁束が「ある」だけでは電流は流れない。**変わる**時だけ流れる。`},
+ {t:"大きさはファラデーの法則", set:{t:.5}, h:`{N} 回まきのコイルの磁束が、時間 Δ{t} の間に Δ{Φ} だけ変わると、
+  = {V} = −{N} [[Δ{Φ}|Δ{t}]]
+  マイナスは「変化をじゃまする向き」という意味。大きさだけなら、「1秒あたりの磁束の変化 × まき数」と考えればよい。
+  # 動く棒の場合
+  長さ {L} の棒が速さ {v} で、磁場 {B} を横切るとする。
+  1. 1秒で動くきょりは {v}。
+  2. 1秒で増える面積は　{L}×{v}。
+  3. 1秒で増える磁束は　{B}×{L}{v}。
+  4. だから起電力は
+  = {V} = {B}{L}{v}`},
+ {t:"向きはレンツの法則", set:{t:.5}, h:`電流は、**磁束の変化をじゃまする向き**に流れる。順番に考えよう。
+  1. いま、コイルを通る磁場はどちら向き？（例：紙の奥向き）
+  2. それは増えている？ へっている？（入る時は増えている）
+  3. じゃまするには、どちら向きの磁場を作ればいい？（増えるなら逆の、手前向き）
+  4. 右手の親指をその向きにして、にぎる。指の回る向きが電流の向き（手前向きなら、反時計回り）。
+  ! 力の向き：誘導電流が磁場から受ける力は、必ず動きをじゃまする。答えの確かめに使えるよ。もし動きを助ける向きなら、押さなくてもどんどん速くなり、エネルギーがどこからともなく生まれてしまう。`},
+ {t:"エネルギーで見る", h:`コイルを一定の速さで引く時、
+  1. 電流は　{I} = [[{B}{L}{v}|{R}]]
+  2. じゃまする力は　{F} = {I}{B}{L} = [[{B}²{L}²{v}|{R}]]
+  3. 手が1秒でする仕事は　{F}×{v} = [[{B}²{L}²{v}²|{R}]]
+  4. 抵抗で1秒に出る熱は　{R}{I}² = [[{B}²{L}²{v}²|{R}]]
+  3 と 4 はぴったり同じ。**手がした仕事が、電気のエネルギーになり、熱になる**んだ。
+  ! 共テでは：この「仕事＝熱」を、文字式やグラフの面積で聞かれることが多い。落ちるコイルなら、「へった位置エネルギー＝熱」になる（速さが一定の時）。`},
+ {t:"交流と変圧器", set:{mode:"spin",f:1,t:.25}, h:`コイルを角速度 {ω} で回すと、電圧は sin の形になる。
+  = {V} = {V_0} sin {ω}{t}　　{V_0} = {N}{B}{S}{ω}
+  最大値を √2 で割ったものを**実効値**という。電力の計算は、実効値を使うと直流と同じ式でできる。
+  = 実効値 = [[最大値|√2]]
+  家のコンセントの 100 V は実効値。最大は約 141 V だよ。
+  # 変圧器
+  鉄のしんに2つのコイルをまくと、電圧はまき数に比例する。
+  = {V_1} : {V_2} = {N_1} : {N_2}
+  電力 {V}{I} は（むだがなければ）変わらない。だから電圧を10倍にすると、電流は 1/10 になる。送電線で高い電圧にするのは、電流を小さくして、線で出る熱 {R}{I}² をへらすためだよ。`}],
+qs:[
+ {lv:"A", q:`コイルに誘導電流が**流れない**ものを、1つ選べ。`, ch:["棒磁石を、コイルに近づけている時","棒磁石を、コイルの中で止めている時","棒磁石を、コイルから遠ざけている時","コイルを、止まっている棒磁石に近づけている時"], a:1,
+  why:["誘導電流が流れるのは、コイルを通る磁束が変わる時。","近づける・遠ざける時は、磁束が増えたりへったりするので流れる。","コイルのほうを動かしても、磁束は同じように変わるので流れる。","止まっている時は、磁束はあるけれど変わらない。だから流れない。"], no:["磁束が増えているので流れる。","","磁束がへっているので流れる。向きは近づける時と逆になる。","動くのがどちらでも、磁束は変わる。"]},
+ {lv:"A", two:1, q:`磁束密度 0.50 T の一様な磁場に垂直に、長さ 0.20 m の導体棒を置き、棒にも磁場にも垂直な向きに 3.0 m/s で動かした。棒に生じる起電力は何 V か。`, ch:["0.10 V","0.30 V","1.2 V","3.0 V"], a:1,
+  why:["動く棒の起電力は　{V} = {B}{L}{v}。","数を入れる　0.50×0.20×3.0","0.50×0.20 = 0.10、それに 3.0 をかけて　0.30 V。"], no:["{B}×{L} だけで、速さをかけていない。","","{L} をかけず、わり算とまざっている。式は3つをかけるだけ。","{L} と {B} のけたがずれている。"]},
+ {lv:"B", q:`図のように、紙の奥向きの磁場（色の部分）から、正方形のコイルを一定の速さで右へ引き出している。コイルに流れる電流の向きと、コイルが磁場から受ける力の向きの組み合わせとして正しいものを選べ。
+  <svg class="fig" viewBox="0 0 300 130" role="img" aria-label="左の磁場からコイルが右へ出ていく図"><rect x="20" y="12" width="130" height="106" fill="rgba(159,216,255,.16)" stroke="#9fd8ff" stroke-dasharray="5 4"/><g stroke="#9fd8ff" stroke-width="1.5"><path d="M36 28l7 7m0-7l-7 7M66 28l7 7m0-7l-7 7M96 28l7 7m0-7l-7 7M126 28l7 7m0-7l-7 7M36 62l7 7m0-7l-7 7M66 62l7 7m0-7l-7 7M36 96l7 7m0-7l-7 7M66 96l7 7m0-7l-7 7M96 96l7 7m0-7l-7 7M126 96l7 7m0-7l-7 7"/></g><rect x="100" y="38" width="90" height="54" fill="rgba(255,226,122,.12)" stroke="#ffe27a" stroke-width="4"/><path d="M200 65h52m-8-6l8 6l-8 6" fill="none" stroke="#ff9fb4" stroke-width="3"/><text x="258" y="70" font-size="14" fill="#ff9fb4">v</text></svg>`,
+  two:1, ch:["時計回り、右向き","時計回り、左向き","反時計回り、右向き","反時計回り、左向き"], a:1,
+  why:["コイルを通る磁場は紙の奥向き。出ていくので、奥向きの磁束は<b>へっている</b>。","へるのをじゃまするには、奥向きの磁場を作ればよい。","右手の親指を奥に向けてにぎると、指は時計回り。だから電流は時計回り。","力は、動きをじゃまする向き。右へ動いているので、左向き。"], no:["電流は合っている。でも力が右向きだと、引かなくても速くなり続けてしまう。","","奥向きの磁束が増える時（入る時）の向き。力もちがう。","力は合っている。反時計回りは、磁束が増える時の向き。"], sim:{t:1.4}},
+ {lv:"B", two:1, q:`まき数 200 回のコイルを通る磁束が、0.10 秒間に 3.0×10⁻³ Wb から 5.0×10⁻³ Wb へ、一定の割合で増えた。コイルに生じる起電力の大きさは何 V か。`, ch:["2.0×10⁻² V","4.0 V","6.0 V","10 V"], a:1,
+  why:["変わった磁束は　5.0×10⁻³ − 3.0×10⁻³ = 2.0×10⁻³ Wb。","1秒あたりにすると　2.0×10⁻³ ÷ 0.10 = 2.0×10⁻² Wb/s。1回まきなら、これがそのまま起電力。","200 回まきなので 200 をかける　2.0×10⁻²×200 = 4.0 V。"], no:["1回分だけ。200 回分をかけていない。","","はじめの 3.0×10⁻³ を使った答え。使うのは「変わった分」。","あとの 5.0×10⁻³ を使った答え。使うのは「変わった分」。"]},
+ {lv:"H", two:1, q:`1辺 {L}、抵抗 {R} の正方形のコイルを、一定の速さ {v} で引いて、はば 2{L} の磁場（磁束密度 {B}、コイルの面に垂直）を通りぬけさせた。コイルが入り始めてから、完全に出るまでに発生したジュール熱の合計はいくらか。`,
+  ch:["[[{B}²{L}³{v}|{R}]]","[[2{B}²{L}³{v}|{R}]]","[[3{B}²{L}³{v}|{R}]]","[[2{B}²{L}²{v}²|{R}]]"], a:1,
+  why:["電流が流れるのは、入る時と出る時だけ。全部入っている間は磁束が変わらないので 0。","流れている時の電流は　{I} = {B}{L}{v}/{R}。","入り始めてから全部入るまで、進むきょりは {L}。かかる時間は {L}/{v}。出る時も同じ。","だから、流れている時間の合計は 2{L}/{v}。","熱 = {R}{I}²×時間 = {R}×({B}{L}{v}/{R})²×2{L}/{v}。","整理すると　[[{B}²{L}²{v}²|{R}]]×[[2{L}|{v}]] = [[2{B}²{L}³{v}|{R}]]。","確かめ：引く力 {B}²{L}²{v}/{R} が、合計 2{L} のきょりだけ仕事をした、と考えても同じになる。"], no:["入る時の分だけ。出る時にも同じだけ熱が出る。","","まん中の、電流が流れない区間まで数えている。","1秒あたりの熱（電力）を2倍しただけ。時間をかけていないので、単位も合わない。"], sim:{t:0}},
+ {lv:"H", q:`1次コイル 500 回、2次コイル 50 回の、むだのない変圧器がある。1次側に実効値 100 V の交流をつなぎ、2次側に 5.0 Ω の抵抗をつないだ。1次側に流れる電流の実効値は何 A か。`, two:1, ch:["0.20 A","2.0 A","20 A","200 A"], a:0,
+  why:["電圧はまき数に比例する。2次側の電圧は　100×[[50|500]] = 10 V。","2次側の電流は　10 V ÷ 5.0 Ω = 2.0 A。","2次側の電力は　10×2.0 = 20 W。","むだがないので、1次側の電力も 20 W。","1次側の電流は　20 W ÷ 100 V = 0.20 A。"], no:["","2次側の電流。1次側ではない。","1次側に、直接 5.0 Ω をつないだ時の電流（100 ÷ 5.0）。","電流も10倍になると考えた答え。電圧が 1/10 なら、2次側の電流は1次側の10倍。1次側はその逆。"]}]});
+
+/* ---- 物理：コンデンサー ---- */
+SIMS.condenser = host=>{
+  const st = {mode:"plate", d:2, er:1, on:true, Q:1, R:2, C:250, dis:false};
+  const seg = segs(host,"図の種類",[["plate","極板を動かす"],["rc","充電と放電"]],m=>{ st.mode = m; pl.set(0); build(); });
+  const L = lab(host,290,"コンデンサーの図"), A = L.g(), B = L.g();
+  // 1 極板
+  const wires = L.line(C.ink,2.2,{},A), sw1 = L.line(C.yl,3,{},A), die = sv("rect",{x:150,width:150,fill:"rgba(142,240,167,.22)"},A), pT = sv("rect",{x:150,width:150,height:8,rx:2,fill:"#b8453d"},A), pB = sv("rect",{x:150,width:150,height:8,rx:2,fill:"#3465ad"},A), marks = L.g(A), dT = L.text(312,0,"",{"font-size":12},A);
+  L.line(C.ink,2.2,{},A).to("M22 118H58M30 128H50"); L.text(8,126,"",{},A); L.text(64,128,"10 V",{},A); L.text(40,24,"",{},A);
+  const bars = ["C","Q","V","U"].map((k,i)=>{ const x = 22+i*86, n = ["電気容量 C","電気量 Q","電圧 V","エネルギー U"][i], c = [C.ok,C.yl,C.bl,C.pk][i]; L.text(x,206,n,{"font-size":11.5,c},A); sv("rect",{x,y:212,width:74,height:10,rx:5,fill:"rgba(244,247,242,.15)"},A); return [sv("rect",{x,y:212,height:10,rx:5,fill:c},A), L.text(x,242,"",{"font-size":14,"font-weight":700},A)]; });
+  const now = ()=>{ const c = 200/st.d*st.er, q = st.on ? c*10/1000 : st.Q, v = q*1000/c; return {c,q,v,u:q*v/2}; };
+  // 2 充電
+  const g1 = L.graph({x:40,y:150,w:128,h:104,X:[0,5],Y:[0,10]}), g2 = L.graph({x:222,y:150,w:128,h:104,X:[0,5],Y:[0,10]}), gs = [...L.svg.children].slice(-2);
+  const RC = L.g(), cV = g1.curve(C.bl), cI = g2.curve(C.yl), fI = g2.fill("rgba(255,226,122,.25)"), dV = g1.dot(), dI = g2.dot(), extra = [...L.svg.children].slice(-6);
+  const path = L.line(C.ink,2.2,{},RC), res = sv("rect",{x:150,y:20,width:60,height:18,fill:"#17232f",stroke:C.ink,"stroke-width":2},RC), cap = L.line(C.ink,3.4,{},RC), lampA = sv("circle",{cx:256,cy:29,r:12,stroke:C.ink,"stroke-width":2},RC), ch = L.g(RC), iA = L.arrow(C.yl,3,RC), rT = L.text(180,56,"",{"text-anchor":"middle"},RC), cT = L.text(320,84,"",{"font-size":12},RC);
+  const rc = t=>{ const tau = st.R*st.C/1000, k = Math.exp(-t/tau); return st.dis ? {v:10*k, i:-10/st.R*k, tau} : {v:10*(1-k), i:10/st.R*k, tau}; };
+  function build(){
+    seg.set(st.mode); const P = st.mode==="plate"; A.style.display = P?"":"none"; [RC,...gs,...extra].forEach(e=> e.style.display = P?"none":""); kA.hidden = !P; kB.hidden = P;
+    if(P) plate(); else{
+      g1.set({X:[0,5],Y:[0,10],xt:[0,1,2,3,4,5],yt:[0,5,10],xl:"時間 [s]",yl:"コンデンサーの電圧 [V]"}); g2.set(st.dis?{X:[0,5],Y:[-10,0],xt:[1,2,3,4,5],yt:[-10,-5,0],xl:"時間 [s]",yl:"電流 [mA]"}:{X:[0,5],Y:[0,10],xt:[0,1,2,3,4,5],yt:[0,5,10],xl:"時間 [s]",yl:"電流 [mA]"});
+      path.to(st.dis ? "M40 110V29H150M210 29H244M268 29H310V72M310 84V110H40" : "M40 62V29H150M210 29H244M268 29H310V72M310 84V110H40V74M26 62H54M33 74H47"); cap.to("M286 72H334M286 84H334"); rT.textContent = st.R+" kΩ"; cT.textContent = ""; bDis.textContent = st.dis ? "充電にもどす" : "放電にかえる"; pl.show();
+    }
+  }
+  const plate = ()=>{
+    const o = now(), y = 40, h = st.d*24, n = Math.max(1,Math.round(o.q*5)); setA(pT,{y:y-8}); setA(pB,{y:y+h}); setA(die,{y,height:h,opacity:st.er>1?1:0});
+    wires.to(`M225 ${y-8}V16H110M80 16H40V118M40 128V172H225V${y+h+8}`); sw1.to(st.on?"M80 16H110":"M80 16L106 2"); marks.textContent = "";
+    for(let i=0;i<n;i++){ const x = 150+150*(i+.5)/n; L.text(x,y-.5,"＋",{"text-anchor":"middle","font-size":10,"font-weight":700,c:"#fff"},marks); L.text(x,y+h+7.5,"−",{"text-anchor":"middle","font-size":11,"font-weight":700,c:"#fff"},marks); }
+    for(let i=0;i<5;i++) L.line(C.bl,1.2+o.v/st.d*.28,{opacity:.8},marks).to(`M${168+i*28.5} ${y+10}V${y+h-6}m-4 -6l4 6l4 -6`);
+    setA(dT,{y:y+h/2+4}); dT.textContent = st.d+" mm";
+    [[o.c/600,Math.round(o.c)+" pF"],[o.q/6,sig(o.q)+" nC"],[o.v/20,sig(o.v,3)+" V"],[o.u/30,sig(o.u)+" nJ"]].forEach(([r,t],i)=>{ bars[i][0].setAttribute("width",74*clamp(r,.02,1)); bars[i][1].textContent = t; });
+    L.say(`<p>${st.on?"電池につないだまま → 電圧は<b>いつも 10 V</b>。電気量のほうが変わる。":"電池から切りはなした → 電気は逃げられないので、電気量は<b>変わらない</b>。電圧のほうが変わる。"}</p><p>極板の間の電場 <var>E</var> = <var>V</var>/<var>d</var> = <b>${sig(o.v/st.d)}</b> V/mm</p>`);
+    bOn.textContent = st.on ? "スイッチを切る（電池からはなす）" : "スイッチを入れる（電池につなぐ）";
+  };
+  const paint = t=>{
+    if(st.mode==="plate") return;
+    const o = rc(t), ts = range(0,t,80); cV(ts.map(s=>[s,rc(s).v])); cI(ts.map(s=>[s,rc(s).i])); fI([[0,0],...ts.map(s=>[s,rc(s).i]),[t,0]]); dV(t,o.v); dI(t,o.i);
+    lampA.setAttribute("fill",`rgba(255,226,122,${Math.min(1,Math.abs(o.i)/6).toFixed(2)})`); ch.textContent = "";
+    const n = Math.round(o.v/2); for(let i=0;i<n;i++){ L.text(290+i*10,68,"＋",{"font-size":10,"text-anchor":"middle",c:"#ff8f8f"},ch); L.text(290+i*10,97,"−",{"font-size":11,"text-anchor":"middle",c:C.bl},ch); }
+    const w = Math.abs(o.i)*4+(Math.abs(o.i)>.05?10:0); st.dis ? iA(125,16,125-w,16,"") : iA(75,16,75+w,16,"");
+    L.say(`<p>${t<.02?(st.dis?"放電のはじめ。たまった 10 V が、そのまま抵抗にかかる。":"つないだ直後。コンデンサーはまだ空なので、<b>ただの導線</b>と同じ。電流は最大。"):Math.abs(o.i)<.15?(st.dis?"電気がなくなって、電流も 0。":"十分たった。いっぱいになったので電流は 0。<b>切れている</b>のと同じ。"):"電気がたまるほど、流れにくくなる。".replace("たまるほど、流れにくくなる", st.dis?"へるほど、電流も小さくなる":"たまるほど、流れにくくなる")}</p><p>電圧 <b>${f1(o.v)}</b> V　電流 <b>${f1(Math.abs(o.i))}</b> mA　たまっている電気量 <b>${sig(o.v*st.C/1000)}</b> mC</p>`);
+  };
+  const kA = el("div"), kB = el("div"), pl = (host.append(kA,kB), player(kB,{end:5,paint}));
+  const bs = el("div","sbtns"), bOn = btn("main","",()=>{ st.Q = now().q; st.on = !st.on; plate(); }); bs.append(bOn); kA.append(bs);
+  const k1 = knobs(kA, st, {d:["極板の間 <var>d</var>",1,4,.5,v=>v+" mm"], er:["比誘電率",1,3,.5,v=>v===1?"1（空気）":v]}, plate);
+  const k2 = knobs(kB, st, {R:["抵抗 <var>R</var>",1,4,1,v=>v+" kΩ"], C:["電気容量 <var>C</var>",100,500,50,v=>v+" μF"]}, ()=>{ pl.set(0); build(); });
+  const b2 = el("div","sbtns"), bDis = btn("","放電にかえる",()=>{ st.dis = !st.dis; pl.set(0); build(); }); b2.append(bDis); kB.append(b2);
+  const set = o=>{ Object.assign(st,{mode:"plate",d:2,er:1,on:true,Q:1,R:2,C:250,dis:false},o); k1(); k2(); pl.set(o.t||0); build(); };
+  set({}); return {set, stop:pl.stop};
+};
+add("condenser", {sim:"condenser",
+do:[
+ {t:"つないだまま、極板を近づける", set:{d:2,on:true}, q:`電池につないだまま、極板の間を 2 mm から 1 mm にしてみよう。
+  電圧と電気量は、それぞれどうなる？`, a:"電圧は 10 V のまま。電気量は2倍", why:`電池につながっている間、電圧は電池が決めるので変わらない。
+  間が半分になると、電気容量 {C} は2倍。{Q} = {C}{V} だから、電気量も2倍になる。足りない分は電池から流れこむよ。`},
+ {t:"切りはなしてから、遠ざける", set:{d:2,on:false,Q:1}, q:`こんどはスイッチを切ってある。極板の間を 2 mm から 4 mm にしてみよう。
+  電気量、電圧、エネルギーはどうなる？`, a:"電気量は同じ。電圧とエネルギーが2倍", why:`電気の逃げ道がないので、電気量 {Q} は変わらない。
+  間が2倍で {C} は半分。{V} = {Q}/{C} だから電圧は2倍。
+  エネルギーが増えたのは、引き合う極板を**手で引きはなす仕事**をしたからだよ。`},
+ {t:"間に物を入れる", set:{d:2,on:true}, q:`電池につないだまま、比誘電率を 1 から 3 にする（極板の間に、比誘電率 3 の絶縁体を入れる）。
+  たまる電気量は何倍？ スイッチを切ってから入れると、何が変わる？`, a:"つないだままなら電気量が3倍。切ってからなら電圧が 1/3", why:`間に絶縁体（誘電体）を入れると、{C} は比誘電率の分だけ大きくなる。
+  つないだまま → {V} が同じで {Q} が3倍。
+  切ってから → {Q} が同じで {V} が 1/3。`},
+ {t:"充電のようすを見る", set:{mode:"rc",R:2,C:250,t:0}, q:`空のコンデンサーを、抵抗を通して電池につなぐ。**▶ 動かす**を押そう。
+  電流が一番大きいのはいつ？ 十分たつとどうなる？`, a:"つないだ直後が最大。最後は 0 になる", why:`つないだ直後は空なので、コンデンサーの電圧は 0。電池の 10 V が全部抵抗にかかり、10 V ÷ 2 kΩ = 5 mA 流れる。
+  いっぱいになると、コンデンサーの電圧が 10 V になり、抵抗にかかる電圧は 0。電流も 0 だよ。
+  黄色の面積（電流×時間）が、たまった電気量になっている。`}],
+learn:[
+ {t:"Q = CV", h:`向かい合わせた2まいの金属板に電圧をかけると、＋と−の電気が向かい合ってたまる。これが**コンデンサー**。
+  = {Q} = {C}{V}
+  {Q} は電気量 [C クーロン]、{V} は電圧 [V]、{C} は**電気容量** [F ファラド]。「1 V あたり、どれだけためられるか」だよ。
+  ! 単位：1 μF = 10⁻⁶ F、1 pF = 10⁻¹² F。
+  たまった電気量が {Q} の時、＋の板に +{Q}、−の板に −{Q}。合わせて 2{Q} ではないので注意。`},
+ {t:"電気容量を決めるもの", set:{d:1}, h:`= {C} = {ε} [[{S}|{d}]]
+  - 面積 {S} が広いほど、たくさんたまる。
+  - 間 {d} がせまいほど、＋と−が強く引き合うので、たくさんたまる。
+  - 間に絶縁体を入れると、比誘電率 {ε_r} 倍になる。
+  極板の間の電場は、どこでも同じ強さ。
+  = {E} = [[{V}|{d}]]`},
+ {t:"電池につないだまま？ 切ってから？", h:`問題を読む時、まずここを確かめよう。
+  | 状態 | 変わらないもの | 変わるもの |
+  | 電池につないだまま | 電圧 {V} | 電気量 {Q} = {C}{V} |
+  | 電池から切りはなした | 電気量 {Q} | 電圧 {V} = {Q}/{C} |
+  ! 共テでは：「スイッチを閉じたまま」「開いてから」の一言で答えが変わる。文に線を引こう。
+  # エネルギーは使いやすい形で
+  = {U} = ½{Q}{V} = ½{C}{V}² = [[{Q}²|2{C}]]
+  {V} が一定なら ½{C}{V}²、{Q} が一定なら {Q}²/2{C} を使うと、すぐくらべられる。`},
+ {t:"つなぎ方", h:`# 並列（どちらにも同じ電圧）
+  = {C} = {C_1} + {C_2}
+  面積をつぎ足したのと同じ。電気量は {C} の大きいほうに多くたまる。
+  # 直列（どちらにも同じ電気量）
+  = [[1|{C}]] = [[1|{C_1}]] + [[1|{C_2}]]
+  1. はじめ空なら、まん中の部分は電池につながっていない。だから、まん中の電気の合計は 0 のまま。
+  2. 左の −{Q} と右の +{Q} が同じ大きさになる。
+  3. だから、どちらにも同じ {Q} がたまる。電圧は {C} の小さいほうに大きくかかる。
+  ! 抵抗と逆：足し算になるのは、抵抗は直列、コンデンサーは並列。`},
+ {t:"直後と、十分たった後", set:{mode:"rc",t:0}, h:`抵抗とコンデンサーの回路は、2つの時だけならかんたんに解ける。
+  | いつ | コンデンサーは | 電流 |
+  | つないだ直後（空の時） | ただの導線と同じ（電圧 0） | 最大 |
+  | 十分たった後 | 切れているのと同じ | 0 |
+  その間は、電流がだんだん小さくなる。小さくなるはやさは {R}×{C} で決まる。{R} も {C} も大きいほど、時間がかかる。
+  # グラフの面積
+  1. 電流は「1秒に流れる電気の量」。
+  2. だから、電流–時間グラフの下の面積は「流れた電気量」。
+  3. 充電が終わるまでの面積 = {C}{V}。`}],
+qs:[
+ {lv:"A", two:1, q:`電気容量 2.0 μF のコンデンサーに 100 V の電圧をかけた。たまる電気量は何 C か。`, ch:["5.0×10⁻⁵ C","2.0×10⁻⁴ C","1.0×10⁻² C","2.0×10² C"], a:1, why:["{Q} = {C}{V} を使う。","2.0 μF = 2.0×10⁻⁶ F になおす。","{Q} = 2.0×10⁻⁶×100 = 2.0×10⁻⁴ C。"], no:["100 と 2.0 で割り算をしている。式はかけ算。","","これはエネルギー ½{C}{V}² = 1.0×10⁻² J の値。","μ（10⁻⁶）を直していない。"]},
+ {lv:"A", two:1, q:`平行板コンデンサーの極板の面積を2倍、極板の間を半分にした。電気容量は何倍になるか。`, ch:["1倍","2倍","4倍","8倍"], a:2, why:["{C} = {ε}{S}/{d}。","面積 {S} が2倍 → {C} は2倍。","間 {d} が半分 → {C} はさらに2倍。","2×2 = 4倍。"], no:["{d} が半分だと {C} も半分になる、と考えた答え。{d} は分母にある。","どちらか片方だけを考えた答え。","","2乗になるものはない。"]},
+ {lv:"B", q:`電池で充電した平行板コンデンサーを、電池から切りはなした。そのあと、極板の間を2倍に広げた。電圧とたまっているエネルギーは、それぞれ何倍になるか。`, ch:["電圧 1倍、エネルギー [[1|2]] 倍","電圧 2倍、エネルギー 1倍","電圧 2倍、エネルギー 2倍","電圧 2倍、エネルギー 4倍"], a:2, why:["切りはなしたので、電気量 {Q} は変わらない。","間が2倍なので、{C} は [[1|2]] 倍。","電圧は　{V} = {Q}/{C}　→ 2倍。","エネルギーは {Q} が同じなので　{U} = {Q}²/2{C}　→ 2倍。","増えた分は、引き合う極板を引きはなす時に、外の力がした仕事。"], no:["電池につないだままの時の答え。切りはなしてあるので、電圧は一定ではない。","電圧は合っている。½{Q}{V} の {V} が2倍なので、エネルギーも2倍。","","{V}² が4倍でも、{C} が半分なので ½{C}{V}² は2倍になる。"], sim:{d:2,on:false,Q:1}},
+ {lv:"B", two:1, q:`空のコンデンサー（3.0 μF）と 200 Ω の抵抗を直列にして、6.0 V の電池につないだ。つないだ直後の電流と、十分に時間がたった時にたまっている電気量の組み合わせとして正しいものを選べ。`, ch:["0 A、18 μC","0 A、0 C","0.030 A、18 μC","0.030 A、2.0 μC"], a:2, why:["直後は空なので、コンデンサーの電圧は 0。導線と同じと考える。","抵抗に 6.0 V 全部がかかる。電流は　6.0 ÷ 200 = 0.030 A。","十分たつと電流は 0。抵抗にかかる電圧も 0 なので、コンデンサーに 6.0 V 全部がかかる。","{Q} = {C}{V} = 3.0 μF×6.0 V = 18 μC。"], no:["電流が 0 になるのは、十分たった後。直後は最大。","直後と十分たった後が、逆になっている。","","電気量は {C}×{V} = 3.0×6.0。割り算ではない。"], sim:{mode:"rc",t:0}},
+ {lv:"H", two:1, q:`空のコンデンサー 2.0 μF と 3.0 μF を直列にして、10 V の電池につないだ。2.0 μF のほうにかかる電圧は何 V か。`, ch:["4.0 V","5.0 V","6.0 V","10 V"], a:2, why:["直列なので、どちらにも同じ電気量 {Q} がたまる。","{V} = {Q}/{C} なので、電圧は {C} に反比例する。","{V_1} : {V_2} = [[1|2.0]] : [[1|3.0]] = 3 : 2。","合わせて 10 V だから、2.0 μF のほうは　10×[[3|5]] = 6.0 V。","確かめ：{Q} は 2.0×6.0 = 12 μC、3.0×4.0 = 12 μC。同じになった。"], no:["3.0 μF のほうの電圧。{C} が小さいほうに、大きい電圧がかかる。","半分ずつになるのは、{C} が同じ時だけ。","","直列なので、10 V を2つで分ける。"]},
+ {lv:"H", two:1, q:`充電したコンデンサーを抵抗につないで放電させ、電流 {I} と時間 {t} のグラフをかいた。グラフと横じくの間の面積は、1ます（よこ 10 s、たて 2.0 mA）の 6.0 ます分だった。はじめの電圧が 40 V だったとすると、電気容量はいくらか。`, ch:["3.0×10⁻³ F","1.2×10⁻¹ F","3.3×10² F","4.8 F"], a:0, why:["電流–時間グラフの面積は、流れた電気量。","1ます分は　2.0×10⁻³ A×10 s = 2.0×10⁻² C。","6.0 ます分で　{Q} = 6.0×2.0×10⁻² = 0.12 C。これが、はじめにたまっていた電気量。","{C} = {Q}/{V} = 0.12 ÷ 40 = 3.0×10⁻³ F。"], no:["","これは電気量 0.12 C。まだ電圧で割っていない。","40 ÷ 0.12 をした答え。割る順番が逆。","0.12×40 をした答え。{C} = {Q}/{V} なので割り算。"], sim:{mode:"rc",dis:true,t:2}}]});
+
+/* ---- 物理：電流と磁場 ---- */
+SIMS.jiba = host=>{
+  const st = {mode:"mag", v:2, B:.1, m:2, q:1, E:2, I1:3, I2:3};
+  const seg = segs(host,"図の種類",[["mag","磁場の中の粒"],["elec","電場の中の粒"],["wire","2本の電流"]],m=>{ st.mode = m; pl.set(0); build(); });
+  const L = lab(host,232,"電気を持った粒が、磁場や電場の中で動く図"), top = L.g(), way = L.line(C.yl,1.6,{"stroke-dasharray":"4 5",opacity:.7}), done = L.line(C.yl,2.8), vA = L.arrow(C.bl), fA = L.arrow(C.pk), fB = L.arrow(C.pk), ball = L.g(), bc = sv("circle",{r:9,stroke:"#17232f","stroke-width":1.5},ball), bt = L.text(0,5,"",{"text-anchor":"middle","font-weight":700,"font-size":14,c:"#17232f"},ball);
+  // m:u, v:10⁵m/s, B:T, E:kV/m。長さは cm、時間は μs
+  const e = 1.602e-19, u = 1.661e-27;
+  const rad = ()=> st.m*u*st.v*1e5/(e*st.B)*100, per = ()=> 2*Math.PI*st.m*u/(e*st.B)*1e6, acc = ()=> st.q*e*st.E*1e3/(st.m*u);
+  const SC = 11, X0 = 40, Y0 = 116;
+  const posM = t=>{ const r = rad()*SC, a = 2*Math.PI*t/per(); return [170+r*Math.sin(a), Y0+st.q*r*Math.cos(a), a, r]; };  // 奥向きの磁場なので、右へ動く＋の粒は上へ曲がる
+  const posE = t=>{ const T = t*1e-6, x = st.v*1e5*T*100, y = acc()*T*T/2*100; return [X0+20+x*24, Y0+y*24]; };
+  const tE = ()=> .10/(st.v*1e5)*1e6, hitE = ()=> Math.min(tE(), Math.sqrt(2*.034/Math.abs(acc()))*1e6);
+  const end = ()=> st.mode==="mag" ? per() : st.mode==="elec" ? hitE() : 1;
+  function build(){
+    seg.set(st.mode); top.textContent = ""; kM.hidden = st.mode==="wire"; kW.hidden = !kM.hidden; ball.style.display = way.style.display = done.style.display = st.mode==="wire"?"none":""; kB.hidden = st.mode!=="mag"; kE.hidden = st.mode!=="elec"; bsP.hidden = st.mode==="wire";
+    bc.setAttribute("fill",st.q>0?"#ff8f8f":"#8fc7ff"); bt.textContent = st.q>0?"＋":"−";
+    if(st.mode==="mag"){
+      sv("rect",{x:4,y:4,width:352,height:224,rx:8,fill:"rgba(159,216,255,.07)",stroke:"rgba(159,216,255,.5)"},top);
+      for(let x=22;x<350;x+=32) for(let y=22;y<226;y+=31) L.line("rgba(159,216,255,.5)",1.3,{},top).to(`M${x-3} ${y-3}l6 6M${x+3} ${y-3}l-6 6`);
+      L.text(12,222,"× は、紙の奥へ向かう磁場",{"font-size":11,c:C.bl},top);
+      way.to("M"+range(0,per(),90).map(t=> posM(t).slice(0,2).map(n=>n.toFixed(1)).join(" ")).join("L"));
+    }else if(st.mode==="elec"){
+      sv("rect",{x:60,y:24,width:240,height:9,fill:"#e9b3a2"},top); sv("rect",{x:60,y:199,width:240,height:9,fill:"#a9c4ea"},top);
+      L.text(180,18,"＋ の板",{"text-anchor":"middle","font-size":11.5},top); L.text(180,222,"− の板",{"text-anchor":"middle","font-size":11.5},top);
+      for(let x=80;x<300;x+=40) L.line("rgba(159,216,255,.5)",1.4,{},top).to(`M${x} 38V194m-4 -6l4 6l4 -6`); L.text(306,120,"電場",{"font-size":11.5,c:C.bl},top);
+      way.to("M"+range(0,hitE(),60).map(t=> posE(t).map(n=>n.toFixed(1)).join(" ")).join("L"));
+    }else{
+      const s1 = 1, s2 = Math.sign(st.I2), a = st.I1*Math.abs(st.I2)*2.6;
+      [[120,s1,st.I1],[240,s2,Math.abs(st.I2)]].forEach(([x,s,I])=>{ L.line("#e9a06a",7,{},top).to(`M${x} 14V206`); L.line(C.yl,3.4,{},top).to(s>0?`M${x} 60V28m-6 9l6 -9l6 9`:`M${x} 160V192m-6 -9l6 9l6 -9`); L.text(x,224,"電流 "+I+" A",{"text-anchor":"middle","font-weight":700,c:C.yl},top); });
+      // 左の電流が、右の導線の場所に作る磁場（右ねじ。上向きの電流の右側は紙の奥）
+      for(let y=50;y<200;y+=36) L.line(C.bl,1.8,{},top).to(`M${262} ${y-4}l8 8M${270} ${y-4}l-8 8`);
+      L.text(276,116,"左の電流が",{"font-size":10.5,c:C.bl},top); L.text(276,130,"作る磁場（奥）",{"font-size":10.5,c:C.bl},top);
+      fA(234,96,234-s2*(14+a),96,"",0,0); fB(126,96,126+s2*(14+a),96,"",0,0); vA(0,0,0,0);
+      const F = 2e-7*st.I1*Math.abs(st.I2)/.1; L.say(`<p>${s2>0?"同じ向きの電流 → <b>引き合う</b>":"逆向きの電流 → <b>しりぞけ合う</b>"}。2本が受ける力は、いつも同じ大きさで逆向き。</p><p>10 cm はなれた時、1 m あたり <b>${sig(F)}</b> N</p>`); return;
+    }
+    fB(0,0,0,0); pl.show();
+  }
+  const paint = t=>{
+    if(st.mode==="wire") return;
+    const M = st.mode==="mag", p = M?posM(t):posE(t); ball.setAttribute("transform",`translate(${p[0]} ${p[1]})`);
+    done.to(t>0 ? "M"+range(0,t,80).map(s=> (M?posM(s):posE(s)).slice(0,2).map(n=>n.toFixed(1)).join(" ")).join("L") : "");
+    if(M){
+      const [x,y,a,r] = p, vx = Math.cos(a), vy = -st.q*Math.sin(a), k = 22+st.v*12; vA(x,y,x+vx*k,y+vy*k,"速度");
+      const cx = 170, cy = Y0, n = Math.hypot(cx-x,cy-y)||1, f = 16+st.v*st.B*36; fA(x,y,x+(cx-x)/n*f,y+(cy-y)/n*f,"力",4,14);
+      L.say(`<p>力はいつも速度と<b>直角</b>。だから速さは変わらず、向きだけ変わって円になる。</p><p>半径 <var>r</var> = <var>mv</var>/<var>qB</var> = <b>${sig(rad())}</b> cm　1周の時間 <var>T</var> = 2π<var>m</var>/<var>qB</var> = <b>${sig(per())}</b> μs</p>`);
+    }else{
+      const s = Math.sign(acc()); vA(p[0],p[1],p[0]+22+st.v*12,p[1],"横の速さ"); fA(p[0],p[1],p[0],p[1]+s*(14+st.E*7),"力",6,s*4);
+      const y = (p[1]-Y0)/24; L.say(`<p>力はいつも<b>電場の向き</b>（${st.q>0?"＋の粒は電場と同じ":"−の粒は電場と逆"}）。横は一定の速さ、たては加速。投げたボールと同じ放物線になる。</p><p>たてにずれた長さ <b>${f1(Math.abs(y))}</b> cm　加速度 <b>${sig(Math.abs(acc()))}</b> m/s²</p>`);
+    }
+  };
+  const kM = el("div"), bsP = el("div"), kB = el("div"), kE = el("div"), kW = el("div"); host.append(kM,kW); kM.append(bsP);
+  const pl = player(bsP,{end,paint,rate:()=> end()/3});
+  const re = ()=>{ pl.set(0); build(); };
+  const k0 = knobs(kM, st, {v:["速さ <var>v</var>",1,3,.5,v=>v+"×10⁵ m/s"], m:["質量 <var>m</var>",1,3,1,v=>"水素の"+v+"倍"]}, re); kM.append(kB,kE);
+  const k1 = knobs(kB, st, {B:["磁場 <var>B</var>",.1,.3,.1,v=>v.toFixed(1)+" T"]}, re), k2 = knobs(kE, st, {E:["電場 <var>E</var>",1,6,1,v=>v+"×10³ V/m"]}, re);
+  const qb = el("div","sbtns"); qb.append(btn("","粒の＋と−をかえる",()=>{ st.q *= -1; re(); })); kM.append(qb);
+  const k3 = knobs(kW, st, {I1:["左の電流",1,5,1,v=>v+" A 上向き"], I2:["右の電流",-5,5,2,v=>Math.abs(v)+" A "+(v>0?"上向き":"下向き")]}, build);
+  const set = o=>{ Object.assign(st,{mode:"mag",v:2,B:.1,m:2,q:1,E:2,I1:3,I2:3},o); k0(); k1(); k2(); k3(); pl.set(0); build(); if(o.t) pl.set(o.t*end()); };
+  set({}); return {set, stop:pl.stop};
+};
+add("jiba", {sim:"jiba", sub:"電気を持った粒を飛ばして、曲がり方を見る",
+do:[
+ {t:"磁場の中では円になる", set:{t:.2}, q:`＋の電気を持った粒を、磁場の中へ右向きに飛ばす。**▶ 動かす**を押そう。
+  力の矢印と、速度の矢印の間の角度は何度？ 速さは変わる？`, a:"いつも 90°。速さは変わらない", why:`磁場から受ける力（ローレンツ力）は、いつも動く向きと直角。前にも後ろにも押さないので、仕事は 0。だから速さは変わらない。
+  向きだけが変わり続けて、円をえがくよ。`},
+ {t:"速さを変えると1周の時間は？", set:{v:3}, q:`速さを 3×10⁵ m/s にした。2×10⁵ m/s の時とくらべて、円の半径と1周の時間はどうなる？`, a:"半径は1.5倍。1周の時間は同じ", why:`半径は {r} = {mv}/{qB} なので、速さに比例する。
+  でも、1周の長さも同じ割合で長くなる。だから1周の時間は {T} = 2π{m}/{qB} で、**速さに関係しない**。これは共テでもよく聞かれる。`},
+ {t:"電場の中では？", set:{mode:"elec",t:.5}, q:`こんどは、上下の板の間の電場の中へ飛ばす。磁場の時と、通り道の形はどうちがう？`, a:"円ではなく、放物線になる", why:`電場の力は、いつも同じ向き・同じ大きさ。重力の中でボールを横に投げたのと同じだね。
+  こちらは力の向きに動くので、電場が仕事をして、粒は**速くなる**。`},
+ {t:"2本の電流", set:{mode:"wire",I2:3}, q:`2本の導線に、同じ向きの電流を流した。力はどちら向き？ 右の電流を下向きに変えると？`, a:"同じ向きは引き合い、逆向きはしりぞけ合う", why:`左の電流が作る磁場は、右の導線の場所では紙の奥向き（右ねじの法則）。
+  その中を上向きの電流が流れると、左向きの力を受ける。おたがいに同じことがおきるので、引き合うよ。磁石の「同じ極はしりぞけ合う」とは逆だね。`}],
+learn:[
+ {t:"電流は磁場を作る", h:`右手の親指を電流の向きに向けると、にぎった指の向きが磁場の向き（**右ねじの法則**）。
+  | 形 | 磁場の強さ |
+  | まっすぐな導線（きょり {r}） | {H} = [[{I}|2π{r}]] |
+  | 円形の導線の中心（半径 {r}） | {H} = [[{I}|2{r}]] |
+  | ソレノイド（1 m に {n} 回まき） | {H} = {n}{I} |
+  磁束密度 {B} は　{B} = {μ}{H}。{μ} は透磁率といい、まわりの物で決まる。`},
+ {t:"電流が磁場から受ける力", set:{mode:"wire"}, h:`磁場 {B} に垂直に置いた長さ {L} の導線に、電流 {I} が流れると、
+  = {F} = {I}{B}{L}
+  # 向きは左手で
+  左手の中指を電流、人さし指を磁場に向けると、親指が力の向き（フレミングの左手の法則）。**中指から「電・磁・力」**の順。
+  磁場となす角が {θ} なら　{F} = {I}{B}{L} sin {θ}。平行なら力は 0。`},
+ {t:"ローレンツ力と円運動", set:{t:.2}, h:`電流の正体は、動く電気の粒。だから粒1つも磁場から力を受ける。
+  = {f} = {q}{v}{B}
+  向きは左手の法則で、中指を**＋の粒の動く向き**に。−の粒（電子）なら、動く向きと逆に中指を向ける。
+  # 円の半径を出す
+  1. 力はいつも速度と直角なので、これが円運動の向心力になる。
+  2. 運動方程式　{m}[[{v}²|{r}]] = {q}{v}{B}
+  3. {r} について解く　{r} = [[{m}{v}|{q}{B}]]
+  4. 1周の時間は　{T} = [[2π{r}|{v}]] = [[2π{m}|{q}{B}]]
+  ! 大事：{T} に {v} も {r} も入っていない。速い粒は大きい円、おそい粒は小さい円だけど、1周の時間は同じ。`},
+ {t:"電場と磁場をくらべる", set:{mode:"elec",t:.5}, h:`| | 電場 {E} | 磁場 {B} |
+  | 力の大きさ | {q}{E} | {q}{v}{B} |
+  | 力の向き | 電場の向き（−なら逆） | 速度とも磁場とも直角 |
+  | 止まっている粒 | 力を受ける | 受けない |
+  | 仕事 | する（速さが変わる） | しない（速さは同じ） |
+  | 道すじ | 放物線 | 円 |
+  # 両方をかけて、まっすぐ進ませる
+  電場の力と磁場の力を逆向きにしてつりあわせると、{q}{E} = {q}{v}{B} だから
+  = {v} = [[{E}|{B}]]
+  この速さの粒だけが、まっすぐ進む。粒の速さをそろえる装置に使われているよ。`}],
+qs:[
+ {lv:"A", two:1, q:`磁束密度 0.20 T の磁場に垂直に置いた長さ 0.50 m の導線に、3.0 A の電流を流した。導線が受ける力は何 N か。`, ch:["0.10 N","0.30 N","1.2 N","30 N"], a:1, why:["{F} = {I}{B}{L} を使う。","3.0×0.20×0.50","= 0.30 N。"], no:["{B}×{L} だけ。電流をかけていない。","","{L} をかけずに割っている。","けたがずれている。"]},
+ {lv:"A", q:`一様な磁場の中で円運動をしている荷電粒子について、正しいものを選べ。`, ch:["磁場が粒子に仕事をするので、だんだん速くなる。","力はいつも速度と同じ向きにはたらく。","速さは一定で、力は円の中心を向く。","磁場を強くすると、円は大きくなる。"], a:2, why:["ローレンツ力は、いつも速度と直角。","直角な力は仕事をしないので、速さは変わらない。","向きだけ変わるので円になり、力は円の中心を向く（向心力）。"], no:["力と動く向きが直角なので、仕事は 0。","同じ向きなら、まっすぐ速くなる。円にはならない。","","{r} = {mv}/{qB}。{B} が大きいほど、円は小さくなる。"], sim:{t:.2}},
+ {lv:"B", q:`同じ磁場の中に、質量 {m} で速さ 2{v} の粒子Aと、質量 2{m} で速さ {v} の粒子Bを、磁場に垂直に入れた。電気量は同じである。円の半径と、1周の時間をくらべた文として正しいものを選べ。`, ch:["半径も1周の時間も、AとBで同じ。","半径は同じで、1周の時間はBのほうが長い。","半径はAのほうが大きく、1周の時間は同じ。","半径はAのほうが大きく、1周の時間はBのほうが長い。"], a:1, why:["半径は　{r} = {mv}/{qB}。","A は {m}×2{v} = 2{mv}、B は 2{m}×{v} = 2{mv}。同じなので、半径も同じ。","1周の時間は　{T} = 2π{m}/{qB}。質量だけで決まる。","B の質量は A の2倍なので、1周の時間も2倍。","同じ大きさの円を、A は速く、B はゆっくり回る、と考えても合う。"], no:["円の大きさは同じでも、回る速さがちがう。","","{mv} は、どちらも 2{mv}。","1周の時間は合っている。半径は、{v} だけでなく {m} もかけてくらべる。"], sim:{v:2,m:2}},
+ {lv:"B", q:`＋の電気を持った粒子が、右向きに進んでいる。そこに、紙の<b>手前向き</b>の一様な磁場をかけた。粒子がはじめに曲がる向きはどちらか。`, two:1, ch:["紙の上のほうへ","紙の下のほうへ","紙の奥へ","曲がらない"], a:1, why:["左手を使う。中指を電流の向き（＋の粒の動く向き＝右）に向ける。","人さし指を磁場の向き（手前）に向ける。","すると、親指は下を向く。これが力の向き。","うごく図は「奥向き」の磁場なので、上へ曲がる。向きが逆だから、こちらは下。"], no:["磁場が奥向きの時の答え。または、−の粒の時の答え。","","力は磁場とも直角なので、奥や手前にはならない。","磁場に垂直に動いているので、必ず力を受ける。"]},
+ {lv:"H", q:`速さのちがう＋の粒子がたくさん、右向きに飛んでくる。下向きの電場 {E} と、紙の奥向きの磁場 {B} を同時にかけた所を通すと、まっすぐ進む粒子があった。この粒子より<b>速い</b>粒子はどうなるか。`, ch:["まっすぐ進む。どの速さの粒子も同じ。","上へ曲がる。磁場の力のほうが大きくなるから。","下へ曲がる。電場の力のほうが大きくなるから。","下へ曲がる。磁場の力のほうが大きくなるから。"], a:1, why:["＋の粒が受ける電場の力は、下向きに {q}{E}。速さに関係しない。","磁場の力は、中指を右、人さし指を奥に向けると、親指が上。だから上向きに {q}{v}{B}。","まっすぐ進むのは　{q}{E} = {q}{v}{B}、つまり {v} = {E}/{B} の粒子。","それより速いと {q}{v}{B} のほうが大きくなるので、上へ曲がる。"], no:["磁場の力は速さで変わる。つりあうのは1つの速さだけ。","","電場の力は、速さが変わっても同じ。","磁場の力の向きは上。"]},
+ {lv:"H", two:1, q:`電圧 {V} で静止の状態から加速した粒子（質量 {m}、電気量 {q}）を、磁束密度 {B} の磁場に垂直に入れると、半径 {r} の円をえがいた。電圧を4倍にすると、半径は何倍になるか。`, ch:["[[1|2]] 倍","√2 倍","2 倍","4 倍"], a:2, why:["電場がした仕事が、運動エネルギーになる　{q}{V} = ½{m}{v}²。","速さは　{v} = √(2{q}{V}/{m})。{V} が4倍なら、√4 = 2倍。","半径は　{r} = {mv}/{qB}。{v} に比例する。","だから半径も 2倍。"], no:["電圧を上げると速くなるので、円は大きくなる。","電圧が2倍の時の答え。","","{v} は {V} に比例しない。{v}² が {V} に比例する。"]}]});
+
+/* ---- 物理：電場と電位 ---- */
+SIMS.denba = host=>{
+  const st = {q1:1,q2:-1,x:200,y:60};
+  const L = lab(host,344,"2つの電気のまわりの等電位線と電場"), W = 360, H = 200, P1 = [115,100], P2 = [245,100], cm = .5; // 1px = 0.5cm、電気量は ×10⁻⁹ C
+  const bg = L.g(), chg = L.g(), eA = L.arrow(C.pk), tp = L.g(); sv("circle",{r:16,fill:"transparent"},tp); sv("circle",{r:6,fill:C.yl,stroke:"#17232f","stroke-width":1.5},tp); sv("circle",{r:10,fill:"none",stroke:C.yl,"stroke-width":1.5,"stroke-dasharray":"3 3"},tp);
+  const G = L.graph({x:40,y:232,w:306,h:92,X:[0,360],Y:[-90,90],yt:[-60,0,60],yl:"まん中の線にそった電位 [V]（電気の坂道）",xl:"",fy:v=>minus(v)}), cv = G.curve(C.ok), gd = G.dot();
+  const R = (x,y,p)=> Math.max(4,Math.hypot(x-p[0],y-p[1]))*cm/100, V = (x,y)=> 9*st.q1/R(x,y,P1)+9*st.q2/R(x,y,P2);
+  const E = (x,y)=>{ let ex = 0, ey = 0; [[st.q1,P1],[st.q2,P2]].forEach(([q,p])=>{ const r = R(x,y,p), k = 9*q/r/r, n = Math.hypot(x-p[0],y-p[1])||1; ex += k*(x-p[0])/n; ey += k*(y-p[1])/n; }); return [ex,ey]; };
+  const field = ()=>{
+    bg.textContent = chg.textContent = ""; sv("rect",{x:2,y:2,width:356,height:H-4,rx:8,fill:"rgba(12,38,31,.4)",stroke:"rgba(244,247,242,.35)"},bg);
+    const s = 5, nx = W/s, ny = H/s, v = []; for(let j=0;j<=ny;j++){ v.push([]); for(let i=0;i<=nx;i++) v[j].push(V(i*s,j*s)); }
+    for(const lv of [-100,-70,-50,-35,-25,-17,-10,-5,0,5,10,17,25,35,50,70,100]){
+      let d = ""; for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a = v[j][i]-lv, b = v[j][i+1]-lv, c = v[j+1][i+1]-lv, e = v[j+1][i]-lv, p = [];
+        if(a*b<0) p.push([i+a/(a-b),j]); if(b*c<0) p.push([i+1,j+b/(b-c)]); if(c*e<0) p.push([i+e/(e-c),j+1]); if(e*a<0) p.push([i,j+a/(a-e)]);
+        for(let k=0;k+1<p.length;k+=2) d += `M${(p[k][0]*s).toFixed(1)} ${(p[k][1]*s).toFixed(1)}L${(p[k+1][0]*s).toFixed(1)} ${(p[k+1][1]*s).toFixed(1)}`; }
+      if(d) L.line(lv>0?"#ff9f9f":lv<0?"#8fc7ff":"#f4f7f2",1.3,{opacity:.85},bg).to(d);
+    }
+    [[st.q1,P1],[st.q2,P2]].forEach(([q,p])=>{ if(!q) return; sv("circle",{cx:p[0],cy:p[1],r:9+Math.abs(q)*2,fill:q>0?"#ff8f8f":"#8fc7ff",stroke:"#17232f","stroke-width":1.5},chg); L.text(p[0],p[1]+5,(q>0?"＋":"−")+(Math.abs(q)>1?Math.abs(q):""),{"text-anchor":"middle","font-weight":700,c:"#17232f"},chg); });
+    cv(range(0,360,240).map(x=>[x,V(x,100)]));
+  };
+  const paint = ()=>{
+    const {x,y} = st; tp.setAttribute("transform",`translate(${x} ${y})`); const [ex,ey] = E(x,y), n = Math.hypot(ex,ey), v = V(x,y), k = n<1?0:Math.min(62,14+n/6); eA(x,y,x+ex/(n||1)*k,y+ey/(n||1)*k,k?"電場":""); gd(x,V(x,100));
+    L.say(`<p>黄色の点の電位 <b>${Math.round(v)===0?0:minus(Math.round(v))}</b> V　電場の強さ <b>${sig(n)}</b> V/m</p><p>電場の矢印は、等電位線と<b>直角</b>に、電位の高いほうから低いほうへ向く。</p>`);
+  };
+  const move = ev=>{ const r = L.svg.getBoundingClientRect(), k = Math.min(r.width/360,r.height/344), ox = r.left+(r.width-360*k)/2, oy = r.top+(r.height-344*k)/2; st.x = clamp(Math.round((ev.clientX-ox)/k),12,348); st.y = clamp(Math.round((ev.clientY-oy)/k),12,188); kx(); paint(); };
+  tp.style.cursor = "grab"; tp.style.touchAction = "none"; tp.onpointerdown = ev=>{ ev.preventDefault(); tp.setPointerCapture(ev.pointerId); tp.onpointermove = move; }; tp.onpointerup = tp.onpointercancel = ()=>{ tp.onpointermove = null; };
+  L.cap("赤い線は電位がプラス、青い線はマイナスの所。黄色の点は、指で動かせるよ。");
+  const kq = knobs(host, st, {q1:["左の電気",-2,2,1,v=>v===0?"なし":(v>0?"＋":"−")+Math.abs(v)+"×10⁻⁹ C"], q2:["右の電気",-2,2,1,v=>v===0?"なし":(v>0?"＋":"−")+Math.abs(v)+"×10⁻⁹ C"]}, ()=>{ field(); paint(); });
+  const kx = knobs(host, st, {x:["点の左右",12,348,1,()=>""], y:["点の上下",12,188,1,()=>""]}, paint);
+  const set = o=>{ Object.assign(st,{q1:1,q2:-1,x:200,y:60},o); kq(); kx(); field(); paint(); }; set({}); return {set, stop(){}};
+};
+add("denba", {sim:"denba",
+do:[
+ {t:"等電位線と電場の向き", set:{x:180,y:50}, q:`左が＋、右が−。黄色の点を動かして、ピンクの矢印（電場）の向きを見よう。
+  電場の矢印と、線（等電位線）の間の角度は？`, a:"どこでも直角", why:`同じ線の上は、電位が同じ（＝同じ高さ）。地図の等高線と同じだね。
+  電場は「一番急に下る向き」なので、等高線と直角。電位の高い＋から、低い−へ向く。`},
+ {t:"線がこみ合う所は？", set:{x:150,y:100}, q:`点を＋のすぐ近くと、遠くに動かしてくらべよう。
+  線がせまくなっている所と、広い所では、電場はどちらが強い？`, a:"線がせまい所のほうが強い", why:`せまい＝短いきょりで電位が大きく変わる＝坂が急。
+  電場の強さは「1 m あたり何 V 変わるか」なので、坂が急なほど強いよ。`},
+ {t:"電位が 0 なら、電場も 0？", set:{q1:1,q2:-1,x:180,y:100}, q:`＋と−のちょうどまん中に点を置いた。電位は 0 V。では、電場も 0 になっている？`, a:"0 ではない", why:`下のグラフを見ると、まん中は「高さが 0 で、かたむきは急」な所。
+  電位は**高さ**、電場は**かたむき**。高さが 0 でも、かたむきは 0 とは限らない。共テでとてもまちがえやすい所だよ。`},
+ {t:"同じ＋を2つ置く", set:{q1:1,q2:1,x:180,y:100}, q:`右も＋にした。まん中の電場と電位は、それぞれどうなった？`, a:"電場は 0、電位は 0 ではない", why:`左の＋からの電場は右向き、右の＋からは左向き。同じ大きさなので、打ち消し合って 0。
+  電位には向きがなく、ただのたし算。＋と＋で、高くなっている。さっきと逆の結果だね。`}],
+learn:[
+ {t:"電気の力と電場", h:`2つの電気の間には、力がはたらく（**クーロンの法則**）。
+  = {F} = {k} [[{q_1}{q_2}|{r}²]]　　{k} = 9.0×10⁹ N·m²/C²
+  同じ種類はしりぞけ合い、ちがう種類は引き合う。きょりが2倍なら、力は 1/4。
+  # 電場は「＋1 C を置いた時の力」
+  = {F} = {q}{E}
+  電気量 {Q} からきょり {r} の所の電場は
+  = {E} = {k} [[{Q}|{r}²]]
+  向きは、＋からは出ていく向き、−へは入る向き。`},
+ {t:"電位は「電気の高さ」", set:{q1:1,q2:0,x:200,y:100}, h:`＋の電気は、電位の高い所から低い所へ、坂をころがるように力を受ける。
+  電気量 {Q} からきょり {r} の所の電位は
+  = {V} = {k} [[{Q}|{r}]]
+  - 電場は {r}² で割る。電位は {r} で割る。
+  - 電位には**向きがない**。＋の電気なら＋、−の電気なら−。
+  ! 重ねる時：電場は矢印のたし算（向きを考える）。電位は数のたし算（＋と−だけ）。`},
+ {t:"電位と仕事", h:`＋{q} の電気を、電位が {V} だけ高い所へ運ぶには
+  = {W} = {q}{V}
+  の仕事がいる。重い物を高い所へ持ち上げるのと同じ。
+  - 等電位線にそって動かす → 高さが同じなので、仕事は 0。
+  - 遠回りしても、近道しても、始めと終わりが同じなら仕事は同じ。
+  落ちる時は、その分が運動エネルギーになる。電圧 {V} で加速すると
+  = ½{m}{v}² = {q}{V}`},
+ {t:"一様な電場", h:`2まいの金属板の間は、どこでも電場の強さと向きが同じ。これを**一様な電場**という。
+  = {V} = {E}{d}
+  1. 電位–位置グラフは、まっすぐな坂になる。
+  2. その坂のかたむきの大きさが、電場の強さ {E}。
+  3. だから、単位は V/m（N/C と同じ）。
+  # 金属の中は？
+  金属の中では電気が自由に動ける。電場があれば動いて打ち消すので、
+  - 金属の中の電場は **0**
+  - 金属は全体が**同じ電位**
+  ! 共テでは：等電位線の図から「電場が一番強い所」をえらぶ問題がよく出る。線の間が一番せまい所をさがそう。`}],
+qs:[
+ {lv:"A", two:1, q:`間かく 0.020 m の2まいの金属板に 100 V の電圧をかけた。間にできる一様な電場の強さは何 V/m か。`, ch:["2.0 V/m","50 V/m","2.0×10³ V/m","5.0×10³ V/m"], a:3, why:["{V} = {E}{d} より　{E} = {V}/{d}。","100 ÷ 0.020 = 5000","5.0×10³ V/m。"], no:["かけ算をしている。","0.020 を 2.0 として計算している。","割り算の計算ちがい。","",]},
+ {lv:"A", q:`等電位線と電場について、正しいものを選べ。`, ch:["電場の向きは、等電位線にそう向きである。","電場は、電位の低いほうから高いほうへ向く。","等電位線の間がせまい所ほど、電場が強い。","等電位線にそって電気を運ぶと、必ず仕事が必要になる。"], a:2, why:["等電位線は、地図の等高線と同じ。","線の間がせまいほど坂が急で、電場が強い。","電場は線と直角で、高いほうから低いほうへ向く。"], no:["直角になる。","逆。高いほうから低いほうへ向く。","","同じ電位（同じ高さ）なので、仕事は 0。"], sim:{x:150,y:100}},
+ {lv:"B", two:1, q:`点Aに +{Q}、点Bに +4{Q} の点電荷が、30 cm はなれて置いてある。AとBを結ぶ線の上で、電場が 0 になるのは、点Aから何 cm の所か。`, ch:["6.0 cm","10 cm","15 cm","20 cm"], a:1, why:["＋どうしの間では、A からの電場と B からの電場が逆向き。だから、間のどこかで打ち消し合う。","A からのきょりを {x} [cm] とすると、B からは 30 − {x}。","[[{Q}|{x}²]] = [[4{Q}|(30 − {x})²]]","両方の √ をとると　[[1|{x}]] = [[2|30 − {x}]]","30 − {x} = 2{x}　→　{x} = 10 cm。","電気が小さい A に近い所、というのも感覚と合う。"], no:["電気量の比 1:4 で、そのまま分けた答え。電場は {r}² で割るので、比は √ で 1:2 になる。","","まん中では、4{Q} のほうの電場が4倍強い。","B に近い所では、もっと B の電場が強い。"]},
+ {lv:"B", q:`＋の点電荷 +{Q} と −の点電荷 −{Q} の、ちょうどまん中の点について正しいものを選べ。電位は、とても遠い所を 0 とする。`, ch:["電場も電位も 0 である。","電場は 0 だが、電位は 0 ではない。","電場は 0 ではないが、電位は 0 である。","電場も電位も 0 ではない。"], a:2, why:["電位は数のたし算。+{kQ}/{r} と −{kQ}/{r} で、ちょうど 0。","電場は矢印のたし算。＋から出る向きと、−へ入る向きは、どちらも「＋から−へ」。","同じ向きなので、強め合って 0 にはならない。"], no:["電場は打ち消し合わない。向きが同じ。","両方とも＋の時の答え。","","電位は＋と−で打ち消し合う。"], sim:{q1:1,q2:-1,x:180,y:100}},
+ {lv:"B", two:1, q:`一様な電場の中で、電位が 50 V の点から 20 V の点まで、+2.0×10⁻⁶ C の電気をゆっくり運んだ。静電気力（電場の力）がした仕事は何 J か。`, ch:["−6.0×10⁻⁵ J","6.0×10⁻⁵ J","1.0×10⁻⁴ J","1.4×10⁻⁴ J"], a:1, why:["電位の差は　50 − 20 = 30 V。","仕事の大きさは　{q}{V} = 2.0×10⁻⁶×30 = 6.0×10⁻⁵ J。","＋の電気が、高い所から低い所へ動いた。電場の力の向きに動いたので、仕事は＋。"], no:["外から支える力がした仕事なら、−になる。聞かれているのは電場の力。","","50 V をそのままかけた答え。使うのは電位の差。","50 と 20 をたしている。"]},
+ {lv:"H", q:`図は、{x} じくにそった電位 {V} のグラフである。＋の電気を持った小さな粒を {x} = 1 m の所に静かに置いた。粒の動きとして正しいものを選べ。ほかの力ははたらかない。
+  @@PLOT@@`, ch:["動かない。","{x} が増える向きに、4 m の所まで一定の加速度で動く。","{x} が増える向きに動き、2 m から 3 m の間では速さが変わらない。","{x} がへる向きに動く。"], a:2, why:["電場は、電位のグラフのかたむきと逆の向き。「坂を下る向き」に力がはたらく。","1〜2 m は、右へ下る坂。だから右へ加速する。","2〜3 m は水平。かたむき 0 なので電場も 0。力がはたらかず、速さは変わらない（等速直線運動）。","3〜4 m は、また下る坂なので加速する。"], no:["1 m の所は坂のとちゅう。力がはたらく。","2〜3 m は坂がないので、加速しない。","","＋の電気は、電位の低いほうへ動く。右のほうが低い。"]}]});
+UNITS.denba.qs[5].q = UNITS.denba.qs[5].q.replace("@@PLOT@@", plot({x:[0,4],y:[0,30],xt:[0,1,2,3,4],yt:[0,10,20,30],xl:"x [m]",yl:"電位 V [V]",alt:"0mから2mで30Vから15Vに下がり、3mまで水平、4mで0Vになるグラフ",lines:[{p:[[0,30],[2,15],[3,15],[4,0]],c:"#8ef0a7"}]}));
+
+/* ---- 物理：電流と回路 ---- */
+SIMS.kairo = host=>{
+  const st = {par:false,E:6,r:0,R1:10,R2:20};
+  const seg = segs(host,"つなぎ方",[[false,"直列（1本道）"],[true,"並列（分かれ道）"]],m=>{ st.par = m; build(); });
+  const L = lab(host,318,"電池と2つの抵抗の回路と、電位の高さの図"), wire = L.line(C.ink,2.4), part = L.g(), dots = L.g(), tx = L.g();
+  const G = L.graph({x:34,y:202,w:314,h:92,X:[0,10],Y:[0,9],yt:[0,3,6,9],yl:"電位の高さ [V]（電池で上がり、抵抗で下がる）",xl:""}), c1 = G.curve(C.yl), c2 = G.curve(C.pk), gt = L.g();
+  const now = ()=>{ const R = st.par ? st.R1*st.R2/(st.R1+st.R2) : st.R1+st.R2, I = st.E/(R+st.r), V = I*R; return st.par ? {R,I,V,I1:V/st.R1,I2:V/st.R2,V1:V,V2:V} : {R,I,V,I1:I,I2:I,V1:I*st.R1,V2:I*st.R2}; };
+  // 回路の道（点の動く道すじ）
+  const PA = [[50,150],[50,30],[320,30],[320,150],[50,150]], P1 = [[50,150],[50,30],[200,30],[200,150],[50,150]], P2 = [[50,150],[50,30],[320,30],[320,150],[50,150]];
+  const at = (P,s)=>{ for(let i=1;i<P.length;i++){ const l = Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); if(s<=l) return [P[i-1][0]+(P[i][0]-P[i-1][0])*s/l,P[i-1][1]+(P[i][1]-P[i-1][1])*s/l]; s -= l; } return P[0]; };
+  const len = P=> P.slice(1).reduce((t,p,i)=> t+Math.hypot(p[0]-P[i][0],p[1]-P[i][1]),0);
+  let D = [];
+  const lamp = (x,y,P,n)=>{ const b = clamp(P/2.4,.04,1); sv("circle",{cx:x,cy:y,r:13+b*16,fill:`rgba(255,226,122,${(b*.28).toFixed(2)})`},part); sv("circle",{cx:x,cy:y,r:14,fill:`rgba(255,226,122,${b.toFixed(2)})`,stroke:C.ink,"stroke-width":2.2},part); L.line(b>.5?"#17232f":C.ink,2,{},part).to(`M${x-9.5} ${y-9.5}l19 19M${x+9.5} ${y-9.5}l-19 19`); };
+  function build(){
+    seg.set(st.par); const o = now(); part.textContent = tx.textContent = dots.textContent = gt.textContent = "";
+    wire.to(st.par ? "M50 104V30H320V150H50V120M200 30V150" : "M50 104V30H320V150H50V120");
+    sv("rect",{x:34,y:104,width:32,height:16,fill:"#1f4c40"},part); L.line(C.ink,2.4,{},part).to("M32 104H68"); L.line(C.ink,5,{},part).to("M41 118H59"); L.text(14,100,"＋",{c:"#ff8f8f"},tx); L.text(72,116,"電池 "+st.E+" V",{"font-size":11.5},tx); if(st.r) L.text(72,130,"中の抵抗 "+st.r+" Ω",{"font-size":10.5,c:C.bl},tx);
+    const A = st.par ? [200,90] : [185,30], B = [320,90]; lamp(...A,o.V1*o.I1); lamp(...B,o.V2*o.I2);
+    L.text(A[0]+(st.par?-20:0),A[1]+(st.par?-18:36),"A "+st.R1+" Ω",{"text-anchor":st.par?"end":"middle","font-weight":700},tx); L.text(A[0]+(st.par?-20:0),A[1]+(st.par?32:50),sig(o.I1)+" A",{"text-anchor":st.par?"end":"middle",c:C.yl},tx);
+    L.text(296,B[1]-18,"B "+st.R2+" Ω",{"text-anchor":"end","font-weight":700},tx); L.text(296,B[1]+28,sig(o.I2)+" A",{"text-anchor":"end",c:C.yl},tx);
+    D = []; const put = (P,I,c)=>{ const n = 12; for(let i=0;i<n;i++) D.push({P,I,s:len(P)*i/n,e:sv("circle",{r:3.6,fill:c},dots)}); };
+    if(st.par){ put(P1,o.I1,C.yl); put(P2,o.I2,C.pk); }else put(PA,o.I,C.yl);
+    const e = st.E, v = o.V; if(st.par){ c1([[0,0],[1,0],[2,v],[4,v],[5,0],[10,0]]); c2([[2,v],[7.2,v],[8.2,0],[10,0]]); [[4.7,v/2,"A"],[7.9,v/2,"B"]].forEach(([x,y,n])=> L.text(G.X(x)+8,G.Y(y),n+" "+sig(v)+" V",{"font-size":11.5,"font-weight":700},gt)); }
+    else{ c1([[0,0],[1,0],[2,v],[3.6,v],[4.6,v-o.V1],[6.8,v-o.V1],[7.8,0],[10,0]]); c2([]); L.text(G.X(4.3)+4,G.Y(v-o.V1/2)-2,"A "+sig(o.V1)+" V",{"font-size":11.5,"font-weight":700},gt); L.text(G.X(7.5)+4,G.Y(o.V2/2)-2,"B "+sig(o.V2)+" V",{"font-size":11.5,"font-weight":700},gt); }
+    L.text(G.X(1.4),G.Y(0)+16,"電池",{"text-anchor":"middle","font-size":11},gt);
+    L.say(`<p>${st.par?"電圧はどちらも同じ。電流は分かれる：":"電流はどこも同じ。電圧は分かれる："}<b>${st.par?`${sig(o.I1)} + ${sig(o.I2)} = ${sig(o.I)} A`:`${sig(o.V1)} + ${sig(o.V2)} = ${sig(o.V)} V`}</b></p><p>合わせた抵抗 <b>${sig(o.R,3)}</b> Ω　電池の電流 <b>${sig(o.I)}</b> A　電力 A <b>${sig(o.V1*o.I1)}</b> W・B <b>${sig(o.V2*o.I2)}</b> W</p>`);
+    move(0);
+  }
+  const move = dt=> D.forEach(d=>{ const l = len(d.P); d.s = (d.s+dt*(12+d.I*190))%l; const [x,y] = at(d.P,d.s); setA(d.e,{cx:x,cy:y}); });
+  const tick = ticker(move), bs = el("div","sbtns"), run = btn("main","▶ 電気を流す",()=>{ if(tick.on){ tick.stop(); run.textContent = "▶ 電気を流す"; }else{ tick.start(); run.textContent = "❙❙ とめる"; } }); bs.append(run); host.append(bs);
+  const k = knobs(host, st, {E:["電池の電圧",3,9,3,v=>v+" V"], R1:["抵抗A",5,40,5,v=>v+" Ω"], R2:["抵抗B",5,40,5,v=>v+" Ω"], r:["電池の中の抵抗",0,5,1,v=>v+" Ω"]}, build);
+  L.cap("点の速さは電流の大きさ、明るさは電力を表す。");
+  const set = o=>{ Object.assign(st,{par:false,E:6,r:0,R1:10,R2:20},o); k(); build(); }; set({}); return {set, stop:()=> tick.stop()};
+};
+add("kairo", {sim:"kairo", sub:"電気の通り道と、電位の高さを見る（物理基礎も）",
+do:[
+ {t:"直列：どちらが明るい？", set:{}, q:`10 Ω の A と 20 Ω の B を、1本道でつないだ。**▶ 電気を流す**を押そう。
+  電流はどちらが大きい？ 明るいのはどちら？`, a:"電流は同じ。明るいのは 20 Ω の B", why:`1本道なので、どこを通る電気の量も同じ 0.20 A。
+  下のグラフを見ると、B のほうが大きく下がっている。電圧は抵抗に比例して分かれるんだ。電力 {P} = {R}{I}² なので、抵抗が大きい B が明るい。`},
+ {t:"並列：どちらが明るい？", set:{par:true}, q:`同じ2つを、分かれ道でつないだ。こんどはどちらが明るい？`, a:"10 Ω の A", why:`分かれ道では、どちらにも同じ 6 V がかかる。電流は、通りやすい（抵抗が小さい）A に多く流れる。
+  電力 {P} = {V}²/{R} なので、抵抗が小さい A が明るい。直列とは**逆**になるよ。`},
+ {t:"合わせた抵抗", set:{par:true,R1:20,R2:20}, q:`20 Ω と 20 Ω を並列にすると、合わせた抵抗は何 Ω？ 直列にすると？`, a:"並列は 10 Ω、直列は 40 Ω", why:`道が2本になると、全体では流れやすくなる。だから並列の抵抗は、どちらか1つより**小さく**なる。
+  同じ抵抗が2つなら、ちょうど半分だよ。`},
+ {t:"電池の中の抵抗", set:{par:true,R1:10,R2:10,r:3}, q:`本物の電池には、中にも少し抵抗がある。3 Ω にすると、外にかかる電圧は 6 V のまま？`, a:"下がって 3.75 V になる", why:`電流が流れると、電池の中でも電圧が下がる。
+  外の抵抗は 5 Ω、電流は 6÷(5+3) = 0.75 A。中で下がるのは 3×0.75 = 2.25 V。外に出るのは 6 − 2.25 = 3.75 V。
+  電流が大きいほど、外に出る電圧は下がるよ。`}],
+learn:[
+ {t:"電流・電圧・抵抗", h:`- **電流** {I} [A]：1秒に通る電気の量。
+  - **電圧** {V} [V]：電気の「高さの差」。
+  - **抵抗** {R} [Ω]：流れにくさ。
+  = {V} = {R}{I}（オームの法則）
+  # 導線の抵抗
+  = {R} = {ρ} [[{L}|{S}]]
+  長いほど大きく、太いほど小さい。{ρ}（抵抗率）は物の種類と温度で決まる。`},
+ {t:"つなぎ方", h:`| | 直列 | 並列 |
+  | 同じもの | 電流 | 電圧 |
+  | 分かれるもの | 電圧（抵抗に比例） | 電流（抵抗に反比例） |
+  | 合わせた抵抗 | {R} = {R_1} + {R_2} | [[1|{R}]] = [[1|{R_1}]] + [[1|{R_2}]] |
+  2つの並列なら、「積 ÷ 和」が速い。
+  = {R} = [[{R_1}{R_2}|{R_1} + {R_2}]]
+  例：10 Ω と 15 Ω　→　150 ÷ 25 = 6.0 Ω`},
+ {t:"キルヒホッフの法則", set:{r:1}, h:`ややこしい回路も、2つの決まりで必ず解ける。
+  1. **分かれ道**：入る電流の合計 = 出る電流の合計。
+  2. **1周すると高さが元にもどる**：電池で上がった分 = 抵抗で下がった分。
+  # 1周の式の作り方
+  1. 電流の向きを、とりあえず決める（逆ならあとで−になる）。
+  2. 1周の向きを決める。
+  3. 電池を −から＋へ通れば +{E}、逆なら −{E}。
+  4. 抵抗を電流と同じ向きに通れば「下がる」ので {R}{I}。
+  5. 「電池の合計 = {R}{I} の合計」と書く。`},
+ {t:"電力と内部抵抗", set:{par:true,R1:10,R2:10,r:3}, h:`1秒に使うエネルギーが**電力** {P} [W]。
+  = {P} = {V}{I} = {R}{I}² = [[{V}²|{R}]]
+  直列なら {I} が同じなので {R}{I}²、並列なら {V} が同じなので {V}²/{R} でくらべると速い。
+  # 本物の電池
+  電池が作る電圧を**起電力** {E}、中の抵抗を**内部抵抗** {r} という。外に出る電圧（端子電圧）は
+  = {V} = {E} − {r}{I}
+  電圧をたて、電流を横にしたグラフでは、右下がりの直線。たての切片が {E}、かたむきの大きさが {r} だよ。`},
+ {t:"電球はまっすぐではない", h:`電球は明るくなると熱くなり、抵抗が大きくなる。だから電流–電圧グラフは曲がっている（非直線抵抗）。
+  この時は {V} = {R}{I} の {R} が決まらないので、**グラフの交点**で解く。
+  1. 電球の電圧を {V}、電流を {I} とおく。
+  2. 回路の式を作る。例：6.0 V の電池と 10 Ω の抵抗と電球が直列なら　6.0 = 10{I} + {V}。
+  3. この式を、電球のグラフに直線でかきこむ。（{V} = 0 で {I} = 0.60、{I} = 0 で {V} = 6.0）
+  4. 曲線と直線の**交点**が、実際の電圧と電流。
+  ! 共テでは：この「直線をかきこんで交点を読む」形が定番。2点をとって線を引くだけでよい。`}],
+qs:[
+ {lv:"A", two:1, q:`6.0 Ω と 3.0 Ω の抵抗を並列につないだ。合成抵抗は何 Ω か。`, ch:["2.0 Ω","4.5 Ω","9.0 Ω","18 Ω"], a:0, why:["並列なので　[[1|{R}]] = [[1|6.0]] + [[1|3.0]] = [[1|6]] + [[2|6]] = [[3|6]]。","逆数にして　{R} = 2.0 Ω。","「積 ÷ 和」なら　18 ÷ 9.0 = 2.0 Ω。小さいほうの 3.0 Ω より小さくなっている。"], no:["","平均をとった答え。","直列の時の答え。","積だけ。和で割っていない。"]},
+ {lv:"A", two:1, q:`100 V で使うと 500 W になる電熱線がある。使っている時の抵抗は何 Ω か。`, ch:["0.20 Ω","5.0 Ω","20 Ω","50 Ω"], a:2, why:["{P} = {V}{I} より、電流は　500 ÷ 100 = 5.0 A。","オームの法則より　{R} = {V}/{I} = 100 ÷ 5.0 = 20 Ω。","{P} = {V}²/{R} から　{R} = 10000 ÷ 500 = 20 Ω としてもよい。"], no:["100 ÷ 500 をした答え。","電流 5.0 A の数。","","計算のけたがちがう。"]},
+ {lv:"B", q:`同じ電球を2つ使い、同じ電池につなぐ。ア：電球1つだけ、イ：2つを直列、ウ：2つを並列。電球1つの明るさをくらべたものとして正しいものを選べ。電球の抵抗は一定、電池の内部抵抗は 0 とする。`, ch:["ア = イ = ウ","ア = ウ ＞ イ","ウ ＞ ア ＞ イ","ア ＞ ウ = イ"], a:1, why:["電球1つの抵抗を {R}、電池を {V} とする。明るさは電力でくらべる。","ア：電球に {V} がかかる。{P} = {V}²/{R}。","イ：2つで分けるので [[{V}|2]] ずつ。{P} = [[{V}²|4{R}]]。","ウ：並列なので、どちらにも {V} がかかる。{P} = {V}²/{R}。","アとウは同じで、イは 1/4。"], no:["直列では、電圧が半分ずつになる。","","並列にすると電池から出る電流は2倍になるけれど、電球1つの電流はアと同じ。","並列では、電圧は分かれない。"], sim:{par:true,R1:20,R2:20}},
+ {lv:"B", two:1, q:`起電力 1.5 V、内部抵抗 0.50 Ω の電池に、2.5 Ω の抵抗をつないだ。電池の端子電圧は何 V か。`, ch:["0.25 V","0.50 V","1.25 V","1.5 V"], a:2, why:["全体の抵抗は　2.5 + 0.50 = 3.0 Ω。","電流は　1.5 ÷ 3.0 = 0.50 A。","電池の中で下がる電圧は　0.50×0.50 = 0.25 V。","端子電圧は　1.5 − 0.25 = 1.25 V。","確かめ：外の抵抗で　2.5×0.50 = 1.25 V。同じ。"], no:["中で下がった分だけ。","電流の値。","","起電力そのもの。電流が流れると、これより下がる。"]},
+ {lv:"H", two:1, q:`図は、ある電球の電流–電圧グラフである。この電球と 10 Ω の抵抗を直列にして、6.0 V の電池（内部抵抗 0）につないだ。流れる電流は何 A か。
+  @@PLOT@@`, ch:["0.20 A","0.30 A","0.40 A","0.60 A"], a:2, why:["電球の電圧を {V}、電流を {I} とすると　6.0 = 10{I} + {V}。","この式の直線を、グラフにかきこむ。{I} = 0 の時 {V} = 6.0、{V} = 0 の時 {I} = 0.60。","2点 (6.0, 0) と (0, 0.60) を結ぶ直線をかく。","曲線との交点を読むと、{V} = 2.0 V、{I} = 0.40 A。","確かめ：10×0.40 + 2.0 = 6.0 V。合っている。"], no:["抵抗に 4.0 V かかるので、10 Ω なら 0.20 A にはならない。","電池の電圧を半分ずつに分けた答え。電球は曲線なので、交点でないと決まらない。","","電球がない時の電流。"]},
+ {lv:"H", q:`長さ {L}、断面積 {S} の金属線がある。これを、体積を変えずに長さ2{L} に引きのばした。両はしに同じ電圧をかけた時の電力は、のばす前の何倍か。`, two:1, ch:["[[1|4]] 倍","[[1|2]] 倍","2 倍","4 倍"], a:0, why:["体積が同じなので、長さが2倍なら断面積は [[1|2]] 倍。","抵抗は　{R} = {ρ}{L}/{S}。長さで2倍、断面積でさらに2倍。合わせて 4倍。","電圧が同じなので　{P} = {V}²/{R}。{R} が4倍だから、電力は [[1|4]] 倍。"], no:["","長さだけを考えて、細くなったことを忘れている。","{P} = {R}{I}² で {R} だけ見ている。電流も変わる。","抵抗が4倍になった、で止まっている。電圧が同じなら、電力はへる。"]}]});
+UNITS.kairo.qs[4].q = UNITS.kairo.qs[4].q.replace("@@PLOT@@", plot({x:[0,6],y:[0,.8],xt:[0,1,2,3,4,5,6],yt:[0,.2,.4,.6,.8],xl:"電圧 V [V]",yl:"電流 I [A]",alt:"電圧2.0Vで0.40A、6.0Vで約0.69Aになる曲線",lines:[{p:range(0,6,40).map(v=>[v,.4*Math.sqrt(v/2)]),c:"#ffe27a"}]}));
+UNITS.kairo.qs[4].why[3] += plot({x:[0,6],y:[0,.8],xt:[0,1,2,3,4,5,6],yt:[0,.2,.4,.6,.8],xl:"電圧 V [V]",yl:"電流 I [A]",alt:"直線をかきこんで、2.0V、0.40Aで交わる",lines:[{p:range(0,6,40).map(v=>[v,.4*Math.sqrt(v/2)]),c:"#ffe27a"},{p:[[0,.6],[6,0]],c:"#ff9fb4",t:"6.0 = 10I + V",at:[3.3,.36]},{p:[[2,0],[2,.4],[0,.4]],c:"#9fd8ff",dash:1}]});
+
+/* ---- 物理：運動量と力積 ---- */
+SIMS.undoryo = host=>{
+  const st = {m1:2,m2:2,v1:4,v2:0,e:1}, TC = 1.5, SC = 13;
+  const L = lab(host,276,"2つの台車がぶつかる図と、運動量・運動エネルギーの棒グラフ"); L.line(C.ink,2.4).to("M6 92H354");
+  const cart = c=>{ const g = L.g(), b = sv("rect",{rx:4,fill:c,stroke:"#17232f"},g), w = [0,1].map(()=> sv("circle",{cy:86,r:5,fill:"#17232f",stroke:C.ink,"stroke-width":1.6},g)), t = L.text(0,0,"",{"text-anchor":"middle","font-weight":700,c:"#17232f"},g); return (x,m)=>{ const h = 18+m*6, s = 46; setA(b,{x:x-s/2,y:82-h,width:s,height:h}); setA(w[0],{cx:x-13}); setA(w[1],{cx:x+13}); setA(t,{x,y:82-h/2+4}); t.textContent = m+" kg"; }; };
+  const A = cart("#9fd8ff"), B = cart("#ff9fb4"), aA = L.arrow(C.bl), aB = L.arrow(C.pk), hit = L.text(180,16,"",{"text-anchor":"middle","font-weight":700,c:C.yl}), bars = L.g();
+  const res = ()=>{ const {m1,m2,v1,v2,e} = st, M = m1+m2, w1 = (m1*v1+m2*v2-m2*e*(v1-v2))/M, w2 = (m1*v1+m2*v2+m1*e*(v1-v2))/M; return v1>v2 ? [w1,w2] : [v1,v2]; };
+  const bar = (y,name,vals,max,unit)=>{ // 0をまん中にした、つみ上げ棒
+    L.text(8,y+11,name,{"font-size":11.5},bars); const x0 = 190, k = 120/max; let p = 0, n = 0; const tot = vals.reduce((a,b)=>a+b,0);
+    vals.forEach((v,i)=>{ const w = Math.abs(v)*k, x = v>=0 ? x0+p : x0-n-w; if(v>=0) p += w; else n += w; if(w>.2) sv("rect",{x,y,width:w,height:14,fill:i?"#ff9fb4":"#9fd8ff",stroke:"#17232f","stroke-width":.8},bars); });
+    L.line(C.ink,1.4,{},bars).to(`M${x0} ${y-3}v20`); L.text(354,y+11,sig(Math.abs(tot)<1e-9?0:tot,3)+unit,{"text-anchor":"end","font-weight":700,c:C.yl},bars); };
+  const paint = t=>{
+    const {m1,m2,v1,v2} = st, [w1,w2] = res(), hits = v1>v2, d = t-TC, af = hits && d>0;
+    const x1 = 157+(af?w1:v1)*d*SC, x2 = 203+(af?w2:v2)*d*SC; A(hits?x1:x1-20,m1); B(hits?x2:x2+20,m2);
+    const a = af?w1:v1, b = af?w2:v2, yy = 84-18-Math.max(m1,m2)*6-10, X1 = hits?x1:x1-20, X2 = hits?x2:x2+20; aA(X1,yy,X1+a*9,yy,f1(a)+" m/s",a>=0?-34:0,-6); aB(X2,yy+0,X2+b*9,yy,f1(b)+" m/s",b>=0?-6:-20,-6);
+    hit.textContent = hits && Math.abs(d)<.09 ? "ドン！" : "";
+    bars.textContent = ""; const P0 = [m1*v1,m2*v2], P1 = [m1*w1,m2*w2], K0 = [m1*v1*v1/2,m2*v2*v2/2], K1 = [m1*w1*w1/2,m2*w2*w2/2], pm = Math.max(...[P0,P1].flat().map(Math.abs))*1.25||1, km = Math.max(K0[0]+K0[1],K1[0]+K1[1])*1.05||1;
+    L.text(8,118,"運動量 mv（青＝A、ピンク＝B、まん中が 0）",{"font-size":11.5,"font-weight":700},bars); bar(126,"ぶつかる前",P0,pm," kg·m/s"); if(af) bar(148,"ぶつかった後",P1,pm," kg·m/s");
+    L.text(8,196,"運動エネルギー ½mv²",{"font-size":11.5,"font-weight":700},bars); bar(204,"ぶつかる前",K0,km," J"); if(af) bar(226,"ぶつかった後",K1,km," J");
+    const lost = K0[0]+K0[1]-K1[0]-K1[1];
+    L.say(!hits ? "<p>A が B に追いつかないので、ぶつからない。A を速くするか、B をおそくしよう。</p>" : af ? `<p>運動量の合計は<b>変わらない</b>。運動エネルギーは${lost<1e-9?"<b>変わらない</b>（弾性衝突）":`<b>${sig(lost)}</b> J へった（熱や音、変形になった）`}。</p><p>はなれる速さ ÷ 近づく速さ = ${f1(w2-w1)} ÷ ${f1(v1-v2)} = <b>${st.e.toFixed(1)}</b>（反発係数）</p>` : `<p>近づく速さは　${f1(v1)} − ${v2<0?"("+f1(v2)+")":f1(v2)} = <b>${f1(v1-v2)}</b> m/s。▶ を押して、ぶつけてみよう。</p>`);
+  };
+  const pl = player(host,{end:3.4,paint,label:"▶ ぶつける"}), re = ()=> pl.set(0);
+  const k = knobs(host, st, {m1:["A の質量",1,4,1,v=>v+" kg"], m2:["B の質量",1,4,1,v=>v+" kg"], v1:["A の速度",0,6,1,v=>minus(v)+" m/s"], v2:["B の速度",-4,4,1,v=>minus(v)+" m/s"], e:["反発係数 <var>e</var>",0,1,.1,v=>v.toFixed(1)]}, re);
+  L.cap("右向きがプラス。");
+  const set = o=>{ Object.assign(st,{m1:2,m2:2,v1:4,v2:0,e:1},o); k(); pl.set(o.t||0); }; set({}); return {set, stop:pl.stop};
+};
+add("undoryo", {sim:"undoryo",
+do:[
+ {t:"同じ重さで、よくはね返る時", set:{}, q:`同じ 2 kg の台車。止まっている B に、A を 4 m/s でぶつける（反発係数 1）。
+  ぶつかった後、A と B の速度はどうなる？`, a:"A は止まり、B が 4 m/s で動く", why:`速度がそっくり入れかわったね。10円玉を1列にならべて、はじから当てると、反対のはしだけが飛び出すのと同じ。
+  質量が同じで弾性衝突の時は、いつも**速度の交換**になるよ。`},
+ {t:"くっつく時", set:{e:0}, q:`反発係数を 0 にした（ぶつかるとくっつく）。後の速度は？ 運動量と運動エネルギーのうち、へるのはどちら？`, a:"どちらも 2 m/s。へるのは運動エネルギーだけ", why:`運動量は　2×4 = 8 が、4 kg×2 m/s = 8 で、変わらない。
+  エネルギーは　16 J から 8 J に半分へった。へった分は、熱や変形に使われたよ。`},
+ {t:"重い物に当てると？", set:{m1:1,m2:4,v1:5,e:1}, q:`1 kg の A を、止まっている 4 kg の B に当てる。A はどちらへ動く？`, a:"はね返って、左へ 3 m/s", why:`A の速度はマイナス（左向き）になった。
+  運動量は　前：1×5 = 5。後：1×(−3) + 4×2 = 5。ちゃんと同じ。マイナスも入れて足すのが大事だよ。`},
+ {t:"反発係数を変える", set:{v2:-2,e:.5}, q:`A は右へ 4 m/s、B は左へ 2 m/s。反発係数は 0.5。
+  「近づく速さ」と「はなれる速さ」を、それぞれ計算してみよう。`, a:"近づく速さ 6 m/s、はなれる速さ 3 m/s", why:`向かい合って近づくので、近づく速さは　4 − (−2) = 6 m/s。
+  反発係数 0.5 だから、はなれる速さは　6×0.5 = 3 m/s。
+  運動量の合計は　8 − 4 = 4 のまま変わらない。`}],
+learn:[
+ {t:"運動量は「動きのいきおい」", h:`**運動量**は、質量×速度。向きもある。
+  = {p} = {m}{v}　[kg·m/s]
+  重い物ほど、速い物ほど、止めにくい。
+  # 力積
+  力×時間を**力積**という。止めにくい物でも、長い時間押せば止まる。
+  = {F}Δ{t} = {m}{v'} − {m}{v}
+  「受けた力積の分だけ、運動量が変わる」という意味。
+  ! グラフ：力–時間グラフの面積が力積。力が変わる時は、面積で求める。`},
+ {t:"なぜ保存する？", h:`A と B がぶつかる時、
+  1. A が B を押す力と、B が A を押す力は、大きさが同じで逆向き（作用・反作用）。
+  2. ふれている時間も同じ。
+  3. だから、受ける力積も同じ大きさで逆向き。
+  4. A がへった分だけ、B が増える。合計は変わらない。
+  = {m_1}{v_1} + {m_2}{v_2} = {m_1}{v_1'} + {m_2}{v_2'}
+  これが**運動量保存の法則**。
+  ! 使える時：外から力がはたらかない（または、その向きの力がない）時。ななめの場合は、横とたてに分けて、力がない向きだけで使える。`},
+ {t:"反発係数", h:`= {e} = [[はなれる速さ|近づく速さ]] = −[[{v_1'} − {v_2'}|{v_1} − {v_2}]]
+  | {e} の値 | 名前 | 運動エネルギー |
+  | 1 | 弾性衝突 | 変わらない |
+  | 0 と 1 の間 | 非弾性衝突 | へる |
+  | 0 | 完全非弾性衝突（くっつく） | 一番へる |
+  # 床にボールを落とす時
+  高さ {h} から落として {h'} まではね上がったら、速さは高さの √ に比例するので
+  = {e} = √([[{h'}|{h}]])`},
+ {t:"解く順番", set:{m1:2,m2:3,v1:5,v2:0,e:.5}, h:`例：2 kg の A（5 m/s）が、止まっている 3 kg の B にぶつかる。{e} = 0.5。
+  1. 右をプラスに決める。後の速度を {v_1'}、{v_2'} とおく。
+  2. 運動量保存　2×5 + 3×0 = 2{v_1'} + 3{v_2'}　→　2{v_1'} + 3{v_2'} = 10
+  3. 反発係数　{v_2'} − {v_1'} = 0.5×(5 − 0)　→　{v_2'} − {v_1'} = 2.5
+  4. 3 から {v_2'} = {v_1'} + 2.5。2 に入れて　5{v_1'} + 7.5 = 10
+  5. {v_1'} = 0.5 m/s、{v_2'} = 3.0 m/s
+  6. 確かめ　2×0.5 + 3×3.0 = 10。合っている。
+  ! 共テでは：「運動量は保存するか」「力学的エネルギーは保存するか」を別々に判定させる問題がよく出る。運動量は外力、エネルギーは {e} と摩擦を見て決めよう。`}],
+qs:[
+ {lv:"A", two:1, q:`質量 0.15 kg のボールが 20 m/s で飛んできた。バットで打つと、逆向きに 30 m/s で飛んでいった。ボールが受けた力積の大きさは何 N·s か。`, ch:["1.5 N·s","3.0 N·s","4.5 N·s","7.5 N·s"], a:3, why:["力積 = 運動量の変化。","打った後の向きをプラスとする。前の速度は −20 m/s、後は +30 m/s。","速度の変化は　30 − (−20) = 50 m/s。","0.15×50 = 7.5 N·s。"], no:["30 − 20 = 10 で計算している。向きが逆なので、足し算になる。","前の運動量だけ。","後の運動量だけ。",""]},
+ {lv:"A", two:1, q:`3.0 kg の台車が 4.0 m/s で進み、止まっている 1.0 kg の台車にぶつかって、くっついて動いた。くっついた後の速さは何 m/s か。`, ch:["1.0 m/s","2.0 m/s","3.0 m/s","4.0 m/s"], a:2, why:["運動量保存を使う。","前　3.0×4.0 = 12","後　(3.0 + 1.0)×{v} = 4.0{v}","4.0{v} = 12　→　{v} = 3.0 m/s。"], no:["質量の割合を逆にしている（1.0 ÷ 4.0 をかけた）。","半分になるのは、質量が同じ時。","","重くなったので、同じ速さのままにはならない。"], sim:{m1:3,m2:1,v1:4,e:0}},
+ {lv:"B", two:1, q:`図は、止まっていた 2.0 kg の物体が受けた力の大きさと時間のグラフである。力の向きは変わらず、ほかの力は受けない。6.0 秒後の速さは何 m/s か。
+  @@PLOT@@`, ch:["8.0 m/s","16 m/s","24 m/s","32 m/s"], a:0, why:["力–時間グラフの面積が力積。","0〜2 秒：三角形　2×4÷2 = 4","2〜4 秒：長方形　2×4 = 8","4〜6 秒：三角形　2×4÷2 = 4","合計 16 N·s。これが運動量になる。","2.0×{v} = 16　→　{v} = 8.0 m/s。"], no:["","力積の数のまま。質量で割っていない。","4×6 の長方形の面積。両はしは三角形なので、もっと小さい。","質量をかけてしまっている。"]},
+ {lv:"B", q:`なめらかな水平面の上で、止まっている台車の上に、ねん土のかたまりが<b>ななめ上から</b>飛んできてくっつき、いっしょに動き出した。ぶつかる前後について正しいものを選べ。`, ch:["運動量は水平方向・鉛直方向とも保存し、力学的エネルギーも保存する。","運動量は水平方向だけ保存し、力学的エネルギーは保存する。","運動量は水平方向も鉛直方向も保存しないが、力学的エネルギーは保存する。","運動量は水平方向だけ保存し、力学的エネルギーは保存しない。"], a:3, why:["横の向き：面はなめらかなので、外からの力がない。だから運動量は保存する。","たての向き：台車は床から押し返される力（垂直抗力）を受ける。だから保存しない。後はたてに動いていないことからもわかる。","くっつく衝突なので、力学的エネルギーは熱などに変わってへる。"], no:["たての運動量は、床からの力で 0 になっている。くっついたのでエネルギーもへる。","くっつく時は、必ずエネルギーがへる。","横には外からの力がないので、横の運動量は保存する。",""]},
+ {lv:"B", two:1, q:`床から高さ 1.8 m の所でボールを静かにはなした。床との反発係数は 0.50 である。はね返った後、最高で何 m の高さまで上がるか。空気抵抗は考えない。`, ch:["0.23 m","0.45 m","0.90 m","1.3 m"], a:1, why:["床に着く直前の速さを {v} とすると　{v}² = 2{g}{h}。速さは高さの √ に比例する。","はね返った直後の速さは 0.50{v}。","上がる高さは、速さの2乗に比例する。0.50² = 0.25 倍。","1.8×0.25 = 0.45 m。"], no:["0.50 を3回かけている。","","高さをそのまま半分にした答え。半分になるのは<b>速さ</b>。","√0.50 をかけた答え。2乗と √ が逆。"]},
+ {lv:"H", two:1, q:`止まっている質量 {M} の台車に、質量 {m} の台車が速さ {v} で正面からぶつかり、くっついた。このとき失われた運動エネルギーは、はじめの運動エネルギーの何倍か。`, ch:["[[{m}|{M} + {m}]] 倍","[[{M}|{M} + {m}]] 倍","[[{m}|{M}]] 倍","[[{M} − {m}|{M} + {m}]] 倍"], a:1, why:["くっついた後の速さ {V}。運動量保存　{m}{v} = ({M} + {m}){V}　→　{V} = [[{m}{v}|{M} + {m}]]","後の運動エネルギー　½({M} + {m}){V}² = ½[[{m}²{v}²|{M} + {m}]] = ½{m}{v}²×[[{m}|{M} + {m}]]","つまり、残るのは [[{m}|{M} + {m}]] 倍。","失われたのは　1 − [[{m}|{M} + {m}]] = [[{M}|{M} + {m}]] 倍。","確かめ：{M} がとても大きい（かべにくっつく）なら、ほぼ全部失う。式も 1 に近づく。"], no:["残ったほうの割合。","","{M} が小さい時に 1 をこえてしまう。全部より多くは失えない。","{M} ＜ {m} だとマイナスになってしまう。"], sim:{m1:1,m2:3,v1:4,e:0}}]});
+UNITS.undoryo.qs[2].q = UNITS.undoryo.qs[2].q.replace("@@PLOT@@", plot({x:[0,6],y:[0,5],xt:[0,1,2,3,4,5,6],yt:[0,1,2,3,4,5],xl:"時間 [s]",yl:"力 [N]",alt:"0から2秒で4Nに増え、4秒まで4N、6秒で0になるグラフ",lines:[{p:[[0,0],[2,4],[4,4],[6,0]],c:"#ff9fb4"}]}));
+
+/* ---- 物理：剛体のつりあい ---- */
+SIMS.gotai = host=>{
+  const st = {mode:"see",m1:2,x1:3,m2:3,x2:2,x:2,W:10,w:0}, g = 9.8;
+  const seg = segs(host,"図の種類",[["see","シーソー"],["sup","2つの台にのせた板"]],m=>{ st.mode = m; build(); });
+  const L = lab(host,236,"棒のつりあいの図"), G = L.g(), bars = L.g();
+  function build(){
+    seg.set(st.mode); G.textContent = bars.textContent = ""; const S = st.mode==="see"; kA.hidden = !S; kB.hidden = S;
+    const bar = (y,name,v,max,c,u)=>{ L.text(8,y+11,name,{"font-size":11.5},bars); sv("rect",{x:128,y,width:Math.max(1,150*v/max),height:14,rx:3,fill:c},bars); L.text(354,y+11,sig(v,3)+u,{"text-anchor":"end","font-weight":700,c:C.yl},bars); };
+    if(S){
+      const a = st.m1*st.x1, b = st.m2*st.x2, d = b-a, an = clamp(d*2.2,-15,15)+(d?Math.sign(d)*2:0), B = L.g(G); B.setAttribute("transform",`rotate(${an} 180 104)`);
+      sv("path",{d:"M180 104L164 150H196Z",fill:"#a9763f",stroke:C.ink,"stroke-width":1.6},G); L.line(C.ink,2,{},G).to("M60 150H300");
+      sv("rect",{x:36,y:98,width:288,height:8,rx:3,fill:"#e8d9b8"},B); for(let i=-4;i<=4;i++) if(i){ L.line("#17232f",1.2,{},B).to(`M${180+i*34} 98v8`); }
+      [[-st.x1,st.m1,"#9fd8ff"],[st.x2,st.m2,"#ff9fb4"]].forEach(([x,m,c])=>{ const s = 16+m*4.6, X = 180+x*34; sv("rect",{x:X-s/2,y:98-s,width:s,height:s,rx:3,fill:c,stroke:"#17232f"},B); L.text(X,98-s/2+4,m+"kg",{"text-anchor":"middle","font-size":11,"font-weight":700,c:"#17232f"},B); });
+      L.text(20,20,"支点から左 "+st.x1+" m",{"font-size":11.5,c:C.bl},G); L.text(340,20,"支点から右 "+st.x2+" m",{"font-size":11.5,"text-anchor":"end",c:C.pk},G);
+      bar(174,"左へ回すはたらき",a*g,5*4*g,"#9fd8ff"," N·m"); bar(200,"右へ回すはたらき",b*g,5*4*g,"#ff9fb4"," N·m");
+      L.say(`<p>左 <b>${sig(st.m1*g,3)} N × ${st.x1} m</b>　右 <b>${sig(st.m2*g,3)} N × ${st.x2} m</b></p><p>${d?(d>0?"右":"左")+"のほうが大きいので、"+(d>0?"右":"左")+"に回る。":"ぴったり同じ → <b>つりあう</b>。重さが同じでなくても、重さ×きょりが同じならよい。"}</p>`);
+    }else{
+      const X = 60+st.x*60, NB = st.W*st.x/4+st.w/2, NA = st.W+st.w-NB, y = 120; // 板 4 m、A 左はし、B 右はし
+      sv("rect",{x:60,y:y-8,width:240,height:8,rx:2,fill:"#e8d9b8"},G); [[60,"A"],[300,"B"]].forEach(([x,n])=>{ sv("path",{d:`M${x} ${y}l-11 26h22z`,fill:"#a9763f",stroke:C.ink,"stroke-width":1.4},G); L.text(x,y+42,n,{"text-anchor":"middle","font-weight":700},G); });
+      for(let i=0;i<=4;i++) L.text(60+i*60,y+14,i&&i<4?i+" m":"",{"text-anchor":"middle","font-size":10.5},G);
+      sv("rect",{x:X-13,y:y-34,width:26,height:26,rx:3,fill:"#ffd23f",stroke:"#17232f"},G); L.text(X,y-17,st.W+"N",{"text-anchor":"middle","font-size":10.5,"font-weight":700,c:"#17232f"},G);
+      const u = L.arrow(C.bl,4,G), v = L.arrow(C.bl,4,G), k = 1.6; u(60,y-10,60,y-10-NA*k,NA?sig(NA)+" N":"",8,8); v(300,y-10,300,y-10-NB*k,NB?sig(NB)+" N":"",-8,8,"end");
+      const wA = L.arrow(C.pk,3,G); if(st.w) wA(180,y-4,180,y-4+st.w*1.6,"板の重さ "+st.w+" N",6,22);
+      bar(174,"A が支える力",NA,20,C.bl," N"); bar(200,"B が支える力",NB,20,C.bl," N");
+      L.say(`<p>A のまわりで考える：${st.w?`${st.w}×2 + `:""}${st.W}×${st.x} = <var>N</var><sub>B</sub>×4　→　<var>N</var><sub>B</sub> = <b>${sig(NB,3)}</b> N</p><p>上向きと下向きも同じ：<b>${sig(NA,3)} + ${sig(NB,3)} = ${st.W+st.w}</b> N</p>`);
+    }
+  }
+  const kA = el("div"), kB = el("div"); host.append(kA,kB);
+  const k1 = knobs(kA, st, {m1:["左のおもり",1,5,1,v=>v+" kg"], x1:["左のきょり",.5,4,.5,v=>v+" m"], m2:["右のおもり",1,5,1,v=>v+" kg"], x2:["右のきょり",.5,4,.5,v=>v+" m"]}, build);
+  const k2 = knobs(kB, st, {x:["荷物の場所",0,4,.5,v=>"A から "+v+" m"], W:["荷物の重さ",0,20,2,v=>v+" N"], w:["板の重さ",0,20,4,v=>v+" N"]}, build);
+  const set = o=>{ Object.assign(st,{mode:"see",m1:2,x1:3,m2:3,x2:2,x:2,W:10,w:0},o); k1(); k2(); build(); }; set({}); return {set, stop(){}};
+};
+add("gotai", {sim:"gotai",
+do:[
+ {t:"軽い子が、重い子とつりあう？", set:{m1:2,x1:2,m2:4,x2:3}, q:`左は 2 kg、右は 4 kg。右のきょりを変えて、つりあわせてみよう。
+  右は支点から何 m の所に置けばいい？`, a:"1 m の所（左の半分のきょり）", why:`左の回すはたらきは　2 kg分×2 m。右は 4 kg分なので、きょりは半分の 1 m でよい。
+  回すはたらき（**力のモーメント**）は「力×支点からのきょり」。重さだけでは決まらないよ。`},
+ {t:"荷物を右へ動かすと？", set:{mode:"sup",x:0}, q:`4 m の板を、両はしの台 A・B で支えている。10 N の荷物を、左はしから右へ動かしてみよう。
+  A と B が支える力はどう変わる？`, a:"A がへって、B が増える。合計はいつも 10 N", why:`荷物に近い台ほど、多く支える。1 m の所なら A が 7.5 N、B が 2.5 N。
+  上向きの力の合計は、いつも荷物の重さと同じ。グラフにすると、B の力は場所に比例する直線になるよ。`},
+ {t:"板にも重さがある時", set:{mode:"sup",x:1,w:8}, q:`板の重さを 8 N にした。板の重さは、どこにかかると考えればいい？ A と B は、それぞれ何 N 増えた？`, a:"まん中（重心）。どちらも 4 N ずつ増えた", why:`太さが同じ板の重さは、まん中の1点（**重心**）に全部かかると考えてよい。
+  まん中なので、A と B に半分ずつ、4 N ずつ分かれたよ。`}],
+learn:[
+ {t:"力のモーメント", h:`物を回すはたらきを**力のモーメント**という。
+  = {M} = {F}×{L}　[N·m]
+  {L} は、回転の中心から「力の線」までの、**直角にはかったきょり**（うでの長さ）。
+  # ななめの力の時
+  どちらでもよい。
+  - うでの長さを短くする　{L} sin {θ}
+  - 力を分けて、棒に直角な分だけ使う　{F} sin {θ}
+  = {M} = {F}{L} sin {θ}`},
+ {t:"つりあいの条件は2つ", set:{mode:"sup",x:1,w:8}, h:`大きさのある物（**剛体**）が動かないのは、次の両方が成り立つ時。
+  1. **力の合計が 0**（上と下、右と左がそれぞれ同じ）
+  2. **モーメントの合計が 0**（左回りと右回りが同じ）
+  # 中心はどこにとってもいい
+  つりあっている物は、どの点のまわりで考えても回らない。だから、
+  ! コツ：**わからない力がはたらいている点**を中心にえらぼう。うでが 0 なので、その力が式から消えて、計算が一気に楽になる。`},
+ {t:"重心", h:`重さが集まっていると考えてよい点が**重心**。
+  2つの物の重心は、
+  = {x_G} = [[{m_1}{x_1} + {m_2}{x_2}|{m_1} + {m_2}]]
+  重いほうに近くなる。3 kg と 1 kg を 40 cm はなして置いたら、3 kg から 10 cm の所。
+  # たおれる条件
+  重心の真下が、床とふれている面から外に出ると、たおれる。だから、重心が低くて底が広い物はたおれにくい。`},
+ {t:"かべに立てかけた棒", h:`長さ {L}、重さ {W} の棒を、なめらかなかべ（摩擦なし）に、床と角度 {θ} で立てかける。
+  <svg class="fig" viewBox="0 0 260 170" role="img" aria-label="かべに立てかけた棒と、はたらく4つの力"><path d="M40 10V150H240" stroke="#f4f7f2" stroke-width="2.4" fill="none"/><path d="M40 40L150 150" stroke="#ffe27a" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path stroke="#ff9fb4" d="M95 95V140m-5 -7l5 7l5 -7"/><path stroke="#9fd8ff" d="M42 40H86m-7 -5l7 5l-7 5M150 148V100m-5 7l5 -7l5 7M150 150H112m7 -5l-7 5l7 5"/></g><g font-size="13" fill="#f4f7f2"><text x="103" y="132">W</text><text x="92" y="44">R（かべ）</text><text x="157" y="108">N（床）</text><text x="100" y="166">F（摩擦）</text><text x="122" y="144" font-size="11">θ</text></g></svg>
+  1. たての力　{N} = {W}
+  2. 横の力　{F} = {R}
+  3. 床にふれている点のまわりのモーメント。重さのうでは [[{L}|2]] cos {θ}、かべの力のうでは {L} sin {θ}。
+  4. {W}×[[{L}|2]] cos {θ} = {R}×{L} sin {θ}　→　{R} = [[{W}|2 tan {θ}]]
+  5. すべらない条件は　{F} ≦ {μ}{N}　→　[[1|2 tan {θ}]] ≦ {μ}
+  ! 共テでは：第1問で毎年のように出る。「中心をどこにとるか」を決めたら、あとは1つの式で終わる。`}],
+qs:[
+ {lv:"A", two:1, q:`長さ 1.2 m の軽い棒の左はしに 30 N のおもりをつるし、左はしから 0.40 m の所を糸でつるして水平にした。右はしに何 N のおもりをつるせばよいか。`, ch:["10 N","15 N","30 N","60 N"], a:1, why:["糸の所を中心にする。","左のモーメント　30×0.40 = 12 N·m。","右のうでは　1.2 − 0.40 = 0.80 m。","{W}×0.80 = 12　→　{W} = 15 N。"], no:["1.2 m を右のうでとして計算している。","","うでの長さがちがうので、同じ重さではつりあわない。","割合を逆にしている。遠いほうが軽くてよい。"], sim:{m1:4,x1:1,m2:2,x2:2}},
+ {lv:"A", two:1, q:`4.0 m の軽い板の両はし A・B を台で支え、A から 1.0 m の所に 200 N の荷物を置いた。A が支える力は何 N か。`, ch:["50 N","100 N","150 N","200 N"], a:2, why:["知りたいのは A の力なので、B を中心にする。B の力が消える。","荷物のうでは　4.0 − 1.0 = 3.0 m。A の力のうでは 4.0 m。","{N_A}×4.0 = 200×3.0　→　{N_A} = 150 N。","残りの 50 N が B。荷物に近い A のほうが大きい。"], no:["これは B が支える力。","半分ずつになるのは、荷物がまん中にある時。","","B も支えているので、全部ではない。"], sim:{mode:"sup",x:1,W:20}},
+ {lv:"B", two:1, q:`太さが一様で重さ 40 N の棒がある。左はしをちょうつがいでかべにとめ、右はしを糸で真上に引いて水平にした。さらに、棒のまん中に 20 N のおもりをつるした。糸の張力は何 N か。`, ch:["20 N","30 N","40 N","60 N"], a:1, why:["左はし（ちょうつがい）を中心にする。ちょうつがいの力は、うでが 0 なので消える。","棒の長さを {L} とする。棒の重さもおもりも、左から [[{L}|2]] の所。","{T}×{L} = (40 + 20)×[[{L}|2]]","{T} = 30 N。残りの 30 N は、ちょうつがいが支えている。"], no:["棒の重さだけを考えた答え。","","おもりを入れず、棒の重さを全部支えると考えた答え。","全部を糸が支えると考えた答え。ちょうつがいも支えている。"], sim:{mode:"sup",x:2,W:20,w:20}},
+ {lv:"B", q:`なめらかなかべに、重さ {W} の一様な棒を、床と角度 {θ} で立てかけた。棒は止まっている。{θ} を少し小さくして（ねかせて）も止まっていた時、かべから受ける力と、床の摩擦力はどうなるか。`, ch:["かべの力は大きくなり、摩擦力も大きくなる。","かべの力は大きくなり、摩擦力は小さくなる。","かべの力は小さくなり、摩擦力も小さくなる。","どちらも変わらない。"], a:0, why:["床にふれている点を中心にする。","{W}×[[{L}|2]] cos {θ} = {R}×{L} sin {θ}　→　{R} = [[{W}|2 tan {θ}]]","{θ} が小さくなると tan {θ} も小さくなるので、{R} は大きくなる。","横の力は、かべの力 {R} と床の摩擦力だけ。つりあうので、いつも同じ大きさ。だから摩擦力も大きくなる。","ねかせすぎるとすべるのは、必要な摩擦力が限界をこえるから。"], no:["","横の力はこの2つだけ。片方だけ変わることはない。","ねかせるほど、棒の重さが回そうとするはたらきは大きくなる。","角度が変わると、うでの長さが変わる。"]},
+ {lv:"B", two:1, q:`3.0 kg の小球Aと 1.0 kg の小球Bを、長さ 0.80 m の軽い棒の両はしにつけた。重心は、Aから何 m の所にあるか。`, ch:["0.20 m","0.27 m","0.40 m","0.60 m"], a:0, why:["A の場所を 0 とする。B は 0.80 m。","{x_G} = [[3.0×0 + 1.0×0.80|3.0 + 1.0]] = [[0.80|4.0]] = 0.20 m。","重い A のほうに近い。","確かめ：3.0×0.20 = 0.60、1.0×0.60 = 0.60。ここを支えるとつりあう。"], no:["","3.0 で割っている。全体の質量 4.0 で割る。","まん中。質量が同じ時だけ。","B からのきょり。"]},
+ {lv:"H", q:`長さ 2.0 m、重さ 20 N の一様な棒が、点 A と、A から 1.5 m 右の点 B の2つの台で水平に支えられている。A は棒の左はしである。棒の右はしに、おもりを少しずつ重くしながらつるしていく。棒がかたむき始めるのは、おもりが何 N をこえた時か。`, two:1, ch:["5.0 N","10 N","15 N","20 N"], a:3, why:["右はしが重くなると、B を中心に右へ回ろうとする。","かたむき始める時、左はしは A の台からうく。つまり、A が支える力が 0 になる。","B を中心にする。棒の重心は左から 1.0 m なので、B の左 0.5 m。左へ回すはたらきは　20×0.5 = 10 N·m。","右はしは B の右　2.0 − 1.5 = 0.5 m。おもり {W} が右へ回すはたらきは {W}×0.5。","{W}×0.5 = 10　→　{W} = 20 N。"], no:["うでの長さを取りちがえている。","モーメントの値 10 N·m をそのまま答えている。","B から A までの 1.5 m を使っている。",""]}]});
+
+/* ---- 物理：円運動と単振動 ---- */
+SIMS.enundo = host=>{
+  const st = {mode:"shadow",A:.4,T:2,m:1,k:20,l:1,g:9.8};
+  const seg = segs(host,"図の種類",[["shadow","円と影"],["osc","ばね・ふりこ"]],m=>{ st.mode = m; pl.set(0); build(); });
+  const L = lab(host,250,"円運動の影が単振動になる図"), S = L.g(), O = L.g(), cy = 112;
+  // 円と影
+  const ring = sv("circle",{cx:80,cy,fill:"none",stroke:"rgba(244,247,242,.5)","stroke-width":1.6},S), spoke = L.line(C.ink,1.6,{},S), hl = L.line(C.yl,1.4,{"stroke-dasharray":"4 4"},S), trail = L.line(C.ok,2.8,{},S), axis = L.line(C.ink,1.5,{},S), p1 = sv("circle",{r:7,fill:C.yl},S), p2 = sv("circle",{r:8,fill:C.ok,stroke:"#17232f"},S), vA = L.arrow(C.bl,3,S), aA = L.arrow(C.pk,3,S), vB = L.arrow(C.bl,3,S), aB = L.arrow(C.pk,3,S);
+  L.text(80,226,"円を回る点",{"text-anchor":"middle","font-size":11.5},S); L.text(186,226,"影（単振動）",{"text-anchor":"middle","font-size":11.5},S); L.text(290,226,"影の位置（左はしが今）",{"text-anchor":"middle","font-size":11.5},S); L.text(10,14,"青＝速度　ピンク＝加速度",{"font-size":11},S);
+  // ばねとふりこ
+  const spr = L.line(C.ink,2,{},O), blk = sv("rect",{width:44,rx:4,fill:"#9fd8ff",stroke:"#17232f"},O), str = L.line(C.ink,1.8,{},O), bob = sv("circle",{r:11,fill:"#ff9fb4",stroke:"#17232f"},O), mT = L.text(0,0,"",{"text-anchor":"middle","font-weight":700,c:"#17232f"},O), n1 = L.text(90,240,"",{"text-anchor":"middle",c:C.bl,"font-weight":700},O), n2 = L.text(270,240,"",{"text-anchor":"middle",c:C.pk,"font-weight":700},O); L.line(C.ink,3,{},O).to("M40 16H140M220 16H320"); L.line("rgba(244,247,242,.35)",1.2,{"stroke-dasharray":"4 4"},O).to("M52 130H128M270 16V214");
+  const w = ()=> 2*Math.PI/st.T, Ts = ()=> 2*Math.PI*Math.sqrt(st.m/st.k), Tp = ()=> 2*Math.PI*Math.sqrt(st.l/st.g);
+  const build = ()=>{ const s = st.mode==="shadow"; seg.set(st.mode); S.style.display = s?"":"none"; O.style.display = s?"none":""; kA.hidden = !s; kB.hidden = s; axis.to(`M186 ${cy-88}V${cy+88}M222 ${cy}H352M222 ${cy-88}V${cy+88}`); pl.show(); };
+  const paint = t=>{
+    if(st.mode==="shadow"){
+      const R = st.A*160, a = w()*t, x = 80+R*Math.cos(a), y = cy-R*Math.sin(a), v = st.A*w(), ac = st.A*w()*w(); ring.setAttribute("r",R); spoke.to(`M80 ${cy}L${x} ${y}`); hl.to(`M${x} ${y}H222`); setA(p1,{cx:x,cy:y}); setA(p2,{cx:186,cy:y});
+      const kv = 26, ka = 8, V = v*kv, Q = Math.min(60,ac*ka); vA(x,y,x-V*Math.sin(a),y-V*Math.cos(a)); aA(x,y,x-Q*Math.cos(a),y+Q*Math.sin(a)); vB(194,y,194,y-V*Math.cos(a)); aB(178,y,178,y+Q*Math.sin(a));
+      const pts = []; for(let s=0;s<=Math.min(t,130/30);s+=.03) pts.push((222+s*30).toFixed(1)+" "+(cy-R*Math.sin(w()*(t-s))).toFixed(1)); trail.to("M"+(pts.length>1?pts.join("L"):"222 "+y+"L222 "+y));
+      const pos = st.A*Math.sin(a), sp = v*Math.cos(a);
+      L.say(`<p>影の位置 <b>${sig(Math.abs(pos)<.005?0:pos)}</b> m　影の速度 <b>${sig(Math.abs(sp)<.01?0:sp)}</b> m/s</p><p>角速度 <var>ω</var> = 2π/<var>T</var> = <b>${sig(w())}</b> rad/s　円の速さ <var>Aω</var> = <b>${sig(v)}</b> m/s　加速度 <var>Aω</var>² = <b>${sig(ac)}</b> m/s²</p>`);
+    }else{
+      const y = 130+34*Math.cos(2*Math.PI*t/Ts()), h = 22+st.m*6, n = 9; let d = "M90 16V26"; for(let i=0;i<n;i++) d += `L${i%2?78:102} ${26+(y-h/2-36)*(i+.5)/n}`; spr.to(d+`L90 ${y-h/2-10}V${y-h/2}`); setA(blk,{x:68,y:y-h/2,height:h}); setA(mT,{x:90,y:y+4}); mT.textContent = st.m+"kg";
+      const th = .24*Math.cos(2*Math.PI*t/Tp()), l = 60+st.l*66, X = 270+l*Math.sin(th), Y = 16+l*Math.cos(th); str.to(`M270 16L${X} ${Y}`); setA(bob,{cx:X,cy:Y}); n1.textContent = "ばね "+sig(Ts(),3)+" 秒"; n2.textContent = "ふりこ "+sig(Tp(),3)+" 秒";
+      L.say(`<p>ばね <var>T</var> = 2π√(<var>m</var>/<var>k</var>) = 2π√(${st.m}/${st.k}) = <b>${sig(Ts(),3)}</b> 秒</p><p>ふりこ <var>T</var> = 2π√(<var>L</var>/<var>g</var>) = 2π√(${st.l}/${st.g}) = <b>${sig(Tp(),3)}</b> 秒</p>`);
+    }
+  };
+  const pl = player(host,{end:24,paint,loop:1}), kA = el("div"), kB = el("div"); host.append(kA,kB);
+  const k1 = knobs(kA, st, {A:["半径（振幅） <var>A</var>",.1,.5,.1,v=>v.toFixed(1)+" m"], T:["周期 <var>T</var>",1,4,.5,v=>v.toFixed(1)+" 秒"]}, ()=> pl.show());
+  const k2 = knobs(kB, st, {m:["おもり <var>m</var>",1,4,1,v=>v+" kg"], k:["ばね定数 <var>k</var>",10,80,10,v=>v+" N/m"], l:["ふりこ <var>L</var>",.25,2.5,.25,v=>v+" m"], g:["重力 <var>g</var>",1.6,9.8,8.2,v=>v<5?"月 1.6":"地球 9.8"]}, ()=> pl.show());
+  const set = o=>{ Object.assign(st,{mode:"shadow",A:.4,T:2,m:1,k:20,l:1,g:9.8},o); k1(); k2(); pl.set(o.t||0); build(); }; set({}); return {set, stop:pl.stop};
+};
+add("enundo", {sim:"enundo",
+do:[
+ {t:"影はどう動く？", set:{t:0}, q:`左で、点が円を一定の速さで回る。**▶ 動かす**を押して、まん中の影（緑）を見よう。
+  影が一番速いのはどこ？ 止まるのはどこ？`, a:"まん中で一番速く、上と下のはしで一しゅん止まる", why:`円は一定の速さなのに、横から見ると、まん中で速く、はしでおそく見える。この動きが**単振動**。
+  青い矢印（速度）は、まん中で一番長いね。`},
+ {t:"加速度はどこで一番大きい？", set:{t:.5}, q:`いまは一番上。ピンクの矢印（加速度）を見よう。
+  加速度が一番大きいのはどこ？ まん中ではどうなる？`, a:"はしで一番大きく、まん中で 0", why:`加速度は、いつも**まん中へもどす向き**で、まん中から遠いほど大きい。
+  速度と加速度は、大きくなる場所が逆。「止まっている所で加速度も 0」と思いやすいので注意しよう。`},
+ {t:"おもりを重くすると？", set:{mode:"osc",m:4}, q:`ばねのおもりを 1 kg から 4 kg にした。周期は何倍になった？ ばね定数を4倍（80 N/m）にするとどうなる？`, a:"周期は2倍。ばね定数も4倍にすると、元にもどる", why:`{T} = 2π√({m}/{k}) なので、質量が4倍なら周期は √4 = 2倍。
+  かたいばね（{k} が大きい）ほど、速くもどすので周期は短い。
+  振幅を変えても、周期は変わらないよ。`},
+ {t:"月でふりこをゆらすと？", set:{mode:"osc",g:1.6}, q:`重力を月にした。ふりことばね、周期が変わるのはどっち？`, a:"ふりこだけ。長くなる", why:`ふりこをもどす力は重力なので、重力が弱い月では、ゆっくりになる。
+  ばねをもどす力は、ばねの力。だから月でも同じ周期で動く。
+  ふりこの式にはおもりの質量が入っていないことも、覚えておこう。`}],
+learn:[
+ {t:"等速円運動", set:{t:.2}, h:`1秒に回る角度を**角速度** {ω} [rad/s] という（1周は 2π rad）。
+  = {v} = {r}{ω}　　{T} = [[2π|{ω}]] = [[2π{r}|{v}]]
+  速さは同じでも、向きが変わり続ける。だから加速度がある。向きは**円の中心**。
+  = {a} = {r}{ω}² = [[{v}²|{r}]]
+  加速度があるので、中心を向く力（**向心力**）が必要。
+  = {m}[[{v}²|{r}]] = 中心を向く力の合計
+  ! まちがえやすい：「向心力」という特別な力があるわけではない。糸の張力、重力、垂直抗力、摩擦力などのうち、中心を向く分のことだよ。`},
+ {t:"遠心力の使い方", h:`解き方は2通り。どちらでも同じ答えになる。
+  | 見る人 | 式 |
+  | 外で止まって見る人 | {m}{a} = 中心を向く力（運動方程式） |
+  | いっしょに回る人 | 中心を向く力 = 遠心力 {m}[[{v}²|{r}]]（つりあい） |
+  **遠心力**は、いっしょに回る人にだけ見える力。まぜて使わないようにしよう。
+  # 輪の一番上を通る条件
+  輪の内側を回る球が、一番上（高さ 2{r}）で落ちない条件は、床から受ける力 {N} が 0 以上。
+  1. 中心は下。{m}[[{v}²|{r}]] = {m}{g} + {N}
+  2. {N} ≧ 0 より　{v}² ≧ {g}{r}`},
+ {t:"単振動は円運動の影", set:{t:.5}, h:`半径 {A} の円運動を横から見ると、
+  = 位置　{x} = {A} sin {ω}{t}
+  = 速度　{v} = {A}{ω} cos {ω}{t}
+  = 加速度　{a} = −{ω}²{x}
+  | 場所 | 速さ | 加速度 |
+  | まん中（{x} = 0） | 最大 {A}{ω} | 0 |
+  | はし（{x} = ±{A}） | 0 | 最大 {A}{ω}² |
+  {a} = −{ω}²{x} の形になったら、必ず単振動。マイナスは「まん中へもどす向き」の印。`},
+ {t:"周期を出す手順", set:{mode:"osc"}, h:`1. まん中（つりあいの場所）を見つけて {x} = 0 とする。
+  2. {x} だけずれた時の力の合計を書く。{F} = −{K}{x} の形になる。
+  3. {m}{a} = −{K}{x} と {a} = −{ω}²{x} をくらべて　{ω} = √([[{K}|{m}]])
+  4. {T} = [[2π|{ω}]] = 2π√([[{m}|{K}]])
+  # 代表
+  = ばね　{T} = 2π√([[{m}|{k}]])
+  = ふりこ（小さいゆれ）　{T} = 2π√([[{L}|{g}]])
+  ! たてのばね：重力があっても、まん中が {m}{g}/{k} だけ下にずれるだけ。**周期は横向きの時と同じ**。
+  # エネルギー
+  ½{m}{v}² + ½{k}{x}² = ½{k}{A}²　で、いつも一定。`}],
+qs:[
+ {lv:"A", two:1, q:`半径 0.50 m の円の上を、物体が 1.0 秒間に 2 周する一定の速さで回っている。速さは何 m/s か。円周率は 3.14 とする。`, ch:["1.6 m/s","3.1 m/s","6.3 m/s","13 m/s"], a:2, why:["1周の長さは　2×3.14×0.50 = 3.14 m。","1秒に 2 周するので　3.14×2 = 6.28 m。","速さは 6.3 m/s。"], no:["半径と直径を取りちがえて、しかも1周分だけ。","1周分だけ。2周する。","","直径でなく、2倍の半径で計算している。"]},
+ {lv:"A", q:`単振動をしている物体について、正しいものを選べ。`, ch:["振動の中心で、加速度が最大になる。","振動のはしで、速さも加速度も 0 になる。","振動の中心で、速さが最大になる。","加速度の向きは、いつも速度の向きと同じである。"], a:2, why:["もどす力はまん中から遠いほど大きい。だから加速度は、はしで最大、中心で 0。","はしからまん中へ向かう間ずっと加速するので、中心で一番速い。"], no:["中心では、もどす力が 0 なので加速度も 0。","はしで速さは 0 だが、加速度は最大。","","まん中から外へ向かう時は、速度と加速度が逆向き（おそくなる）。"], sim:{t:.5}},
+ {lv:"B", two:1, q:`長さ {L} の糸の先に質量 {m} の小球をつけ、糸が鉛直と角度 {θ} をなすように、水平面内で円運動をさせた（円すいふりこ）。糸の張力の大きさはいくらか。重力加速度を {g} とする。`, ch:["{m}{g} cos {θ}","{m}{g} sin {θ}","{m}{g} tan {θ}","[[{m}{g}|cos {θ}]]"], a:3, why:["小球は上下には動かない。だから、たての力はつりあう。","張力 {T} のたて向きの分は {T} cos {θ}。","{T} cos {θ} = {m}{g}　→　{T} = [[{m}{g}|cos {θ}]]。","横向きの分 {T} sin {θ} = {m}{g} tan {θ} が、向心力になっている。"], no:["重力を糸の向きに分けた答え。これは、ふつうのふりこのはしで使う式。","重力を分けた、糸に直角な分。","これは向心力（張力の横向きの分）。",""]},
+ {lv:"B", two:1, q:`ばね定数 {k} の軽いばねに質量 {m} のおもりをつけて振動させると、周期が {T} だった。同じばねに質量 4{m} のおもりをつけ、振幅を2倍にした。周期はいくらか。`, ch:["{T}","2{T}","4{T}","8{T}"], a:1, why:["{T} = 2π√({m}/{k})。","質量が4倍 → √4 = 2倍。","振幅は式に入っていないので、2倍にしても周期は変わらない。","だから 2{T}。"], no:["質量も周期に関係する。","","√ をとっていない。","振幅の2倍までかけてしまっている。"], sim:{mode:"osc",m:4}},
+ {lv:"H", two:1, q:`なめらかな斜面と、それにつづく半径 {r} のなめらかな円形のコース（たての輪）がある。高さ {h} の所から小球を静かにすべらせる。輪の一番上でも落ちずに回りきるための、最小の {h} はいくらか。`, ch:["2{r}","[[5|2]]{r}","3{r}","[[7|2]]{r}"], a:1, why:["一番上（高さ 2{r}）で落ちない条件は　{v}² ≧ {g}{r}（コースから受ける力 {N} ≧ 0）。","力学的エネルギー保存　{m}{g}{h} = {m}{g}×2{r} + ½{m}{v}²","最小の時は {v}² = {g}{r} なので　{m}{g}{h} = 2{m}{g}{r} + ½{m}{g}{r}","{h} = [[5|2]]{r}。"], no:["同じ高さまで上がるだけなら 2{r}。でもその時、一番上で速さが 0 になり、とちゅうで落ちてしまう。","","½ をつけ忘れて {r} をたした答え。","{v}² の条件を3倍にしている。輪の下での力の計算とまざっている。"]},
+ {lv:"H", q:`たてにつるしたばね（ばね定数 {k}）に質量 {m} のおもりをつけた。ばねが自然の長さになる所までおもりを持ち上げ、静かにはなすと単振動をした。このとき、ばねの<b>最大ののび</b>はいくらか。`, two:1, ch:["[[{m}{g}|2{k}]]","[[{m}{g}|{k}]]","[[2{m}{g}|{k}]]","[[4{m}{g}|{k}]]"], a:2, why:["まん中（つりあいの場所）は、{k}{x} = {m}{g} となる　{x} = [[{m}{g}|{k}]] だけのびた所。","はなした場所（のび 0）が、上のはし。だから振幅は [[{m}{g}|{k}]]。","下のはしは、まん中からさらに振幅の分だけ下。","最大ののびは　[[{m}{g}|{k}]] + [[{m}{g}|{k}]] = [[2{m}{g}|{k}]]。","確かめ（エネルギー）：{m}{g}{x} = ½{k}{x}² → {x} = [[2{m}{g}|{k}]]。同じ。"], no:["½ の付け方がちがう。","これは、静かにつるした時ののび（振動のまん中）。はなした時は、いきおいで通りすぎる。","","2倍を2回している。"]}]});
+
+const soon = (id,name,sub)=> ({id,name,sub,...UNITS[id]});  // add("id",…) で登録した単元が入る。まだなら「準備中」
 const APP = {key:"rika", name:"理科", call:"理科：どの科目をやる？", six:true,
  tiles:[
   {name:"物理", sub:"動き・力・波・電気", to:"butsuri", bg:"#d3e8ff", mag:"#e5484d", rot:-1.2, ico:'<path d="M5 40h38" stroke="#17232f" stroke-width="2.5" stroke-linecap="round"/><path d="M7 38Q19 -6 40 30" fill="none" stroke="#1c64c8" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round"/><circle cx="22" cy="12" r="6" fill="#ffd23f" stroke="#17232f" stroke-width="2.5"/><path d="M29 12h12M36 7l6 5-6 5" fill="none" stroke="#d93a5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'},
