@@ -1323,7 +1323,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bor
 /* ==== 理科（物理・化学・生物）と社会（地理） ====
    下の RIKA と CHIRI に中身、subject() に画面の動きが入っている。はじめて開いた時に、はじめて組み立てる。
    見た目は <template id="subj-css">。#subj の中（Shadow DOM）だけに効くので、数学・英語・国語の見た目とまざらない。
-   住所　#rika　#chiri　#rika/kagaku（6つのタイル）　#rika/kagaku/sim　/koshiki　/mondai　/random　/naoshi　#rika/kagaku/chuwa/q3　#chiri/kyotsu/k1-1/q2
+   住所　#rika　#chiri　#rika/kagaku（6つのタイル）　#rika/kagaku/sim　/koshiki　/mondai　/random　/naoshi　#rika/kagaku/chuwa/q3　#chiri/tangen（単元）　/sim　/mondai　/random　#chiri/naoshi　#chiri/kyotsu/k1-1/q2
    保存キー　rika-record　chiri-record（問題の○✕だけ） */
 const SUBJECT = (()=>{
 "use strict";
@@ -1358,6 +1358,15 @@ function ticker(fn){
   const step = now=>{ const dt = Math.min(.05, (now-last)/1000); last = now; id = requestAnimationFrame(step); fn(dt); };
   return {start(){ if(!id){ last = performance.now(); id = requestAnimationFrame(step); } }, stop(){ cancelAnimationFrame(id); id = 0; }, get on(){ return !!id; }};
 }
+
+/* タイルの絵 */
+const ICO = {
+  sim:'<rect x="4" y="6" width="40" height="29" rx="4" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M9 29Q20 28 24 19T38 11" fill="none" stroke="#1c64c8" stroke-width="2.8" stroke-linecap="round"/><path d="M29 20l9 5-9 5z" fill="#d93a5c" stroke="#17232f" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 42h32" stroke="#17232f" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="42" r="4" fill="#ffd23f" stroke="#17232f" stroke-width="2"/>',
+  form:'<rect x="9" y="5" width="31" height="38" rx="5" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M16 5v38" stroke="#17232f" stroke-width="2.5"/><text x="28" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="#6d4ad6">Σ</text>',
+  num:'<rect x="5" y="7" width="38" height="34" rx="6" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M5 16h38" stroke="#17232f" stroke-width="2.5"/><path d="M14 3v8M34 3v8" stroke="#17232f" stroke-width="3" stroke-linecap="round"/><text x="24" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1c64c8">123</text>',
+  dice:'<g transform="rotate(-12 24 24)"><rect x="8" y="8" width="32" height="32" rx="8" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="#d93a5c"><circle cx="16" cy="16" r="3.2"/><circle cx="32" cy="16" r="3.2"/><circle cx="24" cy="24" r="3.2"/><circle cx="16" cy="32" r="3.2"/><circle cx="32" cy="32" r="3.2"/></g></g>',
+  redo:'<circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/>'
+};
 
 /* 問題や説明に使う、動かないグラフ */
 function plot(o){
@@ -2313,15 +2322,16 @@ qs:[
 
 const APP = {key:"chiri", name:"地理", call:"社会（地理）：きょうはどれでいく？",
  tiles:[
-  {name:"共テ対策", sub:"資料を読んで解く大問", to:"kyotsu", bg:"#ffd8b5", mag:"#139c9c", rot:-1.2, ico:'<rect x="8" y="4" width="32" height="40" rx="5" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="none" stroke="#17232f" stroke-width="2"><ellipse cx="17" cy="15" rx="3" ry="4"/><ellipse cx="31" cy="15" rx="3" ry="4"/><ellipse cx="24" cy="25" rx="3" ry="4"/><ellipse cx="31" cy="25" rx="3" ry="4"/><ellipse cx="17" cy="35" rx="3" ry="4"/><ellipse cx="24" cy="35" rx="3" ry="4"/></g><g fill="#d93a5c"><ellipse cx="24" cy="15" rx="3.6" ry="4.6"/><ellipse cx="17" cy="25" rx="3.6" ry="4.6"/><ellipse cx="31" cy="35" rx="3.6" ry="4.6"/></g>'},
-  {name:"単元で学ぶ", sub:"うごく図・しくみ・問題", to:"tangen", bg:"#d3e8ff", mag:"#e5484d", rot:1.1, ico:'<circle cx="24" cy="21" r="17" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M12 13c6-1 10 2 8 6s-7 2-7 8M29 6c-3 3-2 7 3 7s6 4 2 7-3 7 0 11" fill="none" stroke="#2fa36b" stroke-width="3.2" stroke-linecap="round"/><path d="M15 44h18M24 39v5" stroke="#17232f" stroke-width="3" stroke-linecap="round"/>'},
-  {name:"資料の読み方", sub:"準備中：グラフ・地形図・統計"},
-  {name:"まちがい直し", miss:1, to:"naoshi", bg:"#ffeaa6", mag:"#2fa36b", rot:-1, ico:'<circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/>'}],
- doodle:'<svg class="doodle chalk" viewBox="0 0 340 50" aria-hidden="true"><path d="M8 42L46 10L62 26L78 14L112 42Z"/><path class="bl" d="M130 34q12-9 24 0t24 0 24 0M130 44q12-9 24 0t24 0 24 0"/><circle class="yl" cx="166" cy="13" r="8"/><path class="pk" d="M232 42V26M248 42V14M264 42V20M280 42V30"/><path d="M222 42H292"/><circle cx="318" cy="26" r="16"/><path d="M302 26h32M318 10c-9 9-9 23 0 32M318 10c9 9 9 23 0 32"/></svg>',
+  {name:"シミュレーター", sub:"内容理解：動かしてわかる", to:"tangen/sim", bg:"#d3e8ff", mag:"#e5484d", rot:-1.2, ico:ICO.sim},
+  {name:"単元で学ぶ", sub:"しくみの説明と問題", to:"tangen", bg:"#e6dcff", mag:"#8b5cf6", rot:1.1, ico:'<circle cx="24" cy="21" r="17" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M12 13c6-1 10 2 8 6s-7 2-7 8M29 6c-3 3-2 7 3 7s6 4 2 7-3 7 0 11" fill="none" stroke="#2fa36b" stroke-width="3.2" stroke-linecap="round"/><path d="M15 44h18M24 39v5" stroke="#17232f" stroke-width="3" stroke-linecap="round"/>'},
+  {name:"番号で問題", sub:"単元と番号でえらぶ", to:"tangen/mondai", bg:"#ffeaa6", mag:"#2fa36b", rot:.9, ico:ICO.num},
+  {name:"まちがい直し", miss:1, to:"naoshi", bg:"#cdf0d8", mag:"#f08c1a", rot:-1, ico:ICO.redo},
+  {name:"ランダム", sub:"シャッフルで出す", to:"tangen/random", bg:"#ffd9e2", mag:"#2f80ed", rot:-.9, ico:ICO.dice},
+  {name:"共テ対策", sub:"資料を読んで解く大問", to:"kyotsu", bg:"#ffd8b5", mag:"#139c9c", rot:1, ico:'<rect x="8" y="4" width="32" height="40" rx="5" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="none" stroke="#17232f" stroke-width="2"><ellipse cx="17" cy="15" rx="3" ry="4"/><ellipse cx="31" cy="15" rx="3" ry="4"/><ellipse cx="24" cy="25" rx="3" ry="4"/><ellipse cx="31" cy="25" rx="3" ry="4"/><ellipse cx="17" cy="35" rx="3" ry="4"/><ellipse cx="24" cy="35" rx="3" ry="4"/></g><g fill="#d93a5c"><ellipse cx="24" cy="15" rx="3.6" ry="4.6"/><ellipse cx="17" cy="25" rx="3.6" ry="4.6"/><ellipse cx="31" cy="35" rx="3.6" ry="4.6"/></g>'}],
  groups:[
   {id:"kyotsu", name:"共テ対策", lead:"オリジナルの予想問題。出る内容を保証するものではないよ。黄色のふちの大問が使えるよ。", fields:[
    {name:"第1回", units:[K1, soon("k1-2","第2問　地形と災害","地形図・断面図・ハザードマップ"), soon("k1-3","第3問　資源と産業","統計グラフ・表の読みとり"), soon("k1-4","第4問　人口と都市","人口ピラミッド・階級区分図"), soon("k1-5","第5問　地域を調べる","新しい地形図と昔の地形図"), soon("k1-6","第6問　世界の地域","国どうしをくらべる資料")]}]},
-  {id:"tangen", name:"単元で学ぶ", short:"単元", lead:"黄色のふちの単元が使えるよ。", fields:[
+  {id:"tangen", name:"単元で学ぶ", lead:"黄色のふちの単元が使えるよ。しくみの説明を読んでから、問題をとこう。", simLead:"黄色のふちの単元が使えるよ。動かして、しくみをつかもう。", fields:[
    {name:"地図と資料", units:[soon("zuho","地図の図法と時差","地球儀をひらいて、地図のゆがみを見る"), soon("chikeizu","地形図の読み方","等高線から、山の形を立ち上げる"), soon("gis","統計地図とGIS","同じ数字を、いろいろな地図にする")]},
    {name:"自然環境", units:[U_KIKO, soon("kairyu","海洋と海流","海の水の流れと、まわりの気候"), soon("plate","大地形とプレート","プレートを動かして、山と海溝を作る"), soon("kawa","川と海岸の地形","扇状地・三角州・リアス海岸ができるまで"), soon("dojo","植生と土壌","気候と、森や土のつながり"), soon("bosai","自然災害と防災","ハザードマップを重ねる"), soon("kankyo","環境問題","原因と結果をつなぐ")]},
    {name:"産業", units:[soon("nogyo","農業","気候と地形から、作るものを決める"), soon("energy","資源とエネルギー","国ごとの発電のちがい"), soon("kogyo","工業","工場をどこに建てるか"), soon("boeki","交通と貿易","何を売り、何を買うか")]},
@@ -2359,12 +2369,12 @@ function render(){
   if(simNow){ simNow.stop(); simNow = null; }
   onkey = null;
   const [a,b,c] = route.split("/"), g = GROUPS.find(x=>x.id===a), u = g && unitsOf(g).find(x=>x.id===b && ready(x));
-  const page = g && !u && (APP.six ? SIX[b] : listPage);  // 理科は、科目ごとに6つのタイル。社会は、すぐ一覧
+  const page = g && !u && (SIX[b] || (APP.six ? null : listPage));  // 理科は科目ごとに6つのタイル。地理は最初の画面が6つのタイルで、#chiri/tangen が単元の一覧
   root.classList.toggle("onboard", g ? !u && !page : a!=="naoshi");
   root.classList.toggle("wide", !!u);
   app.textContent = "";
   if(u) unitPage(g, u, c);
-  else if(page) page(g);
+  else if(page) page(g, b);
   else if(g) board("← "+APP.name, ()=> go(""), APP.name+"："+g.name, g.name+"：きょうはどれでいく？", sixTiles(g), g);
   else if(a==="naoshi") reviewPage();
   else board("← 教科", leave, "AIドリル", APP.call, APP.tiles);
@@ -2390,18 +2400,11 @@ function board(back, onBack, title, call, tiles, g){
   });
   w.append(h);
   w.append(el("p","hcall",call), nav);
-  if(!g) w.insertAdjacentHTML("beforeend", APP.doodle);
+  if(!g && APP.doodle) w.insertAdjacentHTML("beforeend", APP.doodle);
   w.append(el("p","note","「できた・まちがえた」の記録は、このブラウザの中だけに保存されるよ。"));
   s.append(w, el("span","tray",'<i class="ck"></i><i class="ck y"></i><i class="ck p"></i><i class="eraser"></i>'));
   app.append(s);
 }
-const ICO = {
-  sim:'<rect x="4" y="6" width="40" height="29" rx="4" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M9 29Q20 28 24 19T38 11" fill="none" stroke="#1c64c8" stroke-width="2.8" stroke-linecap="round"/><path d="M29 20l9 5-9 5z" fill="#d93a5c" stroke="#17232f" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 42h32" stroke="#17232f" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="42" r="4" fill="#ffd23f" stroke="#17232f" stroke-width="2"/>',
-  form:'<rect x="9" y="5" width="31" height="38" rx="5" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M16 5v38" stroke="#17232f" stroke-width="2.5"/><text x="28" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="#6d4ad6">Σ</text>',
-  num:'<rect x="5" y="7" width="38" height="34" rx="6" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M5 16h38" stroke="#17232f" stroke-width="2.5"/><path d="M14 3v8M34 3v8" stroke="#17232f" stroke-width="3" stroke-linecap="round"/><text x="24" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#1c64c8">123</text>',
-  dice:'<g transform="rotate(-12 24 24)"><rect x="8" y="8" width="32" height="32" rx="8" fill="#fff" stroke="#17232f" stroke-width="2.5"/><g fill="#d93a5c"><circle cx="16" cy="16" r="3.2"/><circle cx="32" cy="16" r="3.2"/><circle cx="24" cy="24" r="3.2"/><circle cx="16" cy="32" r="3.2"/><circle cx="32" cy="32" r="3.2"/></g></g>',
-  redo:'<circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/>'
-};
 const sixTiles = g => [
   {name:"シミュレーター", sub:"内容理解：動かしてわかる", to:g.id+"/sim", bg:"#d3e8ff", mag:"#e5484d", rot:-1.2, ico:ICO.sim},
   {name:g.formName||"公式集", sub:"番号つき "+g.forms.reduce((t,f)=>t+f.list.length,0)+"個", to:g.id+"/koshiki", bg:"#e6dcff", mag:"#8b5cf6", rot:1.1, ico:ICO.form},
@@ -2411,13 +2414,16 @@ const sixTiles = g => [
   {name:"共テ対策", sub:"準備中"}
 ];
 const SIX = {sim:listPage, koshiki:formulaPage, mondai:gridPage, random:randomPage, naoshi:reviewPage};
-let from = null;  // 単元の画面から「←」でもどる所
+let from = null;  // 単元の画面から「←」でもどる所　[ボタンの字, 住所, グループ]
 const homeOf = g => APP.six ? [g.name, g.id] : ["ホーム", ""];
-function listPage(g){
-  topBar(...homeOf(g), APP.six ? "シミュレーター（内容理解）" : g.name);
-  from = APP.six ? ["もどる", g.id+"/sim"] : [g.short || g.name, g.id];
+/* 単元の一覧。b が "sim" なら、うごく図からはじまる */
+function listPage(g, b){
+  const sim = b==="sim";
+  topBar(...homeOf(g), sim ? "シミュレーター（内容理解）" : g.name);
+  from = ["もどる", g.id+(sim ? "/sim" : ""), g.id];
   const box = el("div","scroll");
-  if(g.lead) box.append(el("p","lead",g.lead));
+  const lead = sim && g.simLead || g.lead;
+  if(lead) box.append(el("p","lead",lead));
   const chs = el("div","chs"); if(g.fields.length>2) box.append(chs);
   let n = 0;
   g.fields.forEach(f=>{
@@ -2426,7 +2432,7 @@ function listPage(g){
     f.units.forEach(u=>{
       n++;
       const r = ready(u), d = r ? doneOf(u) : 0;
-      const b = btn("gu"+(r?" ready":""), "<i>"+n+"</i><span><b>"+u.name+"</b><small>"+(u.sub||"")+"</small></span>"+(r ? '<em class="'+(d===u.qs.length?"all":"")+'">'+(u.pts ? scoreOf(u)+"/"+u.pts+"点" : d+"/"+u.qs.length+"問")+"</em>" : "<em>準備中</em>"), ()=> go(g.id+"/"+u.id));
+      const b = btn("gu"+(r?" ready":""), "<i>"+n+"</i><span><b>"+u.name+"</b><small>"+(u.sub||"")+"</small></span>"+(r ? '<em class="'+(d===u.qs.length?"all":"")+'">'+(u.pts ? scoreOf(u)+"/"+u.pts+"点" : d+"/"+u.qs.length+"問")+"</em>" : "<em>準備中</em>"), ()=> go(g.id+"/"+u.id+(sim || !u.learn ? "" : "/s1")));  // 「単元で学ぶ」からは、しくみの説明から
       b.disabled = !r;
       box.append(b);
     });
@@ -2436,7 +2442,7 @@ function listPage(g){
 const scoreOf = u => u.qs.reduce((t,q,i)=> t+(record[qid(u,i)]===1 ? q.p : 0), 0);
 
 function unitPage(g, u, at){
-  topBar(...(from && from[1].split("/")[0]===g.id ? from : APP.six ? ["もどる", g.id+"/sim"] : [g.short || g.name, g.id]), u.head || u.name, homeOf(g)[1]);
+  topBar(...(from && from[2]===g.id ? from.slice(0,2) : ["もどる", g.id+(APP.six ? "/sim" : "")]), u.head || u.name, homeOf(g)[1]);
   const STEPS = [...(u.do||[]).map((x,i)=>["d",i]), ...(u.learn||[]).map((x,i)=>["s",i]), ...u.qs.map((x,i)=>["q",i])];
   const tabs = ["d","s","q"].filter(t=> STEPS.some(x=>x[0]===t));
   let cur = Math.max(0, STEPS.findIndex(([t,i])=> t+(i+1)===at));
@@ -2566,7 +2572,7 @@ function formulaPage(g){
     chs.append(btn("", f.name, ()=> h.scrollIntoView({behavior:still.matches?"auto":"smooth"})));
     f.list.forEach(x=>{
       const c = el("div","fcard","<h3><span class=\"fnum\">"+(++n)+"</span>"+x.t+"</h3>"), b = el("div","fbody", "<div class=\"ff\">"+x.f+"</div>"+(x.n ? "<p>"+x.n+"</p>" : "")), v = btn("fveil","押すと見える",()=>{ b.hidden = false; v.hidden = true; });
-      if(x.to) b.append(btn("flink","うごく図で見る →",()=>{ from = [g.formName||"公式集", g.id+"/koshiki"]; go(x.to); }));
+      if(x.to) b.append(btn("flink","うごく図で見る →",()=>{ from = [g.formName||"公式集", g.id+"/koshiki", g.id]; go(x.to); }));
       c.append(b,v); box.append(c); cards.push([b,v]);
     });
   });
@@ -2576,7 +2582,7 @@ function formulaPage(g){
 /* 番号で問題。5−2 は、5番目の単元の問2 */
 function gridPage(g){
   topBar(...homeOf(g), "番号で問題");
-  from = ["もどる", g.id+"/mondai"];
+  from = ["もどる", g.id+"/mondai", g.id];
   const box = el("div","scroll");
   box.append(el("p","lead","前の数字が単元、後ろの数字が問題の番号。緑は「できた」、ピンクは「まちがえた」。"));
   const all = unitsOf(g);
@@ -2622,7 +2628,7 @@ function reviewPage(only){
   list.forEach(({g,u,i,q})=>{
     if(u!==last){ box.append(el("h2", null, g.name+"　"+u.name)); last = u; }
     const text = el("div", null, q.q); text.querySelectorAll("svg,table,.cap").forEach(x=>x.remove());
-    box.append(btn("gu ready","<i>"+(i+1)+"</i><span><b>"+text.textContent.trim().slice(0,46)+"…</b><small>"+LVNAME[q.lv]+"</small></span><em>解く</em>", ()=>{ delete open[qid(u,i)]; delete pick[qid(u,i)]; from = ["もどる", only ? g.id+"/naoshi" : g.id]; go(g.id+"/"+u.id+"/q"+(i+1)); }));
+    box.append(btn("gu ready","<i>"+(i+1)+"</i><span><b>"+text.textContent.trim().slice(0,46)+"…</b><small>"+LVNAME[q.lv]+"</small></span><em>解く</em>", ()=>{ delete open[qid(u,i)]; delete pick[qid(u,i)]; from = ["もどる", (only ? g.id+"/" : "")+"naoshi", g.id]; go(g.id+"/"+u.id+"/q"+(i+1)); }));
   });
   if(list.length){
     const c = btn("kshow on","まちがいの記録を全部消す", ()=>{
