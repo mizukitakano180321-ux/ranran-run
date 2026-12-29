@@ -1019,6 +1019,10 @@ li>.fhint{grid-column:2/-1;margin:0;font-size:.8rem}
 .kch li{display:flex;gap:8px;padding:2px 0}
 .kch li>span{flex:1;min-width:0}
 .kshow{width:100%;border:0;background:var(--accent);color:var(--onaccent);border-radius:8px;padding:8px;font-weight:700;margin-top:6px}
+.kshow.on{background:transparent;border:2px solid var(--accent);color:var(--accent);padding:5px}
+.khideall{position:sticky;bottom:-16px;display:block;margin:6px 0 0 auto;border:0;border-radius:99px;padding:8px 16px;font-weight:700;font-size:.85rem;background:var(--red);color:#17232f;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.khideall[hidden]{display:none}
+.khideset{margin-right:8px}
 .kans{border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;color:var(--red)}
 .kans .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:700;font-size:1.05rem;margin-bottom:6px}
 .kex{color:var(--ink);font-size:.93rem}
@@ -3627,16 +3631,18 @@ document.fonts?.addEventListener("loadingdone", ()=>{ if(!$("stage").hidden) ref
 
 /* 共通テスト対策。○✕と選んだ大問は、このブラウザに保存 */
 const XKEY = "suushiki-kyotsu";
-let kst = {marks:{}, picks:{}};
+let kst = {marks:{}, picks:{}, hide:{}};
 const cleanPick = v => Array.isArray(v) ? v.filter(i=>Number.isInteger(i)).slice(0,3) : null;
 try{
   const v = JSON.parse(localStorage.getItem(XKEY));
-  if(v && v.marks) kst = {marks:v.marks, picks:v.picks || (cleanPick(v.pick) ? {"2bc":cleanPick(v.pick)} : {})};  // 前の形の記録も引きつぐ
+  if(v && v.marks) kst = {marks:v.marks, picks:v.picks || (cleanPick(v.pick) ? {"2bc":cleanPick(v.pick)} : {}), hide:v.hide || {}};  // 前の形の記録も引きつぐ
 }catch(e){}
 const picks = s => cleanPick(kst.picks[KYOTSU[s].id]) || [3,4,5];
 const ROUNDS = [...new Set(KYOTSU.map(x=>x.round))].sort((a,b)=>a-b);
 const ksave = ()=>{ try{ localStorage.setItem(XKEY, JSON.stringify(kst)); }catch(e){} };
 const kopen = new Set();
+const kshown = id => !kst.hide[id] && (kopen.has(id) || id in kst.marks);  // 答えを出しておくか
+const khide = ids => ids.forEach(id=>{ kopen.delete(id); kst.hide[id] = 1; });
 const kid = (s,d,q)=> KYOTSU[s].id+":"+d+":"+q;
 const krich = s => s.split("$").map((t,i)=> i%2
   ? math(t.replace(/⟦(.+?)⟧/g, "\\boxed{\\textsf{$1}}"))
@@ -3692,10 +3698,12 @@ function renderKyotsu(){
       }
       c.append(row);
     });
+    const shown = set.daimon.flatMap((d,di)=> d.qs.map((q,qi)=> kid(s,di,qi))).filter(kshown);
+    if(shown.length) c.append(kbtn("kclear khideset", "この回の答えを全部隠す", ()=>{ khide(shown); ksave(); renderKyotsu(); }));
     if(set.daimon.some((d,di)=> ksum(s,di).done)){
       const x = kbtn("kclear", "この回の ○✕ を消す", ()=>{
         if(!x.dataset.sure){ x.dataset.sure = "1"; x.textContent = "もう一度押すと消えるよ"; return; }
-        Object.keys(kst.marks).forEach(k=>{ if(k.startsWith(set.id+":")) delete kst.marks[k]; });
+        [kst.marks, kst.hide].forEach(o=> Object.keys(o).forEach(k=>{ if(k.startsWith(set.id+":")) delete o[k]; }));
         [...kopen].forEach(k=>{ if(k.startsWith(set.id+":")) kopen.delete(k); });
         ksave(); renderKyotsu();
       });
@@ -3728,8 +3736,18 @@ function renderKdai(){
   d.intro.forEach(b=> box.append(kblock(b)));
   const score = el("p","kscore");
   const paint = ()=>{ score.innerHTML = "この大問 <b>"+ksum(s,di).got+"</b>/ "+d.pts+"点"; };
+  const cards = [];
+  const allBtn = kbtn("khideall", "答えを全部隠す", ()=>{ cards.forEach(c=> c.hide()); ksave(); box.scrollTop = 0; });
+  const hideState = ()=>{ allBtn.hidden = !cards.some(c=> c.open()); };
   d.qs.forEach((q,qi)=>{
     const id = kid(s,di,qi), card = el("div","kq");
+    let ans = null;
+    const btn = kbtn("kshow", "答えを見る", ()=>{
+      if(ans){ hide(); ksave(); return; }
+      kopen.add(id); delete kst.hide[id]; ksave(); show();
+    });
+    const flip = ()=>{ btn.textContent = ans ? "答えを隠す" : "答えを見る"; btn.classList.toggle("on", !!ans); hideState(); };
+    const hide = ()=>{ if(!ans) return; khide([id]); ans.remove(); ans = null; flip(); };
     card.append(el("h3", null, q.n+"<small>"+q.p+"点</small>"));
     q.b.forEach(b=> card.append(kblock(b)));
     const show = ()=>{
@@ -3745,17 +3763,20 @@ function renderKdai(){
         b.setAttribute("aria-pressed", kst.marks[id]===val);
         row.append(b); return [b,val];
       });
-      a.append(row); card.append(a);
+      a.append(row);
+      a.append(kbtn("kshow on kclose", "答えを隠す", ()=>{ hide(); ksave(); card.scrollIntoView({block:"nearest"}); }));
+      card.append(a); ans = a; flip();
     };
-    if(kopen.has(id) || id in kst.marks) show();
-    else { const b = kbtn("kshow", "答えを見る", ()=>{ kopen.add(id); b.remove(); show(); }); card.append(b); }
+    card.append(btn); cards.push({hide, open:()=>!!ans});
+    if(kshown(id)) show();
     box.append(card);
   });
   paint(); box.append(score);
   const foot = el("div","kfoot");
   foot.append(kbtn("", "一覧にもどる", ()=>{ state.kround = set.round; openMode("kyotsu"); }));
   if(set.daimon[di+1]) foot.append(kbtn("", "次の大問へ →", ()=>{ state.kdi = di+1; openMode("kdai"); }));
-  box.append(foot);
+  box.append(foot, allBtn);
+  hideState();
 }
 
 /* 英単語帳。覚えた=1 まだ=0 を、このブラウザに保存 */
@@ -3848,7 +3869,7 @@ $("m-words").onclick = ()=>{ state.wsub = "en"; openMode("words"); };
 $("en-subjects").onclick = ()=> openMode("subjects");
 
 /* 単語テスト(4択)。まちがえた単語は、単語帳の「まだ」に入れる */
-const SYN = [["fantastic","wonderful","enjoyable"],["due","deadline"],["instructor","coach"],["route","track"],["rank","rate","grade"],["task","project"],["topic","theme","subject","title"],["visible","visual"],["massive","vast","tremendous","huge"],["permanent","lifelong"],["unusual","odd","weird","uncommon"],["temporary","temporarily"],["demonstrate","present"],["modify","adjust"],["complete","accomplish","achieve","realize","manage"],["quit","abandon"],["reduce","decrease","decline","relieve","moderate","control","calm"],["increase","expand","magnify","extend","stretch","spread","grow","raise","rise","lift"],["refuse","decline","deny"],["accept","admit","recognize","approve","support","authorize","permit","allow","forgive","excuse","agree","adopt"],["protect","preserve","save"],["harm","damage","injure","hurt","destroy","ruin","break"],["prevent","disturb","discourage","prohibit","ban"],["gain","obtain","earn","receive","catch","grasp"],["provide","supply","offer","present","donate","contribute","lend"],["indicate","reveal","expose","explain","describe","express","state","claim","argue","insist","declare","announce","report","inform","mention","refer","imply"],["consider","regard","suppose","assume","guess","suspect","wonder","imagine","infer","doubt"],["anticipate","expect","forecast"],["examine","check","confirm"],["discover","identify","locate"],["change","adjust","vary","differ","shift"],["combine","join","connect","link","associate","relate"],["gather","collect"],["eliminate","remove"],["observe","monitor"],["force","require","demand"],["demand","order"],["persuade","convince"],["encourage","inspire","motivate"],["annoy","frustrate","upset","disturb"],["amaze","fascinate","attract","delight"],["create","produce","build","construct","form","establish","found","design","invent"],["cause","induce","arise"],["continue","last","remain","maintain"],["bear","stand","suffer","resist"],["happen","occur","arise","emerge","appear"],["disappear","vanish"],["fix","repair","improve","refresh","renew","cure"],["employ","hire"],["hide","bury"],["assist","enable"],["hold","own","contain","include","involve"],["depend","rely"],["search","seek","pursue","explore"],["share","spread"],["transfer","transport","carry","bring","replace","deliver"],["decide","determine","conclude","settle","solve"],["feed","grow","raise"],["prepare","arrange","organize"],["manage","handle","deal","treat","operate","control"],["participate","attend","engage","join"],["soak","dive"],["strike","beat","attack","defeat","overcome"],["boil","burn"],["enter","join"],["tie","stick","fix"],["ability","skill","gift"],["factor","source","origin","ingredient","element"],["consequence","outcome","effect","impact","influence"],["goal","purpose","object","destination"],["benefit","profit","advantage"],["danger","risk","crisis","emergency"],["chance","opportunity","occasion"],["effort","labor"],["appetite","hunger","passion"],["concept","opinion","belief","theory","principle"],["argument","debate","discussion","conversation"],["career","occupation","duty","assignment","mission","role","responsibility"],["area","region","field","location","extent"],["method","means","manner","process"],["custom","habit","practice","tradition","etiquette"],["fee","fare","expense","payment"],["amount","quantity","degree","extent","level"],["crowd","community","society","committee","council"],["shortage","loss"],["damage","injury"],["evidence","proof"],["exhibition","performance"],["comfort","pleasure"],["security","safety"],["incident","event","phenomenon","accident"],["advice","clue","feedback","instruction"],["feature","aspect","quality","character"],["category","variety","species","brand"],["component","element","ingredient"],["fund","property"],["product","goods"],["principle","policy","criterion","law","code"],["knowledge","information","data","intelligence"],["disease","illness"],["conference","appointment","encounter"],["company","firm"],["individual","character"],["growth","development","progress"],["award","reward"],["emotion","passion","sympathy"],["material","matter","substance","ingredient","data"],["image","figure"],["trend","pattern","fashion"],["difference","distance"],["response","reaction"],["attitude","behavior"],["crucial","vital","essential","critical","necessary","major","primary","central","influential"],["sufficient","suitable","appropriate","proper"],["apparent","evident","obvious"],["exact","genuine","actual","certain"],["unique","extraordinary","rare"],["excellent","ideal"],["gentle","helpful"],["severe","strict","cruel","drastic","extreme","intensive"],["rapid","immediate"],["constant","stable","regular"],["ancient","former","previous","traditional","historic"],["recent","current","modern","fresh"],["serious","eager","anxious","willing"],["nervous","anxious"],["common","normal","general","typical","regular","public","popular"],["particular","specific","unique"],["similar","equal"],["fair","reasonable","logical"],["precious","valuable"],["convenient","practical","helpful","valuable","effective","efficient"],["potential","likely","available","capable"],["internal","domestic"],["therefore","thus","consequently","accordingly"],["moreover","furthermore","besides"],["however","nevertheless","yet","still","though","although","while","whereas","despite"],["similarly","likewise"],["mainly","mostly","generally","especially","particularly"],["nearly","almost","barely","hardly","rarely","merely","simply"],["completely","altogether","exactly","quite","fairly","rather","relatively","directly"],["indeed","actually","certainly","obviously","apparently"],["perhaps","possibly","probably"],["finally","eventually","immediately","suddenly","already","recently","currently","previously","originally","once","since","until","meanwhile","occasionally","frequently","gradually"],["across","along","toward","beyond","throughout","within","between","among","behind"],["without","except","unless","unlike","against"],["whether","whenever","while","until"],["workload","burden","duty"],["interpretation","translation","explanation"],["ahead","forward"],["fight","struggle","battle"],["tool","appliance","device"],["contribute to","result in","lead to"],["participate in","take part in"],["concentrate on","focus on","work on"],["search for","look for"],["a variety of","a couple of","a number of","a range of","plenty of"],["stop by","drop by"],["in order to","so that"],["after all","at last"],["thanks to","due to"],["regardless of","in spite of"],["point out","find out"],["look after","deal with"],["on the other hand","in contrast","instead of"],["turn into","turn out"],["depend on","rely on"],["one another","each other"],["in other words","in short"],["be worried about","be afraid of"],["result from","come from"],["get in touch","get together"]];  // 意味が近い語のまとまり
+const SYN = [["fantastic","wonderful","enjoyable"],["due","deadline"],["instructor","coach"],["route","track"],["rank","rate","grade"],["task","project"],["topic","theme","subject","title"],["visible","visual"],["massive","vast","tremendous","huge"],["permanent","lifelong"],["unusual","odd","weird","uncommon"],["temporary","temporarily"],["demonstrate","present"],["modify","adjust"],["complete","accomplish","achieve","realize","manage"],["quit","abandon"],["reduce","decrease","decline","relieve","moderate","control","calm"],["increase","expand","magnify","extend","stretch","spread","grow","raise","rise","lift"],["refuse","decline","deny"],["accept","admit","recognize","approve","support","authorize","permit","allow","forgive","excuse","agree","adopt"],["protect","preserve","save"],["harm","damage","injure","hurt","destroy","ruin","break"],["prevent","disturb","discourage","prohibit","ban"],["gain","obtain","earn","receive","catch","grasp"],["provide","supply","offer","present","donate","contribute","lend"],["indicate","reveal","expose","explain","describe","express","state","claim","argue","insist","declare","announce","report","inform","mention","refer","imply"],["consider","regard","suppose","assume","guess","suspect","wonder","imagine","infer","doubt"],["anticipate","expect","forecast"],["examine","check","confirm"],["discover","identify","locate"],["change","adjust","vary","differ","shift"],["combine","join","connect","link","associate","relate"],["gather","collect"],["eliminate","remove"],["observe","monitor"],["force","require","demand"],["demand","order"],["persuade","convince"],["encourage","inspire","motivate"],["annoy","frustrate","upset","disturb"],["amaze","fascinate","attract","delight"],["create","produce","build","construct","form","establish","found","design","invent"],["cause","induce","arise"],["continue","last","remain","maintain"],["bear","stand","suffer","resist"],["happen","occur","arise","emerge","appear"],["disappear","vanish"],["fix","repair","improve","refresh","renew","cure"],["employ","hire"],["hide","bury"],["assist","enable"],["hold","own","contain","include","involve"],["depend","rely"],["search","seek","pursue","explore"],["share","spread"],["transfer","transport","carry","bring","replace","deliver"],["decide","determine","conclude","settle","solve"],["feed","grow","raise"],["prepare","arrange","organize"],["manage","handle","deal","treat","operate","control"],["participate","attend","engage","join"],["soak","dive"],["strike","beat","attack","defeat","overcome"],["boil","burn"],["enter","join"],["tie","stick","fix"],["ability","skill","gift"],["factor","source","origin","ingredient","element"],["consequence","outcome","effect","impact","influence"],["goal","purpose","object","destination"],["benefit","profit","advantage"],["danger","risk","crisis","emergency"],["chance","opportunity","occasion"],["effort","labor"],["appetite","hunger","passion"],["concept","opinion","belief","theory","principle"],["argument","debate","discussion","conversation"],["career","occupation","duty","assignment","mission","role","responsibility"],["area","region","field","location","extent"],["method","means","manner","process"],["custom","habit","practice","tradition","etiquette"],["fee","fare","expense","payment"],["amount","quantity","degree","extent","level"],["crowd","community","society","committee","council"],["shortage","loss"],["damage","injury"],["evidence","proof"],["exhibition","performance"],["comfort","pleasure"],["security","safety"],["incident","event","phenomenon","accident"],["advice","clue","feedback","instruction"],["feature","aspect","quality","character"],["category","variety","species","brand"],["component","element","ingredient"],["fund","property"],["product","goods"],["principle","policy","criterion","law","code"],["knowledge","information","data","intelligence"],["disease","illness"],["conference","appointment","encounter"],["company","firm"],["individual","character"],["growth","development","progress"],["award","reward"],["emotion","passion","sympathy"],["material","matter","substance","ingredient","data"],["image","figure"],["trend","pattern","fashion"],["difference","distance"],["response","reaction"],["attitude","behavior"],["crucial","vital","essential","critical","necessary","major","primary","central","influential"],["sufficient","suitable","appropriate","proper"],["apparent","evident","obvious"],["exact","genuine","actual","certain"],["unique","extraordinary","rare"],["excellent","ideal"],["gentle","helpful"],["severe","strict","cruel","drastic","extreme","intensive"],["rapid","immediate"],["constant","stable","regular"],["ancient","former","previous","traditional","historic"],["recent","current","modern","fresh"],["serious","eager","anxious","willing"],["nervous","anxious"],["common","normal","general","typical","regular","public","popular"],["particular","specific","unique"],["similar","equal"],["fair","reasonable","logical"],["precious","valuable"],["convenient","practical","helpful","valuable","effective","efficient"],["potential","likely","available","capable"],["internal","domestic"],["therefore","thus","consequently","accordingly"],["moreover","furthermore","besides"],["however","nevertheless","yet","still","though","although","while","whereas","despite"],["similarly","likewise"],["mainly","mostly","generally","especially","particularly"],["nearly","almost","barely","hardly","rarely","merely","simply"],["completely","altogether","exactly","quite","fairly","rather","relatively","directly"],["indeed","actually","certainly","obviously","apparently"],["perhaps","possibly","probably"],["finally","eventually","immediately","suddenly","already","recently","currently","previously","originally","once","since","until","meanwhile","occasionally","frequently","gradually"],["across","along","toward","beyond","throughout","within","between","among","behind"],["without","except","unless","unlike","against"],["whether","whenever","while","until"],["workload","burden","duty"],["interpretation","translation","explanation"],["ahead","forward"],["fight","struggle","battle"],["tool","appliance","device"],["contribute to","result in","lead to"],["participate in","take part in"],["concentrate on","focus on","work on"],["search for","look for"],["a variety of","a number of","a couple of","a range of","plenty of"],["stop by","drop by"],["in order to","so that"],["after all","at last"],["thanks to","due to"],["regardless of","in spite of"],["point out","find out"],["look after","deal with"],["on the other hand","in contrast","instead of"],["turn into","turn out"],["depend on","rely on"],["one another","each other"],["in other words","in short"],["be worried about","be afraid of"],["result from","come from"],["get in touch","get together"]];  // 意味が近い語のまとまり
 const POSNAME = {動:"動詞",名:"名詞",形:"形容詞",形動:"形容動詞",副:"副詞",接:"接続詞",前:"前置詞",代:"代名詞",熟:"熟語"};
 let TKEY = WSETS.en.test;
 const synOf = new Map();
