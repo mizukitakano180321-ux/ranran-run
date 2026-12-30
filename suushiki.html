@@ -422,6 +422,8 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
 #stage .ura{display:none}
 </style>
 <style>
+/* ボタンをすばやく2回押しても、画面が拡大しないようにする（2本指で広げる拡大は、今までどおり使える） */
+button,label,summary,a,#memo,#memo-bar{touch-action:manipulation}
 /* ---- 問題の紙の裏：手書きメモ（保存しない） ---- */
 #flip-btn{left:10px;right:auto}
 #memo{--ink:#17232f;--accent:#1b4539;--onaccent:#fff;--line:#cfd6d2;--red:#c4273a;--redsoft:#fdeceb;--paper:#fdfcf6;--muted:#5a6b64;--soft:#edf1ec;flex:1;min-height:0;position:relative;overflow:hidden;background:#fdfcf6;color:#17232f;border:1px solid #cfd6d2;border-radius:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -24827,8 +24829,9 @@ const refit = ()=>{ fit($("q")); fit($("ans")); };
 /* 問題の紙の裏：なぞった所が黒くなるメモ。保存はせず、別の問題に行くか画面をはなれると消える */
 const memo = (()=>{
   const cv = $("memo-cv"), cx = cv.getContext("2d"), box = $("memo"), pq = $("memo-q"), an = $("memo-ans"), W = 2.4;
-  let lines = [], now = null, pen = false, flipping = false, K = 1, long = false;
-  const paint = ()=>{ $("memo-undo").disabled = $("memo-clear").disabled = !lines.length; };
+  let lines = [], gone = [], now = null, pen = false, flipping = false, K = 1, long = false;   // gone＝「全部消す」で消した物。元にもどせるように取っておく
+  const ub = $("memo-undo");
+  const paint = ()=>{ $("memo-clear").disabled = !lines.length; ub.disabled = !lines.length && !gone.length; ub.textContent = !lines.length && gone.length ? "元にもどす" : "1つもどす"; };
   const style = ()=>{ cx.strokeStyle = cx.fillStyle = "#111"; cx.lineWidth = W; cx.lineCap = cx.lineJoin = "round"; };
   /* k番めの点まで。点と点の真ん中をなめらかにつなぐ */
   const seg = (l,k)=>{
@@ -24913,21 +24916,37 @@ const memo = (()=>{
     flipping = false;
   };
   const deckOk = ()=> !$("flip-btn").hidden;
-  const undo = ()=>{ if(now) return; lines.pop(); redraw(); paint(); };
+  /* 1つもどす。線がもうなくて、前に「全部消す」を押していたら、消した物を元にもどす */
+  let last = -1e9;   // 最後の線を消した時こく。押し続けた勢いで、前に消した物まで出てこないようにする
+  const undo = more=>{
+    if(now) return;
+    if(lines.length){ lines.pop(); if(!lines.length) last = performance.now(); redraw(); }
+    else if(gone.length && !more && performance.now()-last>700){ lines = gone.pop(); size(); }
+    paint();
+  };
+  /* 押したらすぐ1つ。押したままなら、続けて消える（だんだん速く） */
+  let hold = 0, down = false, byHand = -1e9;
+  const rest = ()=>{ clearTimeout(hold); hold = 0; };
+  const again = ms=>{ hold = setTimeout(()=>{ if(!lines.length){ rest(); return; } undo(true); again(Math.max(45, Math.min(130, ms*.9))); }, ms); };
+  ub.addEventListener("pointerdown", e=>{ if(e.button || !e.isPrimary) return; rest(); down = true; undo(); again(450); });
+  ["pointerup","pointercancel","blur"].forEach(t=> addEventListener(t, ()=>{ rest(); if(down){ down = false; byHand = performance.now(); } }));
+  ub.addEventListener("pointerleave", rest);
+  ub.addEventListener("touchend", e=>{ if(e.cancelable) e.preventDefault(); }, {passive:false});
+  $("memo-bar").addEventListener("contextmenu", e=> e.preventDefault());
   $("flip-btn").onclick = ()=> flip(true);
   $("memo-back").onclick = ()=> flip(false);
-  $("memo-undo").onclick = undo;
-  $("memo-clear").onclick = ()=>{ now = null; lines = []; redraw(); paint(); };
+  ub.onclick = ()=>{ if(performance.now()-byHand>700) undo(); };   // キーボードなど、指やマウスではない時
+  $("memo-clear").onclick = ()=>{ now = null; if(lines.length) gone.push(lines); lines = []; last = -1e9; redraw(); paint(); };
   addEventListener("resize", ()=>{ if(!box.hidden){ if(!lines.length) copy(); size(); } });
   paint();
   return {
     answer,
     /* 問題をはなれた時。白紙にして表にもどす */
-    reset(){ now = null; lines = []; pen = false; paint(); if(!box.hidden) show(false); },
+    reset(){ rest(); now = null; lines = []; gone = []; pen = false; paint(); if(!box.hidden) show(false); },
     /* 裏のまま次の問題へ行った時。新しい紙に、次の問題を写す */
     next(){ if(box.hidden) return; copy(); if(long || !deckOk()) show(false); else answer(); },
-    clear(){ now = null; lines = []; paint(); },
-    key(e){ if(box.hidden) return false; if(e.key==="Escape"){ flip(false); return true; } if(e.key==="z" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); undo(); return true; } return false; }
+    clear(){ rest(); now = null; lines = []; gone = []; paint(); },
+    key(e){ if(box.hidden) return false; if(e.key==="Escape"){ flip(false); return true; } if(e.key==="z" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); undo(e.repeat); return true; } return false; }
   };
 })();
 
