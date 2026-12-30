@@ -22364,7 +22364,7 @@ function formulaPage(g){
 /* 公式・暗記ブック（化学と地理）。もくじと、1章ずつのページ。住所は …/koshiki と …/koshiki/3
    赤い字は {…}。赤シートは、紙も赤い字も赤の量が最大（255）なので、赤だけを通す色を重ねると同じ色になって消える。本物の赤シートでも同じ */
 let bmode = "read";  // read＝ふつう　sheet＝画面の赤シート　real＝本物の赤シート用
-let bsheet = null;   // 赤シートの場所と大きさ。null は全部かくす
+let bsheet;   // 赤シートの場所と大きさ。まださわっていない時は undefined で、少し小さめ。null は全部かくす
 const redText = s => s.replace(/\{(?:(#[0-9a-f]{6}|-) )?([^{}]*)\}/g, (m,c,t)=> '<span class="m">'+(c ? '<i class="sw"'+(c==="-" ? "" : ' style="background:'+c+'"')+'></i>' : "")+t+"</span>");
 function bookPage(g, b, c){
   const bk = g.book, k = /^\d+$/.test(c||"") && bk[c-1] ? +c : 0, ch = bk[k-1], base = g.id+"/koshiki", title = "公式・暗記ブック";
@@ -22410,10 +22410,10 @@ function bookPage(g, b, c){
   const cover = ()=>{ wait = 0; const a = sheet.getBoundingClientRect(), z = stage.getBoundingClientRect(); dots.forEach(d=>{ const q = d.getBoundingClientRect(); d.parentNode.classList.toggle("cov", bmode==="sheet" && q.right>Math.max(a.left,z.left)+2 && q.left<a.right-2 && q.bottom>a.top+2 && q.top<a.bottom-2); }); };  // シートの下にある色見本は出さない
   const later = ()=>{ if(!wait) wait = requestAnimationFrame(cover); };
   const lim = (a,x,b)=> Math.max(a, Math.min(b, x)), LEAST = 80, STAY = 56;  // 一番小さい時の幅と、かならず画面に残す分
-  const now = ()=> bsheet || {x:0, y:0, w:stage.clientWidth, h:stage.clientHeight};
-  function put(s){  // s がなければ、全部をかくす大きさ
+  const now = ()=>{ const W = stage.clientWidth, H = stage.clientHeight, w = Math.round(W*.84), h = Math.round(H*.7); return bsheet || (bsheet===null ? {x:0, y:0, w:W, h:H} : {x:Math.round((W-w)/2), y:Math.round(H*.05), w, h}); };
+  function put(s){  // null は全部をかくす大きさ、undefined は最初の大きさ
     const W = stage.clientWidth, H = stage.clientHeight; if(!W) return;
-    if(s){ const w = lim(LEAST,s.w,W), h = lim(LEAST,s.h,H); bsheet = {x:lim(STAY-w,s.x,W-STAY), y:lim(STAY-h,s.y,H-STAY), w, h}; } else bsheet = null;
+    if(s){ const w = lim(LEAST,s.w,W), h = lim(LEAST,s.h,H); bsheet = {x:lim(STAY-w,s.x,W-STAY), y:lim(STAY-h,s.y,H-STAY), w, h}; } else bsheet = s;
     const q = now(); sheet.style.cssText = "left:"+q.x+"px;top:"+q.y+"px;width:"+q.w+"px;height:"+q.h+"px"; later();
   }
   function pull(k, s, dx, dy){  // k　m＝動かす　t l r b＝はし　c＝右下の角
