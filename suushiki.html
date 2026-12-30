@@ -1424,6 +1424,24 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bor
   .bt.two th{width:26%}.bcols .bt.two th{width:42%}
   .bcols{columns:2;column-gap:28px;margin-bottom:16px}.bcols .bs{break-inside:avoid;margin:0 0 18px}
 }
+
+/* ---- 章のタイルと、単元のタイル ---- */
+.tiles.six.chap button:nth-child(n){order:0}
+.tiles.units{flex:none;min-height:0;grid-auto-rows:minmax(clamp(150px,23vh,230px),auto);padding:12px 4px 10px}
+.tiles.units button{gap:2px;padding:20px 7px 10px}
+.tiles.units b{font-size:1.06rem;line-height:1.35}
+.tiles.units small{font-size:.76rem;line-height:1.4}
+.tiles.units em{font-style:normal;font-size:.76rem;font-weight:700;color:#17232f;background:rgba(255,255,255,.62);border-radius:99px;padding:0 9px;margin-top:3px}
+.tiles.units em.all{background:#1f7a4a;color:#fff}
+.tiles.quiet+.note{display:none}
+.knav.slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:relative;padding:3px}
+.knav.slide::-webkit-scrollbar{display:none}
+.knav.slide .hideall{position:sticky;right:0;box-shadow:-8px 0 8px #1f4c40;white-space:nowrap}
+.qt{font:700 1rem/1.5 var(--font);color:var(--ink);margin-left:9px}
+.dq{border-top:1.5px dashed rgba(244,247,242,.3);margin-top:12px;padding-top:10px}
+.dn{display:flex;gap:8px}.dn>b{color:var(--accent);flex:none}.dn>div{flex:1;min-width:0}.dn p:first-child{margin-top:0}
+.tn{font:700 1.5rem/1.15 var(--hand);color:#1c64c8;font-style:normal}
+@media (min-width:700px){.tiles.units{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 18px}.tiles.units b{font-size:1.2rem}.tiles.units small{font-size:.85rem}.tn{font-size:1.9rem}}
 </style></template>
 <script>
 /* ==== 理科（物理・化学・生物）と社会（地理） ====
@@ -1483,6 +1501,31 @@ function ticker(fn){
   return {start(){ if(!id){ last = performance.now(); id = requestAnimationFrame(step); } }, stop(){ cancelAnimationFrame(id); id = 0; }, get on(){ return !!id; }};
 }
 
+/* 章のタイルの絵（48×48） */
+const FICO = (()=>{ const k = 'stroke="#17232f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"', n = 'fill="none"', w = 'fill="#fff"', G = '<circle cx="24" cy="24" r="19" fill="#fff" '+k+"/>";
+return {
+ "力学":`<path d="M4 42h40L4 16z" ${w} ${k}/><circle cx="21.5" cy="18" r="8" fill="#ffd23f" ${k}/><path d="M31 9l11 7m0 0l-1-6m1 6l-6 1" ${n} stroke="#d93a5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+ "熱":`<path d="M18 9a6 6 0 0 1 12 0v18.5a10 10 0 1 1-12 0z" ${w} ${k}/><path d="M24 16v19" stroke="#e5484d" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="36" r="5.5" fill="#e5484d"/><path d="M35 10h5M35 17h5M35 24h5" ${n} ${k}/>`,
+ "波":`<rect x="3" y="8" width="42" height="32" rx="6" ${w} ${k}/><path d="M7 24c3-13 7-13 10 0s7 13 10 0 7-13 10 0 3 8 4 8" ${n} stroke="#1c64c8" stroke-width="3.4" stroke-linecap="round"/>`,
+ "電気と磁気":`<path d="M8 7v18a16 16 0 0 0 32 0V7H29v18a5 5 0 0 1-10 0V7z" fill="#e5484d" ${k}/><path d="M8 7h11v9H8zM29 7h11v9H29z" ${w} ${k}/>`,
+ "原子":`<g ${n} stroke="#1c64c8" stroke-width="2.5"><ellipse cx="24" cy="24" rx="20" ry="8"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(120 24 24)"/></g><circle cx="24" cy="24" r="5.5" fill="#e5484d" ${k}/>`,
+ "物質のつくり":`<circle cx="11" cy="33" r="7.5" ${w} ${k}/><circle cx="37" cy="33" r="7.5" ${w} ${k}/><circle cx="24" cy="19" r="12.5" fill="#e5484d" ${k}/>`,
+ "物質の変化":`<path d="M18 5v13L7 38a4 4 0 0 0 4 6h26a4 4 0 0 0 4-6L30 18V5" ${w} ${k}/><path d="M13 30h22l5 9a3 3 0 0 1-3 3.6H11A3 3 0 0 1 8 39z" fill="#ff8fb8"/><path d="M15 5h18" ${n} ${k}/><circle cx="21" cy="36" r="2" ${w}/><circle cx="28" cy="34" r="1.6" ${w}/>`,
+ "物質の状態":`<path d="M24 4C16 15 11 21 11 29a13 13 0 0 0 26 0C37 21 32 15 24 4z" fill="#8cc8ff" ${k}/><path d="M17 29a7 7 0 0 0 6 7" ${n} stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+ "反応の速さと平衡":`<circle cx="24" cy="28" r="16" ${w} ${k}/><path d="M20 4h8M24 4v8M37 12l3 3" ${n} ${k}/><path d="M24 28l7-8" stroke="#e5484d" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="28" r="2.6" fill="#17232f"/>`,
+ "無機物質":`<path d="M8 6v30a6 6 0 0 0 12 0V6M28 6v30a6 6 0 0 0 12 0V6" ${w} ${k}/><path d="M9.5 22h9v14a4.5 4.5 0 0 1-9 0z" fill="#2f80ed"/><path d="M29.500 26h9v10a4.500 4.500 0 0 1-9 0z" fill="#b5532f"/><path d="M5 6h18M25 6h18" ${n} ${k}/>`,
+ "有機化合物":`<path d="M24 4l17.300 10v20L24 44 6.700 34V14z" ${w} ${k}/><circle cx="24" cy="24" r="10" ${n} stroke="#8b5cf6" stroke-width="3"/>`,
+ "細胞と代謝":`<ellipse cx="24" cy="24" rx="20" ry="17" fill="#d8f5c8" ${k}/><circle cx="18" cy="22" r="6.500" fill="#8b5cf6" ${k}/><ellipse cx="33" cy="29" rx="6" ry="3.600" fill="#f08c1a" transform="rotate(-25 33 29)" stroke="#17232f" stroke-width="1.800"/><circle cx="31" cy="15" r="2" fill="#2fa36b"/><circle cx="22" cy="34" r="2" fill="#2fa36b"/>`,
+ "遺伝子":`<path d="M15 12h18M17 18h14M17 30h14M15 36h18" stroke="#6b7a86" stroke-width="2.500"/><path d="M14 4c0 11 20 9 20 20s-20 9-20 20" ${n} stroke="#1c64c8" stroke-width="3.600" stroke-linecap="round"/><path d="M34 4c0 11-20 9-20 20s20 9 20 20" ${n} stroke="#e5484d" stroke-width="3.600" stroke-linecap="round"/>`,
+ "からだの調節":`<path d="M24 42C10 32 5 25 5 17a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 25z" fill="#ff8fa3" ${k}/><path d="M7 25h9l3-6 5 11 4-8 2 3h11" ${n} stroke="#fff" stroke-width="2.800" stroke-linejoin="round"/>`,
+ "生殖と発生":`<circle cx="24" cy="24" r="20" fill="#fff2c4" ${k}/><g fill="#ffb3c4" stroke="#17232f" stroke-width="2"><circle cx="17" cy="17.500" r="8"/><circle cx="31" cy="17.500" r="8"/><circle cx="17" cy="31" r="8"/><circle cx="31" cy="31" r="8"/></g>`,
+ "環境と進化":`<path d="M8 40C4 18 18 6 43 6c1 24-12 37-31 32" fill="#8bdc9a" ${k}/><path d="M6 43C14 30 22 22 33 16" ${n} ${k}/>`,
+ "地図と資料":`<path d="M4 11l13-5 14 5 13-5v31l-13 5-14-5-13 5z" ${w} ${k}/><path d="M17 6v31M31 11v31" ${n} stroke="#17232f" stroke-width="1.800"/><path d="M24 13a6 6 0 0 1 6 6c0 5-6 11-6 11s-6-6-6-11a6 6 0 0 1 6-6z" fill="#e5484d" ${k}/>`,
+ "自然環境":`<circle cx="37" cy="12" r="6" fill="#ffd23f" ${k}/><path d="M3 40L18 12l9 16 5-7 13 19z" fill="#8bdc9a" ${k}/><path d="M13 21l5-9 5 9-5 3z" ${w} ${k}/>`,
+ "産業":`<path d="M5 42V22l11 7v-7l11 7V9h9l2 33z" ${w} ${k}/><path d="M11 35h4M20 35h4M30 35h3" stroke="#1c64c8" stroke-width="4"/><path d="M31 5c3-3 6 1 9-1" ${n} stroke="#6b7a86" stroke-width="2.800" stroke-linecap="round"/>`,
+ "人口・都市・文化":`<circle cx="33" cy="16" r="6" fill="#9fd3ff" ${k}/><path d="M22 42c0-10 4-16 11-16s11 6 11 16z" fill="#9fd3ff" ${k}/><circle cx="17" cy="14" r="7" fill="#ffd23f" ${k}/><path d="M4 42c0-11 5-17 13-17s13 6 13 17z" fill="#ffd23f" ${k}/>`,
+ "世界の地域":G+`<path d="M10 14c6-1 11 1 9 6s-7 2-7 8 6 4 6 12M29 6c-3 4-2 8 4 8s7 4 2 8-3 8 1 12" ${n} stroke="#2fa36b" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round"/>`};
+})();
 /* タイルの絵 */
 const ICO = {
   book:'<path d="M8 9c6-3 12-3 16 1 4-4 10-4 16-1v29c-6-3-12-3-16 1-4-4-10-4-16-1z" fill="#fff" stroke="#17232f" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 10v29" stroke="#17232f" stroke-width="2.5"/><path d="M13 17h6M13 23h6M29 17h6" stroke="#6b7a86" stroke-width="2.5" stroke-linecap="round"/><path d="M27 22c4-2 8-2 13-1v17c-5-1-9-1-13 1z" fill="#e5484d" opacity=".85"/>',
@@ -1550,6 +1593,23 @@ function add(id, u){
     do: u.do.map(d=>({...d, q:md(d.q), a:inl(d.a), why:md(d.why)})),
     learn: u.learn.map(d=>({...d, h:md(d.h)})),
     qs: u.qs.map(q=>({...q, q:md(q.q), ch:q.ch.map(inl), why:q.why.map(inl), no:q.no && q.no.map(inl)}))};
+}
+
+/* 大問をたす。#A 題（A基礎 B標準 H応用）、つぎに問題文、(1) 小問、= 答え、> 解説の1行。小問が1つだけの時は (1) を書かない */
+let BIG = {};
+function big(id, src){  // 数と単位の間では、行をかえない
+  src.trim().replace(/(\d) (?=[A-Za-zμΩ℃°%])/g, "$1\u00a0").split(/^#(?=[ABH] )/m).slice(1).forEach(x=>{
+    const [head,...ls] = x.trim().split("\n"), q = {lv:head[0], t:inl(head.slice(2).trim()), q:"", sub:[]}; let s = null;
+    const add = t=>{ s = {q:t ? [t] : [], a:"", why:[]}; q.sub.push(s); }, top = [];
+    ls.map(l=>l.trim()).filter(Boolean).forEach(l=>{
+      const m = l.match(/^\(\d\) ?(.*)/);
+      if(m) add(m[1]);
+      else if(l.startsWith("= ") && !(s && s.a)){ if(!s) add(""); s.a = inl(l.slice(2)); }
+      else if(l.startsWith("> ")) s.why.push(inl(l.slice(2)));
+      else (s ? s.q : top).push(l);
+    });
+    q.q = md(top.join("\n")); q.sub.forEach(s=>{ s.q = md(s.q.join("\n")); }); (BIG[id] = BIG[id]||[]).push(q);
+  });
 }
 
 /* ---- うごく図を短く書くための部品 ---- */
@@ -1649,6 +1709,7 @@ const fn_ = (a,b,f,n=40)=> range(a,b,n).map(x=>[x,f(x)]);
 
 /* ######## 理科 ######## */
 function RIKA(){
+BIG = {};
 /* ==== うごく図 ==== */
 UNITS = {};
 const SIMS = {};
@@ -9149,6 +9210,186 @@ exam("kagaku", 10, [
  {pt:0, lv:"H", p:4, two:1, q:`色のある弱酸 HX（無色）⇄ H⁺ + X⁻（黄色）がある。濃度を同じにして pH だけを変えると、X⁻ による吸光度は、強い塩基性で 0.60、pH 7.0 で 0.40 だった。HX の電離定数は何 mol/L か。HX は光を吸収しないとする。`, ch:["5.0×10⁻⁸","1.0×10⁻⁷","1.5×10⁻⁷","2.0×10⁻⁷"], a:3,
   why:["強い塩基性では、すべて X⁻ になっている。これが 0.60。","pH 7.0 では、X⁻ の割合が　[[0.40|0.60]] = [[2|3]]。HX の割合は [[1|3]]。","{K} = [H⁺]×（X⁻ の割合）÷（HX の割合）= 1.0×10⁻⁷×2 = 2.0×10⁻⁷ mol/L。"], no:["X⁻ と HX の比が逆。","X⁻ と HX が半分ずつとしている。","吸光度の比 0.60 ÷ 0.40 を、そのまま使っている。",""]}]}
 ]);
+big("kasokudo", `#A 平均の速さと瞬間の速さ
+A町から B町まで 120 km の道を、車で行きは 60 km/h、帰りは 40 km/h で走った。
+(1) 行きと帰りにかかった時間は、それぞれ何時間か。
+= 行き 2.0 時間、帰り 3.0 時間
+> 時間 ＝ 道のり ÷ 速さ
+> 行き　120÷60 = 2.0 時間
+> 帰り　120÷40 = 3.0 時間
+(2) 往復の平均の速さは何 km/h か。
+= 48 km/h
+> 平均の速さ ＝ 全部の道のり ÷ 全部の時間
+> 全部の道のりは　120×2 = 240 km、全部の時間は　2.0 + 3.0 = 5.0 時間
+> 240÷5.0 = 48 km/h
+> 60 と 40 の平均の 50 km/h ではない。おそい速さで走る時間のほうが長いので、平均は 40 に近づく。
+#A 単位をなおす
+速さの単位をなおそう。
+(1) 72 km/h は何 m/s か。
+= 20 m/s
+> 72 km = 72000 m、1 時間 = 3600 秒
+> 72000÷3600 = 20 m/s
+(2) 15 m/s は何 km/h か。
+= 54 km/h
+> 1 時間（3600 秒）に進むきょりは　15×3600 = 54000 m = 54 km
+> だから 54 km/h。m/s の数を 3.6 倍すると km/h になる。
+#A 加速度を求める
+まっすぐな道を走る車について答えよ。進む向きを正とする。
+(1) 速度が 4.0 秒間に 6.0 m/s から 18 m/s になった。加速度を求めよ。
+= 3.0 m/s²（進む向き）
+> 加速度 ＝ 速度の変化 ÷ 時間
+> (18 − 6.0)÷4.0 = 3.0 m/s²
+(2) 速度 20 m/s の車がブレーキをかけ、5.0 秒で止まった。加速度を求めよ。
+= −4.0 m/s²（進む向きと逆に 4.0 m/s²）
+> (0 − 20)÷5.0 = −4.0 m/s²
+> マイナスは、加速度の向きが進む向きと逆であることを表す。
+#A 等加速度の3つの式
+静かに動き出した物体が、一定の加速度 2.0 m/s² で一直線上を進む。
+(1) 3.0 秒後の速度を求めよ。
+= 6.0 m/s
+> {v} = {v_0} + {a}{t} で、はじめは止まっているので {v_0} = 0
+> {v} = 0 + 2.0×3.0 = 6.0 m/s
+(2) 3.0 秒後までに進むきょりを求めよ。
+= 9.0 m
+> {x} = {v_0}{t} + ½{a}{t}²
+> {x} = 0×3.0 + ½×2.0×3.0² = 9.0 m
+(3) 速度が 12 m/s になるのは、何 m 進んだ時か。
+= 36 m
+> 時間が出てこないので、{v}² − {v_0}² = 2{a}{x} を使う。
+> 12² − 0² = 2×2.0×{x}
+> {x} = 144÷4.0 = 36 m
+#B ブレーキのきょり
+速さ 20 m/s で走る車の運転者が、危険に気づいてから 0.50 秒後にブレーキがきき始め、その後は一定の加速度で減速して 4.0 秒で止まった。
+(1) ブレーキがきき始めるまでに進んだきょりを求めよ。
+= 10 m
+> きき始めるまでは、速さ 20 m/s のまま進む。
+> 20×0.50 = 10 m
+(2) ブレーキがきいている間の加速度の大きさを求めよ。
+= 5.0 m/s²
+> (0 − 20)÷4.0 = −5.0 m/s²。大きさは 5.0 m/s²
+(3) 危険に気づいてから止まるまでに進んだきょりを求めよ。
+= 50 m
+> ブレーキ中のきょりは　20×4.0 − ½×5.0×4.0² = 40 m
+> 全部で　10 + 40 = 50 m
+(4) 速さが2倍の 40 m/s だったら、ブレーキがきいてから止まるまでのきょりは何倍になるか。加速度の大きさは同じとする。
+= 4 倍
+> 0² − {v_0}² = −2{a}{x} なので、{x} = [[{v_0}²|2{a}]]
+> きょりは速さの2乗に比例する。速さが2倍なら 2² = 4 倍。
+> 確かめ　40²÷(2×5.0) = 160 m、20²÷(2×5.0) = 40 m
+#B v-t グラフを読む
+電車が駅を出てから次の駅に着くまでの速度は、次のように変わった。
+| 時刻 | ようす |
+| 0〜20 秒 | 止まっている所から、一定の加速度で 16 m/s まで速くなる |
+| 20〜60 秒 | 16 m/s のまま進む |
+| 60〜70 秒 | 一定の加速度でおそくなり、止まる |
+(1) 0〜20 秒と、60〜70 秒の加速度を求めよ。
+= 0.80 m/s²、−1.6 m/s²
+> {v}-{t} グラフの傾きが加速度。
+> 16÷20 = 0.80 m/s²
+> (0 − 16)÷10 = −1.6 m/s²
+(2) 2つの駅の間のきょりを求めよ。
+= 880 m
+> {v}-{t} グラフの下の面積が、進んだきょり。台形になる。
+> 三角形　½×20×16 = 160 m、長方形　40×16 = 640 m、三角形　½×10×16 = 80 m
+> 160 + 640 + 80 = 880 m
+#B 向きが変わる運動
+{x} 軸の上を動く物体が、時刻 0 に原点を正の向きに 12 m/s で通りすぎた。加速度は負の向きに 3.0 m/s² で一定である。
+(1) 物体が一番右に来る時刻と、その位置を求めよ。
+= 4.0 秒、{x} = 24 m
+> 一番右では、速度が 0 になる。
+> 0 = 12 − 3.0{t} より　{t} = 12÷3.0 = 4.0 秒
+> {x} = 12×4.0 − ½×3.0×4.0² = 24 m
+(2) 物体が原点にもどる時刻と、その時の速度を求めよ。
+= 8.0 秒、−12 m/s
+> 0 = 12{t} − ½×3.0×{t}² = {t}(12 − 1.5{t})
+> {t} = 0 でない方は　{t} = 12÷1.5 = 8.0 秒
+> {v} = 12 − 3.0×8.0 = −12 m/s。はじめと同じ速さで、向きが逆。
+(3) 時刻 6.0 秒までの変位と道のりを求めよ。
+= 変位 18 m、道のり 30 m
+> 変位　12×6.0 − ½×3.0×6.0² = 18 m
+> 4.0 秒までに右へ 24 m、そこから 18 m の所までもどるので、左へ　24 − 18 = 6 m
+> 道のり　24 + 6 = 30 m
+#B 合成速度
+流れの速さが 1.5 m/s の川を、静かな水の上なら 2.5 m/s で進む船が進む。川岸にそって 60 m はなれた2点 P（上流）と Q（下流）がある。
+(1) P から Q まで、かかる時間を求めよ。
+= 15 秒
+> 流れと同じ向きなので、岸から見た速さは　2.5 + 1.5 = 4.0 m/s
+> 60÷4.0 = 15 秒
+(2) Q から P まで、かかる時間を求めよ。
+= 60 秒
+> 流れに逆らうので　2.5 − 1.5 = 1.0 m/s
+> 60÷1.0 = 60 秒
+(3) 船のへさき（向き）を、流れに直角にして進む時、岸から見た船の速さを求めよ。√34 = 5.83 とする。
+= 2.9 m/s
+> 2.5 m/s と 1.5 m/s が直角なので、三平方の定理を使う。
+> √(2.5² + 1.5²) = √8.5 = 2.9 m/s（√8.5 = √34÷2 = 5.83÷2）
+#B 相対速度
+一直線の道路を、車 A が東へ 15 m/s、車 B が西へ 20 m/s で走っている。東向きを正とする。
+(1) A から見た B の速度を求めよ。
+= −35 m/s（西向きに 35 m/s）
+> 相対速度 ＝ 見られる物の速度 − 見る人の速度
+> −20 − 15 = −35 m/s
+(2) 2台が 700 m はなれている時から、すれちがうまでの時間を求めよ。
+= 20 秒
+> A から見ると、B が 35 m/s で近づいてくる。
+> 700÷35 = 20 秒
+(3) 東へ 25 m/s で走る車 C から見た A の速度を求めよ。
+= −10 m/s（西向きに 10 m/s）
+> 15 − 25 = −10 m/s
+> 同じ向きに走っていても、C のほうが速いので、A は後ろへ下がっていくように見える。
+#H 追いつく問題
+一直線の道路で、12 m/s の一定の速さで走る自転車が、止まっている車の横を通りすぎた。その瞬間に車は一定の加速度 2.0 m/s² で同じ向きに動き出した。
+(1) 車が自転車に追いつくのは何秒後か。
+= 12 秒後
+> {t} 秒後の位置は、自転車が 12{t}、車が ½×2.0×{t}² = {t}²
+> 追いつく時は位置が同じなので　{t}² = 12{t}
+> {t} = 0 はすれちがいの瞬間なので、{t} = 12 秒
+(2) 追いついた時の車の速さを求めよ。
+= 24 m/s
+> 2.0×12 = 24 m/s。自転車のちょうど2倍になる。
+(3) 追いつくまでの間で、2台が一番はなれるのは何秒後か。また、そのきょりを求めよ。
+= 6.0 秒後、36 m
+> 車がおそい間は間がひろがり、車が速くなると間がちぢまる。だから、一番はなれるのは速さが同じ時。
+> 2.0{t} = 12 より　{t} = 12÷2.0 = 6.0 秒
+> 12×6.0 − 6.0² = 36 m
+#H 記録タイマー
+1 秒間に 50 回点を打つ記録タイマーで、台車の運動を調べた。テープを 5 打点ごとに切って長さをはかると、順に 3.0 cm、5.0 cm、7.0 cm、9.0 cm だった。
+(1) 5 打点の時間は何秒か。
+= 0.10 秒
+> 1 打点の間は　1÷50 = 0.020 秒
+> 0.020×5 = 0.10 秒
+(2) 1本目と2本目のテープの間の平均の速さを、それぞれ m/s で求めよ。
+= 0.30 m/s、0.50 m/s
+> 3.0 cm = 0.030 m　→　0.030÷0.10 = 0.30 m/s
+> 5.0 cm = 0.050 m　→　0.050÷0.10 = 0.50 m/s
+(3) 台車の加速度を求めよ。
+= 2.0 m/s²
+> 平均の速さは、その時間のちょうど真ん中の瞬間の速さに等しい。となりのテープとの真ん中どうしの間は 0.10 秒。
+> (0.50 − 0.30)÷0.10 = 2.0 m/s²
+> テープはどれも 2.0 cm ずつ長くなっているので、加速度は一定といえる。
+#H 途中で加速度が変わる
+物体が原点から静かに動き出し、はじめの 4.0 秒間は加速度 {a}、その後の 6.0 秒間は加速度 −[[{a}|2]] で一直線上を進んだ。全部で進んだきょりは 60 m だった。
+(1) 4.0 秒後の速度と、10 秒後の速度を {a} で表せ。
+= 4.0{a}、1.0{a}
+> 4.0 秒後　0 + {a}×4.0 = 4.0{a}
+> 10 秒後　4.0{a} − 0.50{a}×6.0 = 1.0{a}
+(2) {a} の値を求めよ。
+= 2.6 m/s²
+> はじめの 4.0 秒　½×{a}×4.0² = 8.0{a}
+> 次の 6.0 秒は、速度が 4.0{a} から 1.0{a} まで一定の割合で変わるので、台形の面積　½×(4.0 + 1.0)×6.0 = 15 より 15{a}
+> 8.0{a} + 15{a} = 23{a} = 60
+> {a} = 60÷23 = 2.6 m/s²
+#H 2本の電車がすれちがう
+長さ 120 m の電車 A が 18 m/s で、長さ 180 m の電車 B が 12 m/s で、となりの線路を走っている。
+(1) 向かい合って走る時、先頭が出会ってから、最後がはなれるまでの時間を求めよ。
+= 10 秒
+> A から見ると、B は　18 + 12 = 30 m/s で近づく。
+> はなれるまでに、A から見て B が動くきょりは、2つの長さの和　120 + 180 = 300 m
+> 300÷30 = 10 秒
+(2) 同じ向きに走る時、A が B に追いついてから、完全に追いぬくまでの時間を求めよ。
+= 50 秒
+> B から見ると、A は　18 − 12 = 6 m/s で進む。
+> 動くきょりは同じ 300 m なので　300÷6 = 50 秒`);
 
 const soon = (id,name,sub)=> ({id,name,sub,...UNITS[id]});  // add("id",…) で登録した単元が入る。まだなら「準備中」
 const APP = {key:"rika", name:"理科", call:"理科：どの科目をやる？", six:true,
@@ -9159,30 +9400,32 @@ const APP = {key:"rika", name:"理科", call:"理科：どの科目をやる？"
   {name:"まちがい直し", miss:1, to:"naoshi", bg:"#ffd9e2", mag:"#8b5cf6", rot:-1, ico:'<circle cx="24" cy="24" r="17" fill="#fff"/><g fill="none" stroke="#17232f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.6"/><path d="M36 4v9h-9"/></g><circle cx="24" cy="24" r="6.5" fill="none" stroke="#d93a2f" stroke-width="3.5"/>'}],
  doodle:'<svg class="doodle chalk" viewBox="0 0 340 50" aria-hidden="true"><path class="bl" d="M6 24C18 4 34 4 46 24S74 44 86 24S114 4 126 24"/><text class="yl" x="172" y="31" text-anchor="middle">F = ma</text><text class="pk" x="246" y="31" text-anchor="middle">H₂O</text><circle cx="304" cy="25" r="5"/><ellipse cx="304" cy="25" rx="24" ry="9"/><ellipse cx="304" cy="25" rx="24" ry="9" transform="rotate(60 304 25)"/><ellipse cx="304" cy="25" rx="24" ry="9" transform="rotate(120 304 25)"/></svg>',
  groups:[
-  {id:"butsuri", name:"物理", exams:EXAMS.butsuri, guide:GUIDE.butsuri, forms:FORMS_BUTSURI, lead:"黄色のふちの単元が使えるよ。どの単元にも、しくみが見える「うごく図」をつけていく。", fields:[
+  {id:"butsuri", name:"物理", exams:EXAMS.butsuri, guide:GUIDE.butsuri, forms:FORMS_BUTSURI, fields:[
    {name:"力学", units:[U_MOTION, soon("rakka","落下と放物運動","ボールを投げて、横と下の動きを分けて見る"), soon("tsuriai","力のつりあい","矢印の長さで、力をたしてみる"), soon("undo","運動の法則","押す力と重さを変えて、加速度をくらべる"), soon("energy","仕事とエネルギー","坂を下る玉で、エネルギーのうつり変わりを見る"), soon("undoryo","運動量と力積","2つの台車をぶつける"), soon("enundo","円運動と単振動","回る点の影が、ばねの動きになる"), soon("bannyu","万有引力","人工衛星を打ち上げる"), soon("gotai","剛体のつりあい","おもりを動かして、棒をつりあわせる")]},
    {name:"熱", units:[soon("netsu","熱と温度","粒のふるえ方で、温度を見る"), soon("kitai","気体の変化","ピストンを押して、圧力と温度を見る")]},
    {name:"波", units:[soon("nami","波の性質","2つの波を重ねる"), soon("oto","音と気柱","管の長さで、音の高さを変える"), soon("hikari","光の屈折と干渉","光の道すじと、しま模様"), soon("doppler","ドップラー効果","音を出しながら動く車")]},
    {name:"電気と磁気", units:[soon("kairo","電流と回路","電池と抵抗をつなぐ"), soon("denba","電場と電位","電気の坂道を見る"), soon("condenser","コンデンサー","電気がたまるようす"), soon("jiba","電流と磁場","導線のまわりの磁石の力"), soon("yudo","電磁誘導と交流","磁石を動かして、電流を作る")]},
    {name:"原子", units:[soon("koshi","光と電子","光を当てて、電子を飛び出させる"), soon("genshikaku","原子と原子核","放射線と半減期")]}]},
-  {id:"kagaku", name:"化学", exams:EXAMS.kagaku, guide:GUIDE.kagaku, formName:"公式・暗記ブック", book:BOOK_KAGAKU, lead:"黄色のふちの単元が使えるよ。化学のうごく図は、ほんものに近い色がわかるように作っていく。", fields:[
+  {id:"kagaku", name:"化学", exams:EXAMS.kagaku, guide:GUIDE.kagaku, formName:"公式・暗記ブック", book:BOOK_KAGAKU, fields:[
    {name:"物質のつくり", units:[soon("enshoku","物質の分け方と炎の色","元素ごとの炎色反応の色"), soon("genshi","原子と電子配置","電子を1つずつ入れていく"), soon("ketsugo","化学結合と結晶","イオン・分子・金属のつながり方")]},
    {name:"物質の変化", units:[soon("mol","物質量と反応式","粒の数で、余りを見つける"), U_CHUWA, soon("sankan","酸化と還元","電子のやりとりと、赤紫色が消える滴定"), soon("denchi","電池と電気分解","電極の色と、電子の通り道")]},
    {name:"物質の状態", units:[soon("jotai","状態変化と気体","粒の動きと圧力"), soon("yoeki","溶液の性質","とける量と、こおる温度")]},
    {name:"反応の速さと平衡", units:[soon("netsuka","反応と熱","エネルギーの図を見る"), soon("hayasa","反応の速さ","粒をぶつけて、速さを変える"), soon("heiko","化学平衡","赤かっ色がこくなる向き、うすくなる向き"), soon("denri","電離平衡と緩衝液","酸を足しても、色が変わらない水")]},
    {name:"無機物質", units:[soon("hikinzoku","気体と非金属","気体の色と集め方"), soon("chinden","金属イオンと沈殿の色","薬を加えて、色で見分ける")]},
    {name:"有機化合物", units:[soon("tanka","炭化水素","臭素の色が消える反応"), soon("alcohol","アルコールとエステル","つながり方の変化"), soon("hoko","芳香族と分離","2つの層に分ける"), soon("kobunshi","高分子","小さい分子を長くつなぐ")]}]},
-  {id:"seibutsu", name:"生物", forms:FORMS_SEIBUTSU, formLead:"生物は、計算で使う式と、大事な反応式をまとめたよ。", lead:"黄色のふちの単元が使えるよ。目に見えない細胞の中のしくみを、うごく図で見ていく。", fields:[
+  {id:"seibutsu", name:"生物", forms:FORMS_SEIBUTSU, formLead:"生物は、計算で使う式と、大事な反応式をまとめたよ。", fields:[
    {name:"細胞と代謝", units:[soon("saibo","細胞のつくり","動物と植物をくらべる"), soon("koso","酵素","温度とpHで、はたらきを変える"), soon("kokyu","呼吸","ATPができるまで"), soon("kogosei","光合成","光の強さと、二酸化炭素の量")]},
    {name:"遺伝子", units:[soon("fukusei","DNAの複製","2本鎖がほどけて増える"), soon("bunretsu","細胞周期と体細胞分裂","染色体の動きと、DNAの量"), U_GENE, soon("hatsugen","遺伝子の発現の調節","スイッチを入れる、切る")]},
    {name:"からだの調節", units:[soon("junkan","血液と心臓","酸素を受け取る、わたす"), soon("jin","腎臓と体液","こしとって、必要なものをもどす"), soon("hormone","自律神経とホルモン","血糖値を一定にたもつ"), soon("meneki","免疫","1回目と2回目の反応のちがい"), soon("shinkei","神経と筋肉","信号が伝わるしくみ")]},
    {name:"生殖と発生", units:[soon("genbun","減数分裂と遺伝","染色体の組み合わせを作る"), soon("hassei","発生","卵からからだができるまで")]},
    {name:"環境と進化", units:[soon("shokubutsu","植物の反応","光のほうへ曲がるしくみ"), soon("seni","植生と遷移","はだかの土地が森になるまで"), soon("biome","バイオーム","気温と雨で、森や草原を決める"), soon("seitai","生態系と物質の流れ","食べる、食べられるの数"), soon("shinka","進化と系統","集団の中の遺伝子の割合")]}]}]};
+APP.big = BIG;
 return {APP, SIMS};
 }
 
 /* ######## 社会（地理） ######## */
 function CHIRI(){
+BIG = {};
 /* ==== 地図と気候のデータ ====
    LAND … 陸の形。Natural Earth（著作権なし）の110m地図をかんたんにしたもの。経度 x、−緯度 y
    CITY … 月ごとの平均気温 T（℃）と降水量 P（mm）。NOAA の観測データ GHCN-Daily の
@@ -12951,7 +13194,7 @@ Object.assign(EXAMS.chiri[0].units.find(u=>u.id==="k1-1"), {intro:K1.intro, qs:K
 const APP = {key:"chiri", name:"地理", call:"社会（地理）：きょうはどれでいく？",
  tiles:[
   {name:"シミュレーター", sub:"内容理解：動かしてわかる", to:"tangen/sim", bg:"#d3e8ff", mag:"#e5484d", rot:-1.2, ico:ICO.sim},
-  {name:"単元で学ぶ", sub:"しくみの説明と問題", to:"tangen", bg:"#e6dcff", mag:"#8b5cf6", rot:1.1, ico:'<circle cx="24" cy="21" r="17" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M12 13c6-1 10 2 8 6s-7 2-7 8M29 6c-3 3-2 7 3 7s6 4 2 7-3 7 0 11" fill="none" stroke="#2fa36b" stroke-width="3.2" stroke-linecap="round"/><path d="M15 44h18M24 39v5" stroke="#17232f" stroke-width="3" stroke-linecap="round"/>'},
+  {name:"単元で学ぶ", sub:"しくみの説明を読む", to:"tangen", bg:"#e6dcff", mag:"#8b5cf6", rot:1.1, ico:'<circle cx="24" cy="21" r="17" fill="#fff" stroke="#17232f" stroke-width="2.5"/><path d="M12 13c6-1 10 2 8 6s-7 2-7 8M29 6c-3 3-2 7 3 7s6 4 2 7-3 7 0 11" fill="none" stroke="#2fa36b" stroke-width="3.2" stroke-linecap="round"/><path d="M15 44h18M24 39v5" stroke="#17232f" stroke-width="3" stroke-linecap="round"/>'},
   {name:"番号で問題", sub:"単元と番号でえらぶ", to:"tangen/mondai", bg:"#ffeaa6", mag:"#2fa36b", rot:.9, ico:ICO.num},
   {name:"まちがい直し", miss:1, to:"naoshi", bg:"#cdf0d8", mag:"#f08c1a", rot:-1, ico:ICO.redo},
   {name:"ランダム", sub:"シャッフルで出す", to:"tangen/random", bg:"#ffd9e2", mag:"#2f80ed", rot:-.9, ico:ICO.dice},
@@ -12959,12 +13202,13 @@ const APP = {key:"chiri", name:"地理", call:"社会（地理）：きょうは
   {name:"公式・暗記ブック", sub:"赤シートでかくして覚える", to:"tangen/koshiki", bg:"#fff1c9", mag:"#8b5cf6", rot:.3, ico:ICO.book}],
  groups:[
   {id:"kyotsu", name:"共テ対策", exname:"地理", exams:EXAMS.chiri, guide:GUIDE.chiri, fields:[]},
-  {id:"tangen", name:"単元で学ぶ", book:BOOK_CHIRI, lead:"黄色のふちの単元が使えるよ。しくみの説明を読んでから、問題をとこう。", simLead:"黄色のふちの単元が使えるよ。動かして、しくみをつかもう。", fields:[
+  {id:"tangen", name:"単元で学ぶ", book:BOOK_CHIRI, fields:[
    {name:"地図と資料", units:[soon("zuho","地図の図法と時差","地球儀をひらいて、地図のゆがみを見る"), soon("chikeizu","地形図の読み方","等高線から、山の形を立ち上げる"), soon("gis","統計地図とGIS","同じ数字を、いろいろな地図にする")]},
    {name:"自然環境", units:[U_KIKO, soon("kairyu","海洋と海流","海の水の流れと、まわりの気候"), soon("plate","大地形とプレート","プレートを動かして、山と海溝を作る"), soon("kawa","川と海岸の地形","扇状地・三角州・リアス海岸ができるまで"), soon("dojo","植生と土壌","気候と、森や土のつながり"), soon("bosai","自然災害と防災","ハザードマップを重ねる"), soon("kankyo","環境問題","原因と結果をつなぐ")]},
    {name:"産業", units:[soon("nogyo","農業","気候と地形から、作るものを決める"), soon("energy","資源とエネルギー","国ごとの発電のちがい"), soon("kogyo","工業","工場をどこに建てるか"), soon("boeki","交通と貿易","何を売り、何を買うか")]},
    {name:"人口・都市・文化", units:[soon("jinko","人口","人口ピラミッドを動かす"), soon("toshi","村落と都市","町が広がるようす"), soon("bunka","民族・宗教・くらし","地図に重ねて見る")]},
    {name:"世界の地域", units:[soon("asia1","東アジア・東南アジア"), soon("asia2","南アジア・西アジア・アフリカ"), soon("europe","ヨーロッパ・ロシア"), soon("america","北アメリカ・南アメリカ"), soon("oceania","オセアニア"), soon("nihon","日本")]}]}]};
+APP.big = BIG;
 return {APP, SIMS};
 }
 
@@ -12983,7 +13227,11 @@ const unitsOf = g => g.fields.flatMap(f=>f.units);
 const examsOf = g => (g.exams||[]).flatMap(e=>e.units);  // 共テ対策の大問
 const allOf = g => [...unitsOf(g), ...examsOf(g)];
 const ready = u => !!u.qs;
-const qid = (u,i)=> u.id+"-"+(i+1);
+const qid = (u,i)=> u.qs[i].id;
+const LVORDER = "ABH";
+GROUPS.forEach(g=> allOf(g).forEach(u=>{ if(!u.qs) return; if(APP.big[u.id]) u.qs.push(...APP.big[u.id]); u.qs.forEach((q,i)=>{ q.id = u.id+"-"+(i+1); }); if(!u.at) u.qs.sort((a,b)=> LVORDER.indexOf(a.lv)-LVORDER.indexOf(b.lv)); }));  // 記録の名前は書いた順の番号。画面では 基礎→標準→応用 の順
+const keysOf = (u,i)=> [qid(u,i), ...(u.qs[i].sub||[]).map((x,k)=> qid(u,i)+"."+k)];  // 答えを開いているかの名前。大問は小問ごと
+const forget = (u,i)=> keysOf(u,i).forEach(k=>{ delete open[k]; delete pick[k]; });
 const doneOf = u => u.qs.filter((q,i)=> record[qid(u,i)]===1).length;
 const wrongs = only => GROUPS.filter(g=> !only || g===only).flatMap(g=> allOf(g).filter(ready).flatMap(u=> u.qs.flatMap((q,i)=> record[qid(u,i)]===0 ? [{g,u,i,q}] : [])));
 const TABNAME = {d:"うごかす", s:"しくみ", q:"問題"};
@@ -13000,10 +13248,11 @@ function render(){
   onkey = null;
   const [a,b,c] = route.split("/"), g = GROUPS.find(x=>x.id===a), u = g && allOf(g).find(x=>x.id===b && ready(x));
   const page = g && !u && (b==="kyotsu" || g.exams && !g.fields.length ? examPage : SIX[b] || (APP.six ? null : listPage));  // 理科は科目ごとに6つのタイル。地理は最初の画面が6つのタイルで、#chiri/tangen が単元の一覧
-  root.classList.toggle("onboard", g ? !u && !page : a!=="naoshi");
-  root.classList.toggle("wide", !!u || !!page && b==="koshiki" && !!g.book);
+  root.classList.toggle("onboard", g ? !u && (!page || page===listPage && !chapOf(g,c)) : a!=="naoshi");
+  root.classList.toggle("wide", !!u && (!!u.at || !/^q/.test(c||"")) || !!page && b==="koshiki" && !!g.book);
   app.textContent = "";
-  if(u) unitPage(g, u, c);
+  if(u && c==="q") numberPage(g, u);
+  else if(u) unitPage(g, u, c);
   else if(page) page(g, b, c);
   else if(g) board("← "+APP.name, ()=> go(""), APP.name+"："+g.name, g.name+"：きょうはどれでいく？", sixTiles(g), g);
   else if(a==="naoshi") reviewPage();
@@ -13016,10 +13265,10 @@ function topBar(back, to, title, home){
   app.append(t);
 }
 /* 紙のタイルが並ぶ画面（科目えらびと、科目ごとの6つのメニュー） */
-function board(back, onBack, title, call, tiles, g){
+function board(back, onBack, title, call, tiles, g, cls){
   const s = el("section","onb"), w = el("div","hwrap"), h = el("div","hhead");
   h.append(btn("homebtn", back, onBack), el("p","htitle",title));
-  const nav = el("nav","tiles"+(tiles.length>4?" six":"")+(tiles.length>6?" strip":""));
+  const nav = el("nav","tiles"+(tiles.length>4?" six":"")+(tiles.length>6?" strip":"")+(cls||""));
   nav.setAttribute("aria-label", title+"のメニュー");
   tiles.forEach(t=>{
     const n = t.miss ? wrongs(g).length : 0;
@@ -13043,29 +13292,46 @@ const sixTiles = g => [
   {name:"まちがい直し", miss:1, to:g.id+"/naoshi", bg:"#cdf0d8", mag:"#f08c1a", rot:-.9, ico:ICO.redo},
   g.exams ? {name:"共テ対策", sub:g.exams.length+"回分・本番の形", to:g.id+"/kyotsu", bg:"#ffd8b5", mag:"#139c9c", rot:1, ico:ICO.mark} : {name:"共テ対策", sub:"準備中"}
 ];
-const SIX = {sim:listPage, koshiki:(g,b,c)=> (g.book ? bookPage : formulaPage)(g,b,c), mondai:gridPage, random:randomPage, naoshi:reviewPage};
+const SIX = {sim:listPage, shou:listPage, koshiki:(g,b,c)=> (g.book ? bookPage : formulaPage)(g,b,c), mondai:listPage, random:randomPage, naoshi:reviewPage};
+let preset = null;  // 問題から図へ行く時の、図の最初の形
 let from = null;  // 単元の画面から「←」でもどる所　[ボタンの字, 住所, グループ]
 const homeOf = g => APP.six ? [g.name, g.id] : ["ホーム", ""];
-/* 単元の一覧。b が "sim" なら、うごく図からはじまる */
-function listPage(g, b){
-  const sim = b==="sim";
-  topBar(...homeOf(g), sim ? "シミュレーター（内容理解）" : g.name);
-  from = ["もどる", g.id+(sim ? "/sim" : ""), g.id];
+/* 単元の一覧。はじめは章のタイル、章をえらぶと、その章の単元のタイル。b が "sim" なら、うごく図からはじまる。住所は …/sim/2（単元で学ぶは …/shou/2） */
+const TINT = [["#d3e8ff","#e5484d",-1.1],["#ffeaa6","#2fa36b",.9],["#e6dcff","#8b5cf6",1],["#ffd9e2","#2f80ed",-.9],["#cdf0d8","#f08c1a",-1],["#ffd8b5","#139c9c",1.1]];
+const tint = i => { const [bg,mag,rot] = TINT[i%6]; return {bg,mag,rot}; };
+const chapOf = (g,c)=> /^\d+$/.test(c||"") ? g.fields[c-1] : null;
+const LISTS = {sim:["シミュレーター","どの章を動かしてみる？"], shou:["","どの章を学ぶ？"], mondai:["番号で問題","どの章の問題をとく？"]};
+function listPage(g, b="shou", c){
+  const base = g.id+(b==="shou" ? "" : "/"+b), home = homeOf(g), title = LISTS[b][0] || g.name, f = chapOf(g,c), quiz = b==="mondai";
+  const count = us => { const q = us.filter(ready); return q.reduce((t,u)=>t+doneOf(u),0)+"/"+q.reduce((t,u)=>t+u.qs.length,0)+"問"; };
+  if(!f){
+    board("← "+home[0], ()=> go(home[1]), title, LISTS[b][1], g.fields.map((f,i)=>({name:f.name, sub:f.units.length+"単元"+(quiz ? "・"+count(f.units) : ""), to:g.id+"/"+b+"/"+(i+1), ico:FICO[f.name], ...tint(i)})), g, quiz ? " chap" : " chap quiet");
+    return;
+  }
+  topBar(title, base, f.name, home[1]);
+  from = ["もどる", route, g.id];
+  const box = el("div","scroll"), nav = el("nav","tiles units"), n0 = g.fields.slice(0,c-1).reduce((t,x)=>t+x.units.length,0);
+  nav.setAttribute("aria-label", f.name+"の単元");
+  f.units.forEach((u,i)=>{
+    const r = ready(u), t = tint(i);
+    const b2 = btn("", '<i class="mag" aria-hidden="true" style="background:'+t.mag+'"></i><i class="tn">'+(n0+i+1)+"</i><b>"+u.name+"</b><small>"+(quiz ? "" : u.sub||"")+"</small>"+(!r ? "<em>準備中</em>" : quiz ? '<em class="'+(doneOf(u)===u.qs.length ? "all" : "")+'">'+count([u])+"</em>" : ""), ()=> go(g.id+"/"+u.id+(quiz ? "/q" : b==="shou" && u.learn ? "/s1" : "")));  // 「単元で学ぶ」からは、しくみの説明から
+    if(r){ b2.style.background = t.bg; b2.style.transform = "rotate("+t.rot*.6+"deg)"; } else b2.disabled = true;
+    nav.append(b2);
+  });
+  box.append(nav); app.append(box);
+}
+/* 番号で問題：1つの単元の番号。住所は …/単元/q */
+function numberPage(g, u){
+  const k = g.fields.findIndex(f=> f.units.includes(u))+1;
+  topBar("もどる", g.id+"/mondai/"+k, u.name, homeOf(g)[1]);
+  from = ["もどる", g.id+"/"+u.id+"/q", g.id];
   const box = el("div","scroll");
-  const lead = sim && g.simLead || g.lead;
-  if(lead) box.append(el("p","lead",lead));
-  const chs = el("div","chs"); if(g.fields.length>2) box.append(chs);
-  let n = 0;
-  g.fields.forEach(f=>{
-    const h = el("h2", null, f.name); box.append(h);
-    chs.append(btn("", f.name, ()=> h.scrollIntoView({behavior:still.matches?"auto":"smooth"})));
-    f.units.forEach(u=>{
-      n++;
-      const r = ready(u), d = r ? doneOf(u) : 0;
-      const b = btn("gu"+(r?" ready":""), "<i>"+n+"</i><span><b>"+u.name+"</b><small>"+(u.sub||"")+"</small></span>"+(r ? '<em class="'+(d===u.qs.length?"all":"")+'">'+(u.pts ? scoreOf(u)+"/"+u.pts+"点" : d+"/"+u.qs.length+"問")+"</em>" : "<em>準備中</em>"), ()=> go(g.id+"/"+u.id+(sim || !u.learn ? "" : "/s1")));  // 「単元で学ぶ」からは、しくみの説明から
-      b.disabled = !r;
-      box.append(b);
-    });
+  box.append(el("p","lead","緑は「できた」、ピンクは「まちがえた」。"));
+  Object.keys(LVNAME).forEach(lv=>{
+    if(!u.qs.some(q=>q.lv===lv)) return;
+    const grid = el("div","grid");
+    u.qs.forEach((q,i)=>{ if(q.lv!==lv) return; const r = record[qid(u,i)]; grid.append(btn((r===1?"ok":r===0?"ng":"")+" "+lv, "<b>"+(i+1)+"</b>", ()=> go(g.id+"/"+u.id+"/q"+(i+1)))); });
+    box.append(el("h2", null, LVNAME[lv]), grid);
   });
   app.append(box);
 }
@@ -13092,13 +13358,14 @@ function examPage(g){
 }
 
 function unitPage(g, u, at){
-  topBar(...(from && from[2]===g.id ? from.slice(0,2) : ["もどる", u.at ? (g.fields.length ? g.id+"/kyotsu" : g.id) : g.id+(APP.six ? "/sim" : "")]), u.head || u.name, homeOf(g)[1]);
-  const STEPS = [...(u.do||[]).map((x,i)=>["d",i]), ...(u.learn||[]).map((x,i)=>["s",i]), ...u.qs.map((x,i)=>["q",i])];
+  const quiz = !u.at && /^q/.test(at||"");  // 共テ対策（u.at）は、資料と問題をならべる
+  topBar(...(from && from[2]===g.id ? from.slice(0,2) : ["もどる", quiz ? g.id+"/"+u.id+"/q" : u.at ? (g.fields.length ? g.id+"/kyotsu" : g.id) : g.id+(APP.six ? "/sim" : "")]), u.head || u.name, homeOf(g)[1]);
+  const STEPS = [...(quiz ? [] : [...(u.do||[]).map((x,i)=>["d",i]), ...(u.learn||[]).map((x,i)=>["s",i])]), ...(quiz || u.at ? u.qs.map((x,i)=>["q",i]) : [])];
   const tabs = ["d","s","q"].filter(t=> STEPS.some(x=>x[0]===t));
   let cur = Math.max(0, STEPS.findIndex(([t,i])=> t+(i+1)===at));
   const box = el("div","scroll"), nav = el("div","unav"), panes = el("div", tabs.length>1 ? "panes" : "panes one"), left = el("div","lp"), right = el("div","rp");
   let sim = null, fit = ()=>{};
-  if(u.sim){
+  if(u.sim && !quiz){
     left.classList.add("sim");
     const host = el("div","sbox"); left.append(host);
     sim = simNow = SIMS[u.sim](host);
@@ -13114,8 +13381,8 @@ function unitPage(g, u, at){
   const seen = {};
   const tabbar = tabs.length>1 ? segs(nav, "この単元のメニュー", tabs.map(t=>[t,TABNAME[t]]), t=> move(seen[t] ?? STEPS.findIndex(x=>x[0]===t))) : null;
   const nums = el("div","knav"); nav.append(nums);
-  const ids = u.qs.map((q,i)=> qid(u,i));
-  const hideAll = ()=>{ ids.forEach(id=>{ delete open[id]; delete pick[id]; }); move(cur, true); };
+  const ids = u.qs.map((q,i)=> qid(u,i)), shown = ()=> u.qs.some((q,i)=> keysOf(u,i).some(k=>open[k]));
+  const hideAll = ()=>{ u.qs.forEach((q,i)=> forget(u,i)); move(cur, true); };
   const paintNav = ()=>{
     const [t] = STEPS[cur];
     if(tabbar) tabbar.set(t);
@@ -13128,10 +13395,11 @@ function unitPage(g, u, at){
       b.setAttribute("aria-label", TABNAME[x]+(i+1)+(m===1?"（できた）":m===0?"（まちがえた）":""));
       nums.append(b);
     });
-    if(t==="q" && ids.some(id=>open[id])) nums.append(btn("hideall","答え全部隠す",hideAll));
+    if(t==="q" && shown()) nums.append(btn("hideall","答え全部隠す",hideAll));
+    if(quiz){ const c = nums.children[cur]; nums.scrollLeft = c.offsetLeft-nums.offsetLeft-nums.clientWidth/2+c.offsetWidth/2; }
   };
-  const toSim = set =>{ const k = STEPS.findIndex(x=>x[0]==="d"); if(matchMedia("(min-width:900px)").matches){ sim.set(set); left.scrollTop = 0; } else { move(k, false, true); sim.set(set); left.scrollIntoView({block:"start"}); box.scrollTop -= nav.offsetHeight+8; } };
-  function move(k, keep, noset){
+  const toFig = set =>{ from = ["問題にもどる", route, g.id]; preset = set; go(g.id+"/"+u.id+"/d1"); };
+  function move(k, keep){
     if(k<0 || k>=STEPS.length) return;
     cur = k;
     const [t,i] = STEPS[k];
@@ -13148,7 +13416,7 @@ function unitPage(g, u, at){
       card.append(el("h3", null, "ためす"+(i+1)+"　"+d.t));
       card.insertAdjacentHTML("beforeend", d.q);
       reveal(more, key, "どうなった？ 答えを見る", ()=> '<p class="kv">'+d.a+'</p>'+(d.why||""));
-      if(!noset && !keep) sim.set(d.set);
+      if(!keep) sim.set(d.set);
       more.append(btn("kshow sub","図を、この実験の最初の形にもどす", ()=> sim.set(d.set)));
       right.append(card, more);
     }else if(t==="s"){
@@ -13156,11 +13424,11 @@ function unitPage(g, u, at){
       card.append(el("h3", null, (i+1)+"　"+s.t));
       card.insertAdjacentHTML("beforeend", s.h);
       if(s.set && sim && !keep && matchMedia("(min-width:900px)").matches) sim.set(s.set);
-    }else question(card, u, i, paintNav, sim ? toSim : null);
+    }else question(card, u, i, paintNav, quiz && u.sim ? toFig : null);
     if(t!=="d") right.append(card);
     const st = el("div","kstep"), p = btn("","← 前へ",()=>move(cur-1)), nx = STEPS[k+1];
-    const n = btn("", nx ? (nx[0]!==t ? TABNAME[nx[0]]+"へ →" : "次へ →") : "おわり", ()=>move(cur+1));
-    p.disabled = k===0; n.disabled = !nx;
+    const n = btn("", nx ? (nx[0]!==t ? TABNAME[nx[0]]+"へ →" : "次へ →") : quiz || u.at ? "おわり" : "この単元の問題へ →", ()=>{ if(nx) move(cur+1); else go(g.id+"/"+u.id+"/q"); });
+    p.disabled = k===0; n.disabled = !nx && (quiz || !!u.at);
     st.append(p,n); right.append(st);
     if(u.pts){ const c = ids.filter(id=> id in record).length; right.append(el("p","lead","この大問の点： <b style=\"color:var(--accent);font-size:1.3rem\">"+scoreOf(u)+"</b> / "+u.pts+"点　（○✕がついた問い "+c+"/"+ids.length+"）")); }
     paintNav();
@@ -13173,7 +13441,8 @@ function unitPage(g, u, at){
   panes.append(left, right); box.append(nav, panes);
   if(u.src) box.append(el("p","cap",u.src));
   app.append(box);
-  move(cur); fit(true);
+  if(quiz){ panes.classList.add("solo"); nums.classList.add("slide"); }
+  move(cur); if(preset && sim){ sim.set(preset); } preset = null; fit(true);
   onkey = e=>{ if(e.key==="ArrowRight") move(cur+1); else if(e.key==="ArrowLeft") move(cur-1); };
 }
 /* 押すまで答えを見せない。もう一度押すと隠れる */
@@ -13185,9 +13454,31 @@ function reveal(card, key, label, html, after){
   card.append(b);
   if(open[key]) show();
 }
+/* 自分で○✕をつけるボタン */
+function selfMark(id, repaint){
+  const row = el("div","kmark"), ms = [[1,"○ できた",""],[0,"✕ まちがえた","ng"]].map(([v,l,c])=>{ const b = btn(c,l,()=>{ if(record[id]===v) delete record[id]; else record[id] = v; saveRecord(); mark(); repaint(); }); row.append(b); return [b,v]; });
+  const mark = ()=> ms.forEach(([b,v])=> b.setAttribute("aria-pressed", record[id]===v));
+  mark(); return row;
+}
+/* 大問。小問ごとに答えを開く。どれか開いたら、○✕をつけられる */
+function bigQuestion(card, u, i, repaint, toSim){
+  const q = u.qs[i], id = qid(u,i), row = selfMark(id, repaint), one = q.sub.length===1;
+  card.append(el("h3", null, "問"+(i+1)+"<span class=\"lv "+q.lv+"\">"+LVNAME[q.lv]+"</span>"+(q.t ? "<span class=\"qt\">"+q.t+"</span>" : "")));
+  card.insertAdjacentHTML("beforeend", q.q);
+  const sync = ()=>{ row.hidden = !keysOf(u,i).some(k=>open[k]); };
+  q.sub.forEach((s,k)=>{
+    const d = el("div","dq", one ? "" : '<div class="dn"><b>('+(k+1)+")</b><div>"+s.q+"</div></div>");
+    if(one) d.innerHTML = s.q;
+    reveal(d, id+"."+k, "答えを見る", ()=> '<p class="kv">答え　'+s.a+'</p>'+(s.why.length>1 ? '<ol class="steps">'+s.why.map(x=>"<li>"+x+"</li>").join("")+"</ol>" : s.why.map(x=>"<p>"+x+"</p>").join("")), ()=>{ sync(); repaint(); });
+    card.append(d);
+  });
+  if(q.sim && toSim) card.append(btn("kshow sub","うごく図で確かめる →", ()=> toSim(q.sim)));
+  card.append(row); sync();
+}
 const NUM = ["①","②","③","④","⑤","⑥","⑦","⑧"];
 function question(card, u, i, repaint, toSim){
   const q = u.qs[i], id = qid(u,i);
+  if(q.sub) return bigQuestion(card, u, i, repaint, toSim);
   card.append(el("h3", null, "問"+(i+1)+"<span class=\"lv "+q.lv+"\">"+LVNAME[q.lv]+"</span>"+(q.p ? "<small>"+q.p+"点</small>" : "")));
   card.insertAdjacentHTML("beforeend", q.q);
   const ch = el("div","cho"+(q.two?" two":"")), bs = q.ch.map((c,k)=>{
@@ -13210,11 +13501,9 @@ function question(card, u, i, repaint, toSim){
     if(on){
       if(pick[id]!=null){ record[id] = pick[id]===q.a ? 1 : 0; saveRecord(); }
       else {  // えらばずに答えを見た時は、自分で○✕をつける
-        const row = el("div","kmark"), ms = [[1,"○ できた",""],[0,"✕ まちがえた","ng"]].map(([v,l,c])=>{ const b = btn(c,l,()=>{ if(record[id]===v) delete record[id]; else record[id] = v; saveRecord(); mark(); repaint(); }); row.append(b); return [b,v]; });
-        const mark = ()=> ms.forEach(([b,v])=> b.setAttribute("aria-pressed", record[id]===v));
-        mark(); a.append(row);
+        a.append(selfMark(id, repaint));
       }
-      if(q.sim && toSim) a.append(btn("kshow sub","うごく図で確かめる", ()=> toSim(q.sim)));
+      if(q.sim && toSim) a.append(btn("kshow sub","うごく図で確かめる →", ()=> toSim(q.sim)));
       a.append(btn("kshow on","答えを隠す", ()=>{ hide(); card.scrollIntoView({block:"nearest"}); }));
     }else delete pick[id];
     paint(); repaint();
@@ -13304,23 +13593,6 @@ function bookPage(g, b, c){
   paint(); const cur = nav.children[k-1]; nav.scrollLeft = cur.offsetLeft-nav.offsetLeft-nav.clientWidth/2+cur.offsetWidth/2;
   onkey = e=>{ if(e.key==="ArrowRight") turn(k+1); else if(e.key==="ArrowLeft") turn(k-1); };
 }
-/* 番号で問題。5−2 は、5番目の単元の問2 */
-function gridPage(g){
-  topBar(...homeOf(g), "番号で問題");
-  from = ["もどる", g.id+"/mondai", g.id];
-  const box = el("div","scroll");
-  box.append(el("p","lead","前の数字が単元、後ろの数字が問題の番号。緑は「できた」、ピンクは「まちがえた」。"));
-  const all = unitsOf(g);
-  all.forEach((u,k)=>{
-    if(!ready(u)) return;
-    box.append(el("h2", null, (k+1)+"　"+u.name));
-    const grid = el("div","grid");
-    u.qs.forEach((q,i)=>{ const r = record[qid(u,i)], b = btn((r===1?"ok":r===0?"ng":"")+" "+q.lv, "<b>"+(k+1)+"−"+(i+1)+"</b><small>"+LVNAME[q.lv]+"</small>", ()=> go(g.id+"/"+u.id+"/q"+(i+1))); grid.append(b); });
-    box.append(grid);
-  });
-  box.append(el("p","lead","ほかの "+all.filter(u=>!ready(u)).length+"単元は準備中だよ。"));
-  app.append(box);
-}
 /* ランダム。レベルをえらんで、1問ずつ */
 let rlv = {A:true,B:true,H:true};
 function randomPage(g){
@@ -13331,7 +13603,7 @@ function randomPage(g){
   const deal = ()=>{
     deck = unitsOf(g).filter(ready).flatMap(u=> u.qs.flatMap((q,i)=> rlv[q.lv] ? [[u,i]] : []));
     for(let i=deck.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [deck[i],deck[j]] = [deck[j],deck[i]]; }
-    deck.forEach(([u,i])=>{ delete open[qid(u,i)]; delete pick[qid(u,i)]; }); cur = 0; show();
+    deck.forEach(([u,i])=> forget(u,i)); cur = 0; show();
   };
   const show = ()=>{
     box.textContent = "";
@@ -13352,8 +13624,8 @@ function reviewPage(only){
   let last = null;
   list.forEach(({g,u,i,q})=>{
     if(u!==last){ box.append(el("h2", null, g.name+"　"+u.name)); last = u; }
-    const text = el("div", null, q.q); text.querySelectorAll("svg,table,.cap").forEach(x=>x.remove());
-    box.append(btn("gu ready","<i>"+(i+1)+"</i><span><b>"+text.textContent.trim().slice(0,46)+"…</b><small>"+LVNAME[q.lv]+"</small></span><em>解く</em>", ()=>{ delete open[qid(u,i)]; delete pick[qid(u,i)]; from = ["もどる", (only ? g.id+"/" : "")+"naoshi", g.id]; go(g.id+"/"+u.id+"/q"+(i+1)); }));
+    const text = el("div", null, q.q || q.sub[0].q); text.querySelectorAll("svg,table,.cap").forEach(x=>x.remove());
+    box.append(btn("gu ready","<i>"+(i+1)+"</i><span><b>"+text.textContent.trim().slice(0,46)+"…</b><small>"+LVNAME[q.lv]+"</small></span><em>解く</em>", ()=>{ forget(u,i); from = ["もどる", (only ? g.id+"/" : "")+"naoshi", g.id]; go(g.id+"/"+u.id+"/q"+(i+1)); }));
   });
   if(list.length){
     const c = btn("kshow on","まちがいの記録を全部消す", ()=>{
