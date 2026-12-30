@@ -1214,7 +1214,7 @@ h2{font:700 1.12rem/1.4 var(--hand);margin:18px 0 8px;color:var(--accent);scroll
 .fbody p{margin:1px 0 0;font-size:.88rem;line-height:1.7;color:var(--muted)}
 .fveil{width:100%;margin-top:5px;min-height:42px;border:2px dashed rgba(244,247,242,.5);border-radius:9px;background:none;color:var(--muted);font-size:.88rem}
 .flink{border:0;background:none;color:var(--blue);padding:5px 0 0;font-size:.86rem;text-decoration:underline}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px 8px;padding:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px 8px;padding:2px}
 .grid button{border:0;border-radius:4px;background:#d3e8ff;color:#17232f;box-shadow:0 3px 5px rgba(0,0,0,.35);padding:7px 2px;line-height:1.3;transform:rotate(-1deg)}
 .grid button:nth-child(2n){transform:rotate(1deg)}
 .grid b{display:block;font-size:1.08rem}.grid small{font-size:.74rem}
@@ -1481,7 +1481,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bor
 .tiles.units b{font-size:1.06rem;line-height:1.35}
 .tiles.units small{font-size:.76rem;line-height:1.4}
 .tiles.units em{font-style:normal;font-size:.76rem;font-weight:700;color:#17232f;background:rgba(255,255,255,.62);border-radius:99px;padding:0 9px;margin-top:3px}
-.tiles.units em.all{background:#1f7a4a;color:#fff}
+.lvsel{display:flex;gap:6px;margin-top:2px}
+.lvsel button{flex:1;min-width:0;min-height:34px;border:2px solid rgba(244,247,242,.4);border-radius:8px;background:none;color:var(--ink);font-size:.9rem;font-weight:700;padding:2px 4px}
+.lvsel button::before{content:"□ ";font-weight:400}.lvsel button[aria-pressed="true"]::before{content:"✓ ";font-weight:700}
+.lvsel button[aria-pressed="true"]{color:#17232f;border-color:transparent;background:#d3e8ff}.lvsel .B[aria-pressed="true"]{background:#ffeaa6}.lvsel .H[aria-pressed="true"]{background:#dcc9ff}
+.chips.chs{margin:9px 0 4px}.chips.chs button{flex:auto}
+.scroll h2 small{font:700 .8rem var(--font);color:var(--ink);opacity:.85;margin-left:10px;white-space:nowrap}
 .tiles.quiet+.note{display:none}
 .knav.slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:relative;padding:3px}
 .knav.slide::-webkit-scrollbar{display:none}
@@ -10639,7 +10644,7 @@ Pb + PbO₂ + 2H₂SO₄ → 2PbSO₄ + 2H₂O。放電で電子が 1.0 mol 流�
 (4) リチウムを使うと、軽くて電圧の高い電池になる。その理由を答えよ。
 = リチウムは原子量が小さく、イオンになりやすいから
 > 約 3.7 V と、乾電池（1.5 V）の2倍以上の電圧になる。
-#H 濃度の差で動く電池
+#H 濃度の差で動く電池（発展）
 2つの容器に、濃度のちがう硫酸銅(II) 水溶液を入れ、同じ銅板を入れて、塩橋（イオンを通す管）でつないだ。A は 0.010 mol/L、B は 1.0 mol/L である。
 (1) 電流が流れる時、2つの水溶液の濃度の差は、大きくなるか、小さくなるか。
 = 小さくなる
@@ -10845,7 +10850,7 @@ Cu²⁺ と Zn²⁺ が 0.10 mol/L ずつとけた水溶液に、硫化水素を
 (3) 血液に二酸化炭素が多くとけると、pH はどうなるか。
 = 小さくなる
 > CO₂ + H₂O ⇄ H⁺ + HCO₃⁻ が右へ進む。息をはいて CO₂ を出すと、元にもどる。
-#H 酢酸ナトリウム水溶液の pH
+#H 酢酸ナトリウム水溶液の pH（発展）
 酢酸の電離定数を 2.7×10⁻⁵ mol/L、水のイオン積を 1.0×10⁻¹⁴ (mol/L)² とする。√37 = 6.1、log₁₀6.1 = 0.79 とする。
 (1) CH₃COO⁻ + H₂O ⇄ CH₃COOH + OH⁻ の加水分解定数 {K_h} を、{K_w} と {K_a} で表せ。
 = {K_h} = [[{K_w}|{K_a}]]
@@ -10875,7 +10880,7 @@ Cu²⁺ と Zn²⁺ が 0.10 mol/L ずつとけた水溶液に、硫化水素を
 (4) 10 mL の前後で pH があまり変わらないのはなぜか。
 = 酢酸と酢酸イオンが両方多くあり、緩衝液になっているから
 > この電離定数は、滴定曲線の半分の所の pH から読み取れる。
-#H モール法
+#H モール法（発展）
 塩化物イオンの濃度を、硝酸銀水溶液の滴定で調べる。指示薬にクロム酸カリウムを加え、暗赤色のクロム酸銀 Ag₂CrO₄ ができ始めた所を終点とする。溶解度積は AgCl 1.8×10⁻¹⁰ (mol/L)²、Ag₂CrO₄ 3.6×10⁻¹² (mol/L)³ とする。
 (1) Cl⁻ が 0.10 mol/L、CrO₄²⁻ が 0.010 mol/L の水溶液に Ag⁺ を加える。AgCl が沈殿し始める [Ag⁺] を求めよ。
 = 1.8×10⁻⁹ mol/L
@@ -12324,7 +12329,7 @@ A + B → C の反応で、はじめの濃度を変えて速さをはかった�
 (4) はじめの濃度が 0.80 mol/L の時、20 分後の分解の速さを求めよ。
 = 0.014 mol/(L·分)
 > 濃度は 0.40 mol/L。0.0347×0.40 = 0.0139 → 0.014
-#H 活性化エネルギーと温度のグラフ
+#H 活性化エネルギーと温度のグラフ（発展）
 反応速度定数 {k} と絶対温度 {T} の間には　log₁₀{k} = −[[{E}|2.3{R}{T}]] + (一定の数)　の関係がある。[[1|{T}]] を横、log₁₀{k} をたてにとると、直線になった。{R} = 8.3 J/(K·mol) とする。
 @g 1/T [×10⁻³ /K]|log₁₀k|0 1 2 3 4|-4 -3 -2 -1 0|2,0 4,-4
 (1) 直線の傾きを求めよ。
@@ -13295,7 +13300,7 @@ big("jiba", `#A 電流が作る磁場
 = 0.080 m
 > 速さが同じなら、半径は質量に比例する。0.040×2 = 0.080 m
 > これが、同位体を分ける質量分析器のしくみ。
-#H ホール効果
+#H ホール効果（発展）
 幅 1.0×10⁻² m の金属の板に、右向きの電流を流し、磁束密度 0.50 T の磁場を板に垂直に、表から裏へかけた。電子の平均の速さは 1.0×10⁻⁴ m/s である。
 @d 120 | R 60 30 210 60 | A 100 60 170 60 電流 | T 225 48 ⊗ 磁場 | T 165 22 上のはし | T 165 108 下のはし
 (1) 電子は、板の上と下のどちらのはしに集まるか。
@@ -15340,7 +15345,7 @@ big("netsuka", `#A 発熱と吸熱
 (3) 水がこおるのは発熱で、乱雑さはへる変化である。低い温度でだけ進むのはなぜか。
 = 低い温度では、乱雑さより、熱を出して安定になる効果のほうが大きいから
 > 温度が高いほど、乱雑さの効果が大きくなる。
-#H 格子エネルギー
+#H 格子エネルギー（発展）
 塩化ナトリウムの結晶 1 mol を、ばらばらの気体のイオン Na⁺ と Cl⁻ にするエネルギー（格子エネルギー）を求める。
 | 変化 | Δ{H} [kJ] |
 | Na（固）→ Na（気） | 92 |
@@ -16065,7 +16070,7 @@ C、H、O だけからなる化合物 4.60 mg を完全に燃やすと、CO₂ �
 (4) このアルケンに水素を付加させると 2-メチルプロパンになった。構造を答えよ。
 = CH₂=C(CH₃)₂（2-メチルプロペン）
 > 炭素のつながり方は、付加しても変わらない。
-#B 塩化水素の付加
+#B 塩化水素の付加（発展）
 (1) プロペン CH₂=CH–CH₃ に塩化水素を付加させると、2種類の物ができる可能性がある。名前を答えよ。
 = 1-クロロプロパンと 2-クロロプロパン
 > H と Cl が、二重結合の2つの炭素に、どちら向きにつくか。
@@ -16127,7 +16132,7 @@ C、H、O だけからなる化合物 4.60 mg を完全に燃やすと、CO₂ �
 (3) マレイン酸（シス形）とフマル酸（トランス形）のうち、熱すると水がとれて、輪の形になるのはどちらか。
 = マレイン酸
 > 2つの –COOH が近くにあるので、無水マレイン酸になる。
-#H 水素の付加とオゾン分解
+#H 水素の付加とオゾン分解（発展）
 アルケンを、オゾン O₃ を使って切ると、C=C が切れて、それぞれが C=O になる。分子式 C₅H₁₀ のアルケン A、B を調べた。
 - A からは、アセトン CH₃COCH₃ とアセトアルデヒド CH₃CHO ができた。
 - B からは、ホルムアルデヒド HCHO と、炭素 4 個のアルデヒドができた。
@@ -22060,7 +22065,7 @@ function render(){
   root.classList.toggle("onboard", g ? !u && (!page || page===listPage && !chapOf(g,c)) : a!=="naoshi");
   root.classList.toggle("wide", !!u && (!!u.at || !/^q/.test(c||"")) || !!page && b==="koshiki" && !!g.book);
   app.textContent = "";
-  if(u && c==="q") numberPage(g, u);
+  if(u && c==="q") numberPage(g, g.fields.findIndex(f=> f.units.includes(u)), u);
   else if(u) unitPage(g, u, c);
   else if(page) page(g, b, c);
   else if(g) board("← "+APP.name, ()=> go(""), APP.name+"："+g.name, g.name+"：きょうはどれでいく？", sixTiles(g), g);
@@ -22105,44 +22110,62 @@ const SIX = {sim:listPage, shou:listPage, koshiki:(g,b,c)=> (g.book ? bookPage :
 let preset = null;  // 問題から図へ行く時の、図の最初の形
 let from = null;  // 単元の画面から「←」でもどる所　[ボタンの字, 住所, グループ]
 const homeOf = g => APP.six ? [g.name, g.id] : ["ホーム", ""];
-/* 単元の一覧。はじめは章のタイル、章をえらぶと、その章の単元のタイル。b が "sim" なら、うごく図からはじまる。住所は …/sim/2（単元で学ぶは …/shou/2） */
+/* 単元の一覧。はじめは章のタイル、章をえらぶと、その章の単元のタイル（問題は、単元名と番号カードを1画面にならべる）。b が "sim" なら、うごく図からはじまる。住所は …/sim/2（単元で学ぶは …/shou/2） */
 const TINT = [["#d3e8ff","#e5484d",-1.1],["#ffeaa6","#2fa36b",.9],["#e6dcff","#8b5cf6",1],["#ffd9e2","#2f80ed",-.9],["#cdf0d8","#f08c1a",-1],["#ffd8b5","#139c9c",1.1]];
 const tint = i => { const [bg,mag,rot] = TINT[i%6]; return {bg,mag,rot}; };
 const chapOf = (g,c)=> /^\d+$/.test(c||"") ? g.fields[c-1] : null;
 const LISTS = {sim:["シミュレーター","どの章を動かしてみる？"], shou:["","どの章を学ぶ？"], mondai:["番号で問題","どの章の問題をとく？"]};
+let spot = null;  // 番号カードを押した時の、画面の位置 [単元, 高さ]。もどった時に同じ所を見せる
+const glv = {A:1, B:1, H:1};  // 番号カードに出すレベル
 function listPage(g, b="shou", c){
   const base = g.id+(b==="shou" ? "" : "/"+b), home = homeOf(g), title = LISTS[b][0] || g.name, f = chapOf(g,c), quiz = b==="mondai";
   const count = us => { const q = us.filter(ready); return q.reduce((t,u)=>t+doneOf(u),0)+"/"+q.reduce((t,u)=>t+u.qs.length,0)+"問"; };
   if(!f){
+    spot = null;
     board("← "+home[0], ()=> go(home[1]), title, LISTS[b][1], g.fields.map((f,i)=>({name:f.name, sub:f.units.length+"単元"+(quiz ? "・"+count(f.units) : ""), to:g.id+"/"+b+"/"+(i+1), ico:FICO[f.name], ...tint(i)})), g, quiz ? " chap" : " chap quiet");
     return;
   }
+  if(quiz) return numberPage(g, c-1);
   topBar(title, base, f.name, home[1]);
   from = ["もどる", route, g.id];
   const box = el("div","scroll"), nav = el("nav","tiles units"), n0 = g.fields.slice(0,c-1).reduce((t,x)=>t+x.units.length,0);
   nav.setAttribute("aria-label", f.name+"の単元");
   f.units.forEach((u,i)=>{
     const r = ready(u), t = tint(i);
-    const b2 = btn("", '<i class="mag" aria-hidden="true" style="background:'+t.mag+'"></i><i class="tn">'+(n0+i+1)+"</i><b>"+u.name+"</b><small>"+(quiz ? "" : u.sub||"")+"</small>"+(!r ? "<em>準備中</em>" : quiz ? '<em class="'+(doneOf(u)===u.qs.length ? "all" : "")+'">'+count([u])+"</em>" : ""), ()=> go(g.id+"/"+u.id+(quiz ? "/q" : b==="shou" && u.learn ? "/s1" : "")));  // 「単元で学ぶ」からは、しくみの説明から
+    const b2 = btn("", '<i class="mag" aria-hidden="true" style="background:'+t.mag+'"></i><i class="tn">'+(n0+i+1)+"</i><b>"+u.name+"</b><small>"+(u.sub||"")+"</small>"+(r ? "" : "<em>準備中</em>"), ()=> go(g.id+"/"+u.id+(b==="shou" && u.learn ? "/s1" : "")));  // 「単元で学ぶ」からは、しくみの説明から
     if(r){ b2.style.background = t.bg; b2.style.transform = "rotate("+t.rot*.6+"deg)"; } else b2.disabled = true;
     nav.append(b2);
   });
   box.append(nav); app.append(box);
 }
-/* 番号で問題：1つの単元の番号。住所は …/単元/q */
-function numberPage(g, u){
-  const k = g.fields.findIndex(f=> f.units.includes(u))+1;
-  topBar("もどる", g.id+"/mondai/"+k, u.name, homeOf(g)[1]);
-  from = ["もどる", g.id+"/"+u.id+"/q", g.id];
-  const box = el("div","scroll");
-  box.append(el("p","lead","緑は「できた」、ピンクは「まちがえた」。"));
-  Object.keys(LVNAME).forEach(lv=>{
-    if(!u.qs.some(q=>q.lv===lv)) return;
-    const grid = el("div","grid");
-    u.qs.forEach((q,i)=>{ if(q.lv!==lv) return; const r = record[qid(u,i)]; grid.append(btn((r===1?"ok":r===0?"ng":"")+" "+lv, "<b>"+(i+1)+"</b>", ()=> go(g.id+"/"+u.id+"/q"+(i+1)))); });
-    box.append(el("h2", null, LVNAME[lv]), grid);
-  });
-  app.append(box);
+/* 番号で問題：1つの章の、単元名と番号カード。住所は …/mondai/章。…/単元/q は、その単元の所を見せる */
+function numberPage(g, k, at){
+  const f = g.fields[k], n0 = g.fields.slice(0,k).reduce((t,x)=>t+x.units.length,0);
+  topBar("もどる", g.id+"/mondai", "番号で問題", homeOf(g)[1]);
+  const box = el("div","scroll"), lvs = el("div","lvsel"), chs = el("nav","chips chs"), list = el("div");
+  Object.keys(LVNAME).forEach(lv=>{ const b = btn(lv, LVNAME[lv], ()=>{ glv[lv] = !glv[lv]; paint(); }); b.dataset.lv = lv; lvs.append(b); });
+  lvs.setAttribute("role","group"); lvs.setAttribute("aria-label","見せるレベル");
+  chs.setAttribute("aria-label","章");
+  if(g.fields.length>1) g.fields.forEach((x,i)=>{ const b = btn("", (i+1)+"章 "+x.name, ()=>{ spot = null; go(g.id+"/mondai/"+(i+1)); }); b.setAttribute("aria-pressed", i===k); chs.append(b); });
+  const paint = ()=>{
+    [...lvs.children].forEach(b=> b.setAttribute("aria-pressed", !!glv[b.dataset.lv]));
+    list.textContent = "";
+    f.units.forEach((u,i)=>{
+      if(!ready(u) || !u.qs.some(q=>glv[q.lv])) return;
+      const no = n0+i+1, h = el("h2", null, no+"　"+u.name+"<small>"+doneOf(u)+"/"+u.qs.length+"問</small>"), grid = el("div","grid");
+      h.id = "u-"+u.id;
+      u.qs.forEach((q,j)=>{
+        if(!glv[q.lv]) return;
+        const r = record[qid(u,j)], b = btn((r===1?"ok":r===0?"ng":"")+" "+q.lv, "<b>"+no+"-"+(j+1)+"</b>", ()=>{ spot = [u.id, box.scrollTop]; from = ["もどる", g.id+"/"+u.id+"/q", g.id]; go(g.id+"/"+u.id+"/q"+(j+1)); });
+        b.setAttribute("aria-label", no+"-"+(j+1)+" "+LVNAME[q.lv]+(r===1?" できた":r===0?" まちがえた":"")); grid.append(b);
+      });
+      list.append(h, grid);
+    });
+    if(!list.firstChild) list.append(el("p","lead","上のレベルを、どれか1つはえらんでね。"));
+  };
+  box.append(lvs, chs, el("p","lead","緑は「できた」、ピンクは「まちがえた」。"), list); app.append(box); paint();
+  if(spot && f.units.some(u=>u.id===spot[0]) && (!at || at.id===spot[0])) box.scrollTop = spot[1];
+  else if(at && at!==f.units[0]){ const h = [...list.children].find(e=>e.id==="u-"+at.id); if(h) box.scrollTop = h.offsetTop-box.offsetTop-6; }
 }
 const scoreOf = u => u.qs.reduce((t,q,i)=> t+(record[qid(u,i)]===1 ? q.p : 0), 0);
 
