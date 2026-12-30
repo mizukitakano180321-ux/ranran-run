@@ -419,6 +419,22 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
 .act button{padding:14px 4px;border-radius:10px;font-weight:700;border:1px solid var(--accent);background:var(--paper);color:var(--accent)}
 .act button.main{background:var(--accent);color:var(--onaccent);font-size:1.15rem}
 .act button:disabled{opacity:.4;cursor:default}
+#stage .ura{display:none}
+</style>
+<style>
+/* ---- 問題の紙の裏：手書きメモ（保存しない） ---- */
+#flip-btn{left:10px;right:auto}
+#memo{flex:1;min-height:0;position:relative;overflow:hidden;background:#fdfcf6;color:#17232f;border:1px solid var(--line);border-radius:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#memo-bar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;gap:6px;padding:8px;background:#fdfcf6;border-bottom:1px solid #cfd6d2}
+#memo-bar button{border:2px solid #1b4539;background:#fff;color:#1b4539;border-radius:99px;padding:0 12px;min-height:36px;font-weight:700;font-size:.85rem;line-height:1.4;white-space:nowrap}
+#memo-bar button:disabled{opacity:.35;cursor:default}
+#memo-back{background:#1b4539!important;color:#fff!important;margin-right:auto}
+#memo-q{position:absolute;top:53px;left:0;right:0;padding:8px 12px;font-size:15px;line-height:1.7;text-align:left;pointer-events:none}
+#memo-q>div{margin:0}
+#memo-q svg{display:block;max-width:240px;height:auto;margin:4px 0}
+#memo-q .qf{color:#5a6b64;font-size:.85rem;font-weight:700}
+#memo canvas{position:absolute;top:53px;left:0;touch-action:none;cursor:crosshair}
+@media (max-width:359px){#memo-bar button{padding:0 9px;font-size:.8rem}}
 </style>
   <section id="stage" hidden>
     <div class="stop">
@@ -428,6 +444,7 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
     </div>
     <div class="subs" id="subs" aria-label="小問"></div>
     <div class="board" id="board">
+      <button type="button" class="impbtn" id="flip-btn">✎ 裏に書く</button>
       <button type="button" class="impbtn" id="imp-btn" aria-pressed="false">☆ 重要</button>
       <div class="inner">
         <div class="who"><span id="no"></span><span class="tag" id="tag"></span></div>
@@ -443,6 +460,11 @@ h2{font-size:.95rem;margin:10px 0 6px;color:var(--muted)}
         <details id="hint"><summary>考え方</summary><div id="hinttext"></div></details>
       </div>
       <div id="more" aria-hidden="true" hidden>▼ スクロールで続き</div>
+    </div>
+    <div id="memo" hidden>
+      <div id="memo-bar"><button type="button" id="memo-back">← 問題にもどる</button><button type="button" id="memo-undo">1つもどす</button><button type="button" id="memo-clear">全部消す</button></div>
+      <div id="memo-q" aria-hidden="true"></div>
+      <canvas id="memo-cv" aria-label="手書きメモ"></canvas>
     </div>
     <div class="mark" id="mark" role="group" aria-label="この問題はどうだった？" hidden>
       <button type="button" class="ng" id="ng">✕ 間違えた</button>
@@ -15948,14 +15970,106 @@ function fit(box){
 }
 const refit = ()=>{ fit($("q")); fit($("ans")); };
 
+/* 問題の紙の裏：なぞった所が黒くなるメモ。保存はせず、別の問題に行くか画面をはなれると消える */
+const memo = (()=>{
+  const cv = $("memo-cv"), cx = cv.getContext("2d"), box = $("memo"), W = 2.4;
+  let lines = [], now = null, pen = false, flipping = false, K = 1;
+  const paint = ()=>{ $("memo-undo").disabled = $("memo-clear").disabled = !lines.length; };
+  const style = ()=>{ cx.strokeStyle = cx.fillStyle = "#111"; cx.lineWidth = W; cx.lineCap = cx.lineJoin = "round"; };
+  /* k番めの点まで。点と点の真ん中をなめらかにつなぐ */
+  const seg = (l,k)=>{
+    const p = l[k], a = l[k-1], b = l[k-2];
+    cx.beginPath();
+    if(!a){ cx.arc(p[0], p[1], W/2+.3, 0, 7); cx.fill(); return; }
+    const m = [(a[0]+p[0])/2, (a[1]+p[1])/2];
+    if(!b){ cx.moveTo(a[0], a[1]); cx.lineTo(m[0], m[1]); }
+    else{ cx.moveTo((b[0]+a[0])/2, (b[1]+a[1])/2); cx.quadraticCurveTo(a[0], a[1], m[0], m[1]); }
+    cx.stroke();
+  };
+  const tail = l=>{ if(l.length<2) return; const a = l[l.length-2], p = l[l.length-1]; cx.beginPath(); cx.moveTo((a[0]+p[0])/2, (a[1]+p[1])/2); cx.lineTo(p[0], p[1]); cx.stroke(); };
+  const redraw = ()=>{ cx.clearRect(0, 0, cv.width/K, cv.height/K); style(); lines.forEach(l=>{ l.forEach((p,k)=> seg(l,k)); if(l!==now) tail(l); }); };
+  const size = ()=>{
+    if(box.hidden) return;
+    const w = box.clientWidth, h = Math.max(0, box.clientHeight-53), d = Math.min(devicePixelRatio||1, 3);
+    cv.style.width = w+"px"; cv.style.height = h+"px"; cv.width = Math.round(w*d); cv.height = Math.round(h*d);
+    /* 画面を回してせまくなったら、書いた物が全部入るように縮める */
+    const mx = i => Math.max(1, ...lines.map(l=> Math.max(...l.map(p=>p[i]))));
+    K = Math.min(1, w/(mx(0)+6), h/(mx(1)+6)); cx.setTransform(d*K, 0, 0, d*K, 0, 0); redraw();
+  };
+  const at = e=>{ const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)/K, (e.clientY-r.top)/K]; };
+  cv.addEventListener("pointerdown", e=>{
+    if(e.button || flipping) return;
+    if(e.pointerType==="pen"){ if(!pen && now) lines = lines.filter(l=>l!==now); if(!pen && now){ now = null; redraw(); } pen = true; }
+    else if(e.pointerType==="touch" && pen) return;   // ペンを使っている時は、手のひらに反応しない
+    if(now) return;                                   // 書くのは1本の指だけ
+    now = [at(e)]; now.id = e.pointerId; lines.push(now); style(); seg(now, 0); paint();
+    try{ cv.setPointerCapture(e.pointerId); }catch(x){}
+  });
+  cv.addEventListener("pointermove", e=>{
+    if(!now || e.pointerId!==now.id) return;
+    const es = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (es.length ? es : [e]).forEach(x=>{
+      const p = at(x), q = now[now.length-1];
+      if(Math.hypot(p[0]-q[0], p[1]-q[1])<.8) return;
+      now.push(p); seg(now, now.length-1);
+    });
+  });
+  const end = e=>{ if(!now || e.pointerId!==now.id) return; tail(now); now = null; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  cv.addEventListener("touchstart", e=> e.preventDefault(), {passive:false});
+  cv.addEventListener("contextmenu", e=> e.preventDefault());
+  /* 問題を小さく写す。長い時は字を小さくする */
+  const copy = ()=>{
+    const q = $("memo-q"); q.textContent = "";
+    const add = (h,c)=>{ if(h){ const d = document.createElement("div"); if(c) d.className = c; d.innerHTML = h; q.append(d); } };
+    add($("no").innerHTML, "qf"); add($("inst").innerHTML); if(!$("pre").hidden) add($("pre").innerHTML); if(!$("note").hidden) add($("note").innerHTML); add($("q").innerHTML); add($("fig").innerHTML);
+    q.querySelectorAll("[id]").forEach(x=> x.removeAttribute("id"));
+    let n = 15; q.style.fontSize = n+"px";
+    while(n>11 && (q.scrollHeight > box.clientHeight*.45 || q.scrollWidth > q.clientWidth)){ n--; q.style.fontSize = n+"px"; }
+    if(q.scrollHeight > box.clientHeight*.55){ q.style.fontSize = "13px"; q.innerHTML = '<div class="qf">'+$("no").innerHTML+"　問題が長いので、ここには写していないよ</div>"; }
+  };
+  /* back=true で裏へ。紙をくるっと回す */
+  const show = back=>{
+    $("board").hidden = back; box.hidden = !back;
+    ["subs","mark","act"].forEach(k=>{ const x = k==="act" ? document.querySelector("#stage .act") : $(k); x.classList.toggle("ura", back); });
+    if(back){ copy(); size(); } else { refit(); moreHint(); }
+  };
+  const flip = async back=>{
+    if(flipping || back===!box.hidden) return;
+    const calm = matchMedia("(prefers-reduced-motion:reduce)").matches || !box.animate, P = "perspective(1400px) rotateY(";
+    if(calm){ show(back); return; }
+    flipping = true;
+    try{
+      const a = back ? $("board") : box, b = back ? box : $("board"), s = back ? 1 : -1;
+      await a.animate([{transform:P+"0deg)"},{transform:P+90*s+"deg)"}], {duration:170, easing:"ease-in"}).finished;
+      show(back);
+      await b.animate([{transform:P+-90*s+"deg)"},{transform:P+"0deg)"}], {duration:190, easing:"ease-out"}).finished;
+    }catch(e){ show(back); }
+    flipping = false;
+  };
+  const undo = ()=>{ if(now) return; lines.pop(); redraw(); paint(); };
+  $("flip-btn").onclick = ()=> flip(true);
+  $("memo-back").onclick = ()=> flip(false);
+  $("memo-undo").onclick = undo;
+  $("memo-clear").onclick = ()=>{ now = null; lines = []; redraw(); paint(); };
+  addEventListener("resize", ()=>{ if(!box.hidden){ copy(); size(); } });
+  paint();
+  return {
+    /* 問題をはなれた時。白紙にして表にもどす */
+    reset(){ now = null; lines = []; pen = false; paint(); if(!box.hidden) show(false); },
+    key(e){ if(box.hidden) return false; if(e.key==="Escape") flip(false); else if(e.key==="z" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); undo(); } return true; }
+  };
+})();
+
 function renderStage(){
+  memo.reset();
   const inDeck = DECK.includes(state.mode), endless = state.mode==="rand" || state.mode==="all";
   $("back").textContent = BACK[state.mode];
   if(inDeck && !deck.length){
     ["no","inst","fig","q","subs","fh"].forEach(i=>$(i).textContent="");
     $("pre").hidden = $("note").hidden = $("tbl-btn").hidden = true;
     $("count").textContent = ""; $("inst").textContent = NONE;
-    $("tag").hidden = $("ans").hidden = $("kai").hidden = $("hint").hidden = $("mark").hidden = $("imp-btn").hidden = true;
+    $("tag").hidden = $("ans").hidden = $("kai").hidden = $("hint").hidden = $("mark").hidden = $("imp-btn").hidden = $("flip-btn").hidden = true;
     $("prev").disabled = $("show").disabled = $("next").disabled = true;
     return;
   }
@@ -15975,7 +16089,7 @@ function renderStage(){
     b.onclick = ()=>{ state.ii=i; refresh(); };
     subs.append(b);
   });
-  loadImp(); $("imp-btn").hidden = false; paintImp($("imp-btn"), rid(cur.pi, cur.i));
+  loadImp(); $("imp-btn").hidden = $("flip-btn").hidden = false; paintImp($("imp-btn"), rid(cur.pi, cur.i));
   $("inst").innerHTML = rich(p.text);
   $("inst").classList.toggle("big", !it.q && !it.qf && !p.fig && p.text.length<60);
   $("fig").innerHTML = p.fig || "";
@@ -16122,6 +16236,7 @@ function refresh(){
   $("pick").hidden = !(m==="pick" && !state.open);
   $("wrong").hidden = !(m==="wrong" && !state.going);
   $("stage").hidden = !stage;
+  if(!stage) memo.reset();
   $("list").hidden = m!=="list";
   $("formula").hidden = m!=="formula";
   $("kyotsu").hidden = m!=="kyotsu";
@@ -16270,12 +16385,13 @@ document.addEventListener("keydown", e=>{
     if(e.target.closest(".katex-display,.tw,.kex")) return;
     e.preventDefault(); renderKdai.step(e.key==="ArrowRight" ? 1 : -1); return;
   }
+  if(!$("stage").hidden && memo.key(e)) return;
   if($("stage").hidden || /INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return;
   if(e.key===" "){ e.preventDefault(); toggleAnswer(); }
   if(e.key==="ArrowRight") move(1);
   if(e.key==="ArrowLeft") move(-1);
 });
-addEventListener("resize", ()=>{ if(!$("stage").hidden) refit(); });
+addEventListener("resize", ()=>{ if(!$("stage").hidden && !$("board").hidden) refit(); });
 document.fonts?.addEventListener("loadingdone", ()=>{ if(!$("stage").hidden) refit(); });
 
 /* 共通テスト対策。○✕と選んだ大問は、このブラウザに保存 */
